@@ -4,7 +4,7 @@ import { ValidationError } from '../../../core/auth/errors.js';
 import * as projectService from '../services/project.service.js';
 import * as stageService from '../services/stage.service.js';
 import * as handoverService from '../services/handover.service.js';
-import { validateObjectId, validateReasonDto } from '../validators/pipeline.validator.js';
+import { validateObjectId, validateReasonDto } from '../validators/shared.validator.js';
 
 const handle = (error, res, next) => {
   if (error instanceof ValidationError) {

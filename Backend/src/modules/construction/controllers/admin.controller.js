@@ -4,7 +4,7 @@ import { ValidationError } from '../../../core/auth/errors.js';
 import { listAuditTrail } from '../../../core/audit/audit.service.js';
 import * as dashboardService from '../services/dashboard.service.js';
 import * as reportService from '../services/report.service.js';
-import { validateObjectId } from '../validators/pipeline.validator.js';
+import { validateObjectId } from '../validators/shared.validator.js';
 
 /**
  * Phase 7 — the office team's screens (BRD A1, A7, A9, A10).
@@ -44,16 +44,6 @@ export const paymentControlController = wrap(async (req, res) => {
 });
 
 // ==================== A9 — reports ====================
-
-export const cityReportController = wrap(async (req, res) => {
-  const data = await reportService.getCityReport(req.query);
-  return sendResponse(res, 200, 'Report by city', data);
-});
-
-export const serviceReportController = wrap(async (req, res) => {
-  const data = await reportService.getServiceReport(req.query);
-  return sendResponse(res, 200, 'Report by service', data);
-});
 
 export const periodReportController = wrap(async (req, res) => {
   const data = await reportService.getPeriodReport(req.query);

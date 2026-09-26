@@ -3,9 +3,9 @@ import mongoose from 'mongoose';
 /**
  * ContractorScore — the trust score (BRD W18).
  *
- * "A score built from completed work, customer ratings, complaint history,
- * whether documents are current, and how quickly they respond. Gives contractors
- * a concrete reason to behave well, and gives customers something to compare."
+ * "A score built from completed work, customer ratings, complaint history, and
+ * whether documents are current. Gives contractors a concrete reason to behave
+ * well, and gives customers something to compare."
  *
  * WHY THIS IS A TABLE AND NOT A COMPUTED PROPERTY
  * A score a contractor cannot interrogate is a score they will not trust, and
@@ -16,20 +16,17 @@ import mongoose from 'mongoose';
  *
  * THE COMPONENTS, and why each is weighted as it is
  *
- *   completion  25  Finishing what you start is the single strongest signal in
+ *   completion  30  Finishing what you start is the single strongest signal in
  *                   construction. Abandoned projects are the failure mode that
  *                   hurts customers most.
- *   rating      25  What customers actually said. Equal weight to completion:
+ *   rating      30  What customers actually said. Equal weight to completion:
  *                   finishing badly is not much better than not finishing.
  *   disputes    20  Complaint history. Weighted heavily because a contractor who
  *                   generates disputes costs the platform real support time and
  *                   costs customers real money.
- *   compliance  15  Whether licence and insurance are current. Binary-ish and
+ *   compliance  20  Whether licence and insurance are current. Binary-ish and
  *                   entirely within the contractor's control, so it is a fair
  *                   thing to score and an easy thing to fix.
- *   response    15  How quickly they answer leads. Matters commercially — BRD W7
- *                   says a fast decline beats a slow non-answer — but it is the
- *                   weakest signal of actual build quality, so it is smallest.
  *
  * A NEW CONTRACTOR IS NOT A BAD CONTRACTOR
  * With no history, every component would score zero and a newly approved
@@ -74,7 +71,6 @@ const contractorScoreSchema = new mongoose.Schema(
       rating: { type: componentSchema, default: () => ({}) },
       disputes: { type: componentSchema, default: () => ({}) },
       compliance: { type: componentSchema, default: () => ({}) },
-      response: { type: componentSchema, default: () => ({}) },
     },
 
     /** The raw counts the components were derived from — shown as evidence. */
@@ -87,9 +83,6 @@ const contractorScoreSchema = new mongoose.Schema(
       disputesRaisedAgainst: { type: Number, default: 0, min: 0 },
       disputesUpheld: { type: Number, default: 0, min: 0 },
       expiredDocuments: { type: Number, default: 0, min: 0 },
-      leadsReceived: { type: Number, default: 0, min: 0 },
-      leadsAnswered: { type: Number, default: 0, min: 0 },
-      medianResponseHours: { type: Number, default: 0, min: 0 },
       stagesRejectedFirstTime: { type: Number, default: 0, min: 0 },
       stagesSubmitted: { type: Number, default: 0, min: 0 },
     },

@@ -1,6 +1,4 @@
 import { ValidationError } from '../../../core/auth/errors.js';
-import { ConstructionEnquiry } from '../models/constructionEnquiry.model.js';
-import { Quotation } from '../models/quotation.model.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { ProjectDispute } from '../models/projectDispute.model.js';
@@ -46,172 +44,12 @@ const parseRange = ({ from, to, days } = {}) => {
   return { start, end };
 };
 
-/**
- * BRD A9 — demand and conversion, cut by city.
- *
- * The headline question this answers: is a city producing enquiries that turn
- * into money, or just enquiries?
- */
-export const getCityReport = async (query = {}) => {
-  const { start, end } = parseRange(query);
-  const window = { createdAt: { $gte: start, $lte: end } };
-
-  const [enquiries, projects] = await Promise.all([
-    ConstructionEnquiry.aggregate([
-      { $match: { ...alive, ...window } },
-      {
-        $group: {
-          _id: { $ifNull: ['$site.city', 'Not stated'] },
-          enquiries: { $sum: 1 },
-          converted: {
-            $sum: { $cond: [{ $in: ['$status', ['converted', 'accepted']] }, 1, 0] },
-          },
-          lost: { $sum: { $cond: [{ $eq: ['$status', 'closed_lost'] }, 1, 0] } },
-        },
-      },
-    ]),
-    ConstructionProject.aggregate([
-      { $match: { ...alive, ...window } },
-      {
-        $lookup: {
-          from: 'construction_enquiries',
-          localField: 'enquiryId',
-          foreignField: '_id',
-          as: 'enquiry',
-        },
-      },
-      { $unwind: { path: '$enquiry', preserveNullAndEmptyArrays: true } },
-      {
-        $group: {
-          _id: { $ifNull: ['$enquiry.site.city', 'Not stated'] },
-          projects: { $sum: 1 },
-          grossValue: { $sum: '$agreedValue' },
-          released: { $sum: '$releasedAmount' },
-          commission: { $sum: '$commission.collectedAmount' },
-          completed: {
-            $sum: { $cond: [{ $in: ['$status', ['completed', 'closed']] }, 1, 0] },
-          },
-        },
-      },
-    ]),
-  ]);
-
-  const byCity = new Map();
-  for (const e of enquiries) {
-    byCity.set(e._id, {
-      city: e._id,
-      enquiries: e.enquiries,
-      converted: e.converted,
-      lost: e.lost,
-      projects: 0,
-      grossValue: 0,
-      released: 0,
-      revenue: 0,
-      completed: 0,
-    });
-  }
-  for (const p of projects) {
-    const row = byCity.get(p._id) || {
-      city: p._id, enquiries: 0, converted: 0, lost: 0,
-      projects: 0, grossValue: 0, released: 0, revenue: 0, completed: 0,
-    };
-    row.projects = p.projects;
-    row.grossValue = round2(p.grossValue);
-    row.released = round2(p.released);
-    row.revenue = round2(p.commission);
-    row.completed = p.completed;
-    byCity.set(p._id, row);
-  }
-
-  const rows = [...byCity.values()].map((r) => ({
-    ...r,
-    conversionRate: r.enquiries > 0 ? round1((r.converted / r.enquiries) * 100) : 0,
-    averageProjectValue: r.projects > 0 ? round2(r.grossValue / r.projects) : 0,
-  })).sort((a, b) => b.grossValue - a.grossValue);
-
-  return { from: start, to: end, rows };
-};
-
-/** BRD A9 — which services actually earn. */
-export const getServiceReport = async (query = {}) => {
-  const { start, end } = parseRange(query);
-
-  const rows = await ConstructionEnquiry.aggregate([
-    { $match: { ...alive, createdAt: { $gte: start, $lte: end } } },
-    {
-      $lookup: {
-        from: 'construction_services',
-        localField: 'serviceId',
-        foreignField: '_id',
-        as: 'service',
-      },
-    },
-    { $unwind: { path: '$service', preserveNullAndEmptyArrays: true } },
-    {
-      $group: {
-        _id: { $ifNull: ['$service.name', 'Unknown service'] },
-        enquiries: { $sum: 1 },
-        converted: {
-          $sum: { $cond: [{ $in: ['$status', ['converted', 'accepted']] }, 1, 0] },
-        },
-      },
-    },
-    { $sort: { enquiries: -1 } },
-  ]);
-
-  // Project value has to come from the projects themselves, not the enquiry.
-  const projectValues = await ConstructionProject.aggregate([
-    { $match: { ...alive, createdAt: { $gte: start, $lte: end } } },
-    {
-      $lookup: {
-        from: 'construction_services',
-        localField: 'serviceId',
-        foreignField: '_id',
-        as: 'service',
-      },
-    },
-    { $unwind: { path: '$service', preserveNullAndEmptyArrays: true } },
-    {
-      $group: {
-        _id: { $ifNull: ['$service.name', 'Unknown service'] },
-        projects: { $sum: 1 },
-        grossValue: { $sum: '$agreedValue' },
-        revenue: { $sum: '$commission.collectedAmount' },
-      },
-    },
-  ]);
-  const valueByService = new Map(projectValues.map((p) => [p._id, p]));
-
-  return {
-    from: start,
-    to: end,
-    rows: rows.map((r) => {
-      const v = valueByService.get(r._id) || { projects: 0, grossValue: 0, revenue: 0 };
-      return {
-        service: r._id,
-        enquiries: r.enquiries,
-        converted: r.converted,
-        conversionRate: r.enquiries > 0 ? round1((r.converted / r.enquiries) * 100) : 0,
-        projects: v.projects,
-        grossValue: round2(v.grossValue),
-        revenue: round2(v.revenue),
-        averageProjectValue: v.projects > 0 ? round2(v.grossValue / v.projects) : 0,
-      };
-    }),
-  };
-};
-
 /** BRD A9 — the trend, month by month. */
 export const getPeriodReport = async (query = {}) => {
   const { start, end } = parseRange({ days: 365, ...query });
   const bucket = { $dateToString: { format: '%Y-%m', date: '$createdAt' } };
 
-  const [enquiries, projects, releases] = await Promise.all([
-    ConstructionEnquiry.aggregate([
-      { $match: { ...alive, createdAt: { $gte: start, $lte: end } } },
-      { $group: { _id: bucket, enquiries: { $sum: 1 },
-        converted: { $sum: { $cond: [{ $in: ['$status', ['converted', 'accepted']] }, 1, 0] } } } },
-    ]),
+  const [projects, releases] = await Promise.all([
     ConstructionProject.aggregate([
       { $match: { ...alive, createdAt: { $gte: start, $lte: end } } },
       { $group: { _id: bucket, projects: { $sum: 1 },
@@ -234,16 +72,13 @@ export const getPeriodReport = async (query = {}) => {
   const touch = (key) => {
     if (!months.has(key)) {
       months.set(key, {
-        month: key, enquiries: 0, converted: 0, projects: 0,
+        month: key, projects: 0,
         grossValue: 0, revenue: 0, released: 0, payments: 0,
       });
     }
     return months.get(key);
   };
 
-  enquiries.forEach((r) => Object.assign(touch(r._id), {
-    enquiries: r.enquiries, converted: r.converted,
-  }));
   projects.forEach((r) => Object.assign(touch(r._id), {
     projects: r.projects, grossValue: round2(r.grossValue), revenue: round2(r.revenue),
   }));
@@ -254,12 +89,7 @@ export const getPeriodReport = async (query = {}) => {
   return {
     from: start,
     to: end,
-    rows: [...months.values()]
-      .map((m) => ({
-        ...m,
-        conversionRate: m.enquiries > 0 ? round1((m.converted / m.enquiries) * 100) : 0,
-      }))
-      .sort((a, b) => a.month.localeCompare(b.month)),
+    rows: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),
   };
 };
 

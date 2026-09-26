@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { CalendarClock, FileText, HardHat, Home, Inbox, Menu } from "lucide-react";
+import { Building2, CalendarClock, FileText, HardHat, Home, Menu } from "lucide-react";
 import { getContractorUser } from "../utils/authContractor";
 import ContractorSidebar from "./ContractorSidebar";
 import ContractorNotifications from "./ContractorNotifications";
@@ -8,7 +8,7 @@ import { CONSTRUCTION_FONT } from "../../shared/fonts";
 
 const TABS = [
   { to: "/contractor/dashboard", label: "Home", icon: Home },
-  { to: "/contractor/leads", label: "Enquiries", icon: Inbox },
+  { to: "/contractor/package-requests", label: "Requests", icon: Building2 },
   { to: "/contractor/visits", label: "Visits", icon: CalendarClock },
   { to: "/contractor/quotations", label: "Quotes", icon: FileText },
   { to: "/contractor/projects", label: "Projects", icon: HardHat },
@@ -17,18 +17,17 @@ const TABS = [
 /**
  * The working contractor's app frame — header plus a bottom tab bar.
  *
- * Home first, then the order a job actually moves through: an enquiry arrives,
- * becomes a job, needs a site visit, gets quoted, and — once the customer
- * accepts — becomes a project with money held against it.
+ * Home first, then the order a job actually moves through: a paid site visit
+ * request arrives, gets accepted and visited, gets quoted, and — once the
+ * customer accepts — becomes a project with money held against it.
  *
  * Home earns its place because the dashboard is the landing page after login;
  * without it a contractor sitting on their own dashboard sees a nav bar with
  * nothing highlighted, which reads as broken.
  *
  * Earnings and Trust score are deliberately NOT tabs. Neither is a stage of the
- * pipeline, and at six tabs the bar is already at its limit on a small phone.
- * Both are reached from the dashboard, which is where a contractor goes looking
- * for money anyway.
+ * pipeline, and both are reached from the dashboard, which is where a
+ * contractor goes looking for money anyway.
  */
 export default function ContractorShell({ title, subtitle, children, action }) {
   const navigate = useNavigate();

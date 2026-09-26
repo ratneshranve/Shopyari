@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ImageIcon, Link2, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
+import { AlertTriangle, ImageIcon, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
 import { PageHeader, AdminTable, StatusBadge } from "@/shared/components/admin";
 import Button from "@/shared/components/ui/Button";
 import Input from "@/shared/components/ui/Input";
@@ -35,7 +35,6 @@ const EMPTY = {
   description: "",
   features: [],
   image: "",
-  catalogueServiceId: "",
   status: "active",
   displayOrder: 0,
 };
@@ -58,33 +57,8 @@ function Thumb({ row }) {
   );
 }
 
-/**
- * The optional catalogue service linked for reference. Every card is bookable on
- * its own regardless of this — it no longer gates anything customer-facing.
- */
-function LinkStatus({ row }) {
-  const linked = row.catalogueServiceId;
-  if (!linked) {
-    return <span className="text-xs text-gray-400">—</span>;
-  }
-  const live = !linked.isDeleted && linked.status === "active";
-  return (
-    <span
-      className={
-        "inline-flex items-center gap-1 text-xs font-medium " +
-        (live ? "text-gray-600" : "text-red-600")
-      }
-      title={live ? linked.name : "The linked service is switched off"}
-    >
-      <Link2 className="h-3 w-3 shrink-0" />
-      <span className="truncate">{live ? linked.name : `${linked.name} (unavailable)`}</span>
-    </span>
-  );
-}
-
 export default function BudgetServices() {
   const [rows, setRows] = useState([]);
-  const [catalogue, setCatalogue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -97,12 +71,7 @@ export default function BudgetServices() {
   const load = async () => {
     setLoading(true);
     try {
-      const [cards, services] = await Promise.all([
-        constructionAdminApi.getBudgetServices(),
-        constructionAdminApi.getServices(),
-      ]);
-      setRows(cards);
-      setCatalogue(services);
+      setRows(await constructionAdminApi.getBudgetServices());
     } catch (error) {
       toast.error(errorMessage(error, "Could not load budget friendly services"));
     } finally {
@@ -113,12 +82,6 @@ export default function BudgetServices() {
   useEffect(() => {
     load();
   }, []);
-
-  /** Active catalogue services to link to, plus the current link even if it has since been switched off. */
-  const linkOptions = useMemo(() => {
-    const currentId = editing?.catalogueServiceId?._id;
-    return catalogue.filter((s) => s.status === "active" || s._id === currentId);
-  }, [catalogue, editing]);
 
   const setField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -145,7 +108,6 @@ export default function BudgetServices() {
       description: row.description || "",
       features: row.features || [],
       image: row.image || "",
-      catalogueServiceId: row.catalogueServiceId?._id || "",
       status: row.status || "active",
       displayOrder: row.displayOrder ?? 0,
     });
@@ -186,7 +148,6 @@ export default function BudgetServices() {
         description: form.description.trim(),
         features: form.features,
         image: form.image || "",
-        catalogueServiceId: form.catalogueServiceId || null,
         status: form.status || "active",
         displayOrder: Number(form.displayOrder) || 0,
       };
@@ -253,11 +214,6 @@ export default function BudgetServices() {
       ),
     },
     { key: "price", header: "Price", cell: priceCell },
-    {
-      key: "link",
-      header: "Catalogue service",
-      cell: (row) => <LinkStatus row={row} />,
-    },
     { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
     {
       key: "actions",
@@ -293,9 +249,6 @@ export default function BudgetServices() {
           </div>
         </div>
         <StatusBadge status={row.status} />
-      </div>
-      <div className="mt-2">
-        <LinkStatus row={row} />
       </div>
       <div className="mt-3 flex gap-1.5 border-t border-gray-200/80 pt-2">
         <Button size="sm" variant="outline" className="h-8 flex-1 text-xs" onClick={() => openEdit(row)}>
@@ -441,32 +394,6 @@ export default function BudgetServices() {
               disabled={saving}
             />
 
-            <label className="block text-sm">
-              <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                Related catalogue service (optional)
-              </span>
-              <select
-                className={CN_ADMIN_SELECT_CLASS}
-                value={form.catalogueServiceId}
-                onChange={(e) => setField("catalogueServiceId", e.target.value)}
-                disabled={saving}
-              >
-                <option value="">None</option>
-                {linkOptions.map((service) => (
-                  <option key={service._id} value={service._id}>
-                    {service.name}
-                    {service.categoryId?.name ? ` · ${service.categoryId.name}` : ""}
-                    {service.status !== "active" ? " (inactive)" : ""}
-                  </option>
-                ))}
-              </select>
-              <span className="mt-1 block text-xs text-gray-500">
-                Customers book this card directly — the site visit is offered to contractors the
-                same way as a Residential/Commercial package. Linking a catalogue service here is
-                just for your own reference and does not affect the booking.
-              </span>
-            </label>
-
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">
                 <span className="mb-1.5 block text-sm font-medium text-gray-700">Status</span>
@@ -528,8 +455,7 @@ export default function BudgetServices() {
           <div className="px-4 py-4 sm:px-5">
             <p className="text-sm text-gray-600">
               Delete <strong className="text-gray-900">{deleting?.name}</strong>? It disappears from
-              the customer app straight away. The catalogue service it was linked to is not affected.
-              This cannot be undone.
+              the customer app straight away. This cannot be undone.
             </p>
           </div>
           <DialogFooter className="shrink-0 gap-2 border-t border-gray-100 px-4 py-3 sm:px-5">

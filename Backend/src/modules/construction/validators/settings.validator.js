@@ -1,28 +1,10 @@
 import { z } from 'zod';
 import { ValidationError } from '../../../core/auth/errors.js';
-import {
-  CONSTRUCTION_LINE_ITEM_FIELDS,
-  CONSTRUCTION_UNITS,
-} from '../models/constructionSettings.model.js';
 
 /**
  * Settings are updated section by section — the admin UI saves one card at a time,
  * and a partial payload must never blank out a section it did not send.
  */
-const quotationSchema = z.object({
-  lineItemFields: z.array(z.enum(CONSTRUCTION_LINE_ITEM_FIELDS)).min(1).max(6).optional(),
-  allowedUnits: z.array(z.enum(CONSTRUCTION_UNITS)).min(1).optional(),
-  sectionsEnabled: z.boolean().optional(),
-  defaultSections: z.array(z.string().max(80)).max(20).optional(),
-  taxMode: z.enum(['none', 'inclusive', 'exclusive']).optional(),
-  taxLabel: z.string().max(40).optional(),
-  defaultTaxPercent: z.coerce.number().min(0).max(100).optional(),
-  defaultValidityDays: z.coerce.number().int().min(1).max(365).optional(),
-  standardTerms: z.string().max(5000).optional(),
-  standardExclusions: z.string().max(5000).optional(),
-  requireExclusions: z.boolean().optional(),
-});
-
 const stagesSchema = z.object({
   mode: z.enum(['platform_fixed', 'contractor_proposed', 'negotiated']).optional(),
   minStages: z.coerce.number().int().min(1).max(50).optional(),
@@ -39,9 +21,6 @@ const stagesSchema = z.object({
 });
 
 const matchingSchema = z.object({
-  allowMultipleQuotes: z.boolean().optional(),
-  maxQuotesPerEnquiry: z.coerce.number().int().min(1).max(10).optional(),
-  leadDistributionMode: z.enum(['broadcast', 'shortlist', 'round_robin']).optional(),
   shortlistSize: z.coerce.number().int().min(1).max(20).optional(),
   leadResponseHours: z.coerce.number().int().min(1).max(336).optional(),
 });
@@ -77,7 +56,6 @@ const cancellationSchema = z.object({
 });
 
 const settingsSchema = z.object({
-  quotation: quotationSchema.optional(),
   stages: stagesSchema.optional(),
   matching: matchingSchema.optional(),
   commission: commissionSchema.optional(),
@@ -100,12 +78,6 @@ export const validateUpdateSettingsDto = (body = {}) => {
   }
   const data = result.data;
 
-  if (data.quotation?.defaultSections !== undefined) {
-    data.quotation.defaultSections = trimList(data.quotation.defaultSections, 20);
-  }
-  if (data.quotation?.taxLabel !== undefined) {
-    data.quotation.taxLabel = data.quotation.taxLabel.trim() || 'GST';
-  }
   if (data.documentTypes !== undefined) {
     data.documentTypes = trimList(data.documentTypes, 40);
   }

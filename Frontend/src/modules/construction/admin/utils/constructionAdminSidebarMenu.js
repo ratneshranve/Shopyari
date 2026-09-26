@@ -15,20 +15,6 @@ export const constructionAdminSidebarMenu = [
   },
   {
     type: "section",
-    title: "Pipeline",
-    permissionKey: "enquiries",
-    items: [
-      {
-        type: "link",
-        label: "Enquiries",
-        icon: "Inbox",
-        path: "/admin/construction/enquiries",
-        permissionKey: "list",
-      },
-    ],
-  },
-  {
-    type: "section",
     title: "End to End Services",
     permissionKey: "settings",
     items: [

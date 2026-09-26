@@ -7,7 +7,6 @@ const Services = React.lazy(() => import("../pages/Services"));
 const Settings = React.lazy(() => import("../pages/Settings"));
 const Contractors = React.lazy(() => import("../pages/Contractors"));
 const ContractorDetail = React.lazy(() => import("../pages/ContractorDetail"));
-const Enquiries = React.lazy(() => import("../pages/Enquiries"));
 const Projects = React.lazy(() => import("../pages/Projects"));
 const ProjectDetail = React.lazy(() => import("../pages/ProjectDetail"));
 const Disputes = React.lazy(() => import("../pages/Disputes"));
@@ -67,7 +66,6 @@ function ConstructionAdminRoutesInner() {
         path="end-to-end/commercial/quotations"
         element={<PackageQuotations key="commercial" segment="commercial" />}
       />
-      <Route path="enquiries" element={<Enquiries />} />
       <Route path="projects" element={<Projects />} />
       <Route path="projects/:id" element={<ProjectDetail />} />
       <Route path="disputes" element={<Disputes />} />

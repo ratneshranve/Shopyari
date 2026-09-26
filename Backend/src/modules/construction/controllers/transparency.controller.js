@@ -5,8 +5,7 @@ import * as documentService from '../services/document.service.js';
 import * as messageService from '../services/message.service.js';
 import * as disputeService from '../services/dispute.service.js';
 import * as scoreService from '../services/score.service.js';
-import * as directoryService from '../services/directory.service.js';
-import { validateObjectId, validateReasonDto } from '../validators/pipeline.validator.js';
+import { validateObjectId, validateReasonDto } from '../validators/shared.validator.js';
 
 /**
  * Phase 6 — documents (C19), messaging (C20), disputes (Q15) and trust score (W18).
@@ -240,13 +239,6 @@ export const myScoreController = wrap(async (req, res) => {
   return sendResponse(res, 200, 'Your trust score', { score });
 });
 
-/** What a customer sees on a contractor — badge only, never the breakdown. */
-export const publicScoreController = wrap(async (req, res) => {
-  const contractorId = validateObjectId(req.params.contractorId, 'contractor id');
-  const score = await scoreService.getPublicScore(contractorId);
-  return sendResponse(res, 200, 'Contractor score', { score });
-});
-
 export const adminRecalculateScoreController = wrap(async (req, res) => {
   const contractorId = validateObjectId(req.params.contractorId, 'contractor id');
   const score = await scoreService.recalculateScore(contractorId);
@@ -256,32 +248,4 @@ export const adminRecalculateScoreController = wrap(async (req, res) => {
 export const adminRecalculateAllScoresController = wrap(async (req, res) => {
   const result = await scoreService.recalculateAllScores();
   return sendResponse(res, 200, 'Scores recalculated', result);
-});
-
-// ==================== CONTRACTOR DIRECTORY (BRD C6, C7, C8) ====================
-
-/**
- * These three are what let a customer CHOOSE rather than simply be assigned.
- * All read-only, and all served through an explicit allow-list in the service
- * so a contractor's bank details or documents can never leak into them.
- */
-
-/** BRD C6 — the contractors matched to this enquiry. */
-export const listEnquiryContractorsController = wrap(async (req, res) => {
-  const id = validateObjectId(req.params.id, 'enquiry id');
-  const result = await directoryService.listContractorsForEnquiry(req.user.userId, id);
-  return sendResponse(res, 200, 'Matched contractors', result);
-});
-
-/** BRD C8 — search and filter the verified network. */
-export const searchContractorsController = wrap(async (req, res) => {
-  const result = await directoryService.searchContractors(req.query);
-  return sendResponse(res, 200, 'Contractors', result);
-});
-
-/** BRD C7 — one contractor's full public page. */
-export const contractorProfileController = wrap(async (req, res) => {
-  const id = validateObjectId(req.params.contractorId, 'contractor id');
-  const contractor = await directoryService.getContractorProfile(id);
-  return sendResponse(res, 200, 'Contractor profile', { contractor });
 });

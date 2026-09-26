@@ -2,7 +2,6 @@ import { ValidationError } from '../../../core/auth/errors.js';
 import { logger } from '../../../utils/logger.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { ContractorDocument } from '../models/contractorDocument.model.js';
-import { ContractorLead } from '../models/contractorLead.model.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { ProjectDispute } from '../models/projectDispute.model.js';
@@ -12,7 +11,7 @@ import { ContractorScore } from '../models/contractorScore.model.js';
  * Contractor trust score (BRD W18).
  *
  * "A score built from completed work, customer ratings, complaint history,
- * whether documents are current, and how quickly they respond."
+ * and whether documents are current."
  *
  * The score is recalculated, never incremented. Every component is derived from
  * rows that already exist, so a missed event or a replayed one cannot corrupt
@@ -30,11 +29,10 @@ const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number(n) || 0)
 const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
 
 const WEIGHTS = {
-  completion: 25,
-  rating: 25,
+  completion: 30,
+  rating: 30,
   disputes: 20,
-  compliance: 15,
-  response: 15,
+  compliance: 20,
 };
 
 /** Below this, there is not enough history for a number to mean anything. */
@@ -57,15 +55,13 @@ export const recalculateScore = async (contractorId) => {
   const contractor = await ContractorProfile.findOne({ _id: contractorId, ...alive }).lean();
   if (!contractor) throw new ValidationError('Contractor not found');
 
-  const [projects, disputes, documents, leads, stages] = await Promise.all([
+  const [projects, disputes, documents, stages] = await Promise.all([
     ConstructionProject.find({ contractorId, ...alive })
       .select('status agreedValue').lean(),
     ProjectDispute.find({ contractorId, ...alive })
       .select('status outcome raisedByType').lean(),
     ContractorDocument.find({ contractorId, isDeleted: { $ne: true } })
       .select('status expiresAt').lean(),
-    ContractorLead.find({ contractorId })
-      .select('status offeredAt respondedAt').lean(),
     ProjectStage.find({ contractorId })
       .select('status statusHistory').lean(),
   ]);
@@ -135,36 +131,12 @@ export const recalculateScore = async (contractorId) => {
       : `${verified} of ${documents.length} documents verified`;
   }
 
-  // ---- 5. response (15) -----------------------------------------------------
-  // BRD W7: "a fast decline is far better for the customer than a slow non-answer."
-  const answered = leads.filter((l) => ['accepted', 'declined'].includes(l.status));
-  const responseHours = answered
-    .filter((l) => l.respondedAt && l.offeredAt)
-    .map((l) => (new Date(l.respondedAt) - new Date(l.offeredAt)) / 3600000)
-    .sort((a, b) => a - b);
-  const median = responseHours.length
-    ? responseHours[Math.floor(responseHours.length / 2)]
-    : 0;
-
-  let responseValue = 0;
-  let responseDetail = 'No enquiries answered yet';
-  if (leads.length > 0) {
-    const answerRate = answered.length / leads.length;
-    // Under 4 hours is full marks; 48 hours or worse scores nothing on speed.
-    const speed = median <= 4 ? 1 : median >= 48 ? 0 : 1 - ((median - 4) / 44);
-    responseValue = clamp(((answerRate * 0.6) + (speed * 0.4)) * 100);
-    responseDetail = answered.length === 0
-      ? `${leads.length} enquiries received, none answered`
-      : `Answered ${answered.length} of ${leads.length}, typically within ${Math.round(median)}h`;
-  }
-
   // ---- weighted total -------------------------------------------------------
   const components = {
     completion: { value: round1(completionValue), weight: WEIGHTS.completion, detail: completionDetail },
     rating: { value: round1(ratingValue), weight: WEIGHTS.rating, detail: ratingDetail },
     disputes: { value: round1(disputeValue), weight: WEIGHTS.disputes, detail: disputeDetail },
     compliance: { value: round1(complianceValue), weight: WEIGHTS.compliance, detail: complianceDetail },
-    response: { value: round1(responseValue), weight: WEIGHTS.response, detail: responseDetail },
   };
 
   const score = round1(
@@ -197,9 +169,6 @@ export const recalculateScore = async (contractorId) => {
           disputesRaisedAgainst: against.length,
           disputesUpheld: upheld,
           expiredDocuments: expired,
-          leadsReceived: leads.length,
-          leadsAnswered: answered.length,
-          medianResponseHours: round1(median),
           stagesSubmitted,
           stagesRejectedFirstTime: rejectedFirstTime,
         },

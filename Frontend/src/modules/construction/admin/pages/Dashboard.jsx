@@ -20,7 +20,7 @@ import { CONSTRUCTION_FONT } from "../../shared/fonts";
  *   3. Bookings trend   — how many paid site visits came in, day by day.
  *   4. The funnel       — for Residential and Commercial separately, how far bookings get:
  *                         booked → contractor → report → quotation → accepted.
- *   5. Everything else  — budget and material requests, enquiries, projects, contractors,
+ *   5. Everything else  — budget and material requests, projects, contractors,
  *                         money held in escrow, stages due, top contractors.
  *
  * When there is nothing to do the queue says so plainly rather than showing a grid of zeroes.
@@ -259,24 +259,18 @@ export default function AdminDashboard() {
       {/* ---------------------------------------------------- other pipelines */}
       <section>
         <SectionTitle icon={Inbox} iconTone="text-blue-600" title="Other requests and pipeline" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <MiniStat
             icon={Package} tone="bg-emerald-100 text-emerald-700" label="Budget Friendly requests"
             value={num(data?.budget?.total)}
             note={`${num(data?.budget?.open)} open · ${num(data?.budget?.inPeriod)} new in period`}
-            onClick={() => navigate("/admin/construction/budget-requests")}
+            onClick={() => navigate("/admin/construction/budget-friendly/requests")}
           />
           <MiniStat
             icon={Briefcase} tone="bg-amber-100 text-amber-700" label="Material quote requests"
             value={num(data?.materials?.total)}
             note={`${num(data?.materials?.new)} new`}
             onClick={() => navigate("/admin/construction/material-requests")}
-          />
-          <MiniStat
-            icon={Inbox} tone="bg-blue-100 text-blue-700" label="Enquiries"
-            value={num(data?.enquiries?.total)}
-            note={`${num(data?.enquiries?.inPeriod)} in period · ${num(data?.enquiries?.conversionRate)}% become projects`}
-            onClick={() => navigate("/admin/construction/enquiries")}
           />
           <MiniStat
             icon={HardHat} tone="bg-violet-100 text-violet-700" label="Active projects"

@@ -9,8 +9,6 @@ import {
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { StageSubmission } from '../models/stageSubmission.model.js';
-import { ConstructionEnquiry } from '../models/constructionEnquiry.model.js';
-import { Quotation } from '../models/quotation.model.js';
 import { PackageRequest } from '../models/packageRequest.model.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 /*
@@ -50,103 +48,6 @@ const touch = (project, status, reason, performer = null) => {
 };
 
 /**
- * BRD step 9 — accepting a quotation turns the enquiry into a live project.
- *
- * Everything commercial is snapshotted here. `agreedValue` comes from the
- * quotation total at this instant and never moves again; retention and
- * commission terms are copied from settings so a later change of policy cannot
- * re-price a project already under way.
- *
- * Idempotent on quotationId (unique index), so a retried acceptance returns the
- * project that already exists rather than creating a second one.
- */
-export const createProjectFromQuotation = async (quotationId) => {
-  const existing = await ConstructionProject.findOne({ quotationId, ...alive });
-  if (existing) return existing.toObject();
-
-  const quotation = await Quotation.findOne({ _id: quotationId, ...alive }).lean();
-  if (!quotation) throw new ValidationError('Quotation not found');
-  if (quotation.status !== 'accepted') {
-    throw new ValidationError('Only an accepted quotation becomes a project');
-  }
-
-  const enquiry = await ConstructionEnquiry.findById(quotation.enquiryId);
-  if (!enquiry) throw new ValidationError('Enquiry not found');
-
-  const settings = await getSettings();
-  const money = settings.money || {};
-  const commission = settings.commission || {};
-
-  const agreedValue = round2(quotation.total);
-  if (agreedValue <= 0) throw new ValidationError('The agreed value must be greater than zero');
-
-  let project;
-  try {
-    project = await ConstructionProject.create({
-      enquiryId: quotation.enquiryId,
-      quotationId: quotation._id,
-      customerId: quotation.customerId,
-      contractorId: quotation.contractorId,
-      serviceId: enquiry.serviceId,
-      title: quotation.title || 'Construction project',
-      agreedValue,
-      retentionPercent: Number(money.retentionPercent) || 0,
-      defectLiabilityDays: Number(money.defectLiabilityDays) || 0,
-      commission: {
-        model: commission.model || 'percentage',
-        value: Number(commission.value) || 0,
-        chargedAt: commission.chargedAt || 'per_stage',
-        chargedTo: commission.chargedTo || 'contractor',
-        collectedAmount: 0,
-      },
-      participants: [{
-        userId: quotation.customerId,
-        role: 'owner',
-        canApproveStages: true,
-        canApprovePayments: true,
-      }],
-      status: 'awaiting_funding',
-      statusHistory: [{ status: 'awaiting_funding', reason: 'Quotation accepted', at: new Date() }],
-    });
-  } catch (err) {
-    // Lost a race on the unique quotationId — return the winner.
-    if (err?.code === 11000) {
-      const raced = await ConstructionProject.findOne({ quotationId, ...alive });
-      if (raced) return raced.toObject();
-    }
-    throw err;
-  }
-
-  await buildStages(project, quotation.proposedStages || []);
-
-  enquiry.projectId = project._id;
-  enquiry.status = 'converted';
-  enquiry.statusHistory.push({
-    status: 'converted', reason: `Project ${project.projectNumber} created`, at: new Date(),
-  });
-  enquiry.lastActivityAt = new Date();
-  await enquiry.save();
-
-  await recordAudit({
-    module: 'construction',
-    entityType: 'project',
-    entityId: project._id,
-    action: 'project.created',
-    after: {
-      projectNumber: project.projectNumber,
-      agreedValue,
-      quotationNumber: quotation.quotationNumber,
-      contractorId: String(quotation.contractorId),
-    },
-  });
-
-  return project.toObject();
-};
-
-/**
- * The package/site-visit pipeline's equivalent of `createProjectFromQuotation`
- * (see the model's doc comment for why these are two separate paths).
- *
  * A package `contract` is a single fixed price, not an itemised, staged
  * quotation — there is no `proposedStages` to carry over. So the stage plan is
  * synthesised here: an advance/balance split when the contract has an advance,

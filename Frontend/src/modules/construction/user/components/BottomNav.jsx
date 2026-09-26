@@ -12,27 +12,20 @@ const ConstructionBottomNav = () => {
 
   const items = useMemo(() => {
     const path = location.pathname;
-    const isHome =
-      path === "/construction"
-      || path === "/construction/"
-      || path.startsWith("/construction/services");
-    const isEnquiries =
-      path.startsWith("/construction/enquiries")
-      && !path.includes("/compare");
-    const isQuotes =
-      path.startsWith("/construction/quotations")
-      || path.includes("/compare");
+    const isHome = path === "/construction" || path === "/construction/";
+    const isSiteVisits = path.startsWith("/construction/site-visits");
+    const isQuotes = path.startsWith("/construction/quotations");
     const isProjects = path.startsWith("/construction/projects");
     const isProfile = path.startsWith("/construction/profile");
 
     return [
       { id: "home", label: "Home", icon: Home, to: "/construction", active: isHome },
       {
-        id: "enquiries",
-        label: "Enquiries",
+        id: "site-visits",
+        label: "Site Visits",
         icon: ClipboardList,
-        to: "/construction/enquiries",
-        active: isEnquiries,
+        to: "/construction/site-visits",
+        active: isSiteVisits,
         fillWhenActive: false,
       },
       {

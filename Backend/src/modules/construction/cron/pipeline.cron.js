@@ -1,7 +1,5 @@
 import cron from 'node-cron';
-import { expireStaleLeads } from '../services/matching.service.js';
 import { expireStalePackageOffers, remindExpiringPackageOffers } from '../services/packageDispatch.service.js';
-import { expireQuotations } from '../services/quotation.service.js';
 import { escalateStaleApprovals, findDelayedStages, markStagesAlerted } from '../services/stage.service.js';
 import { releaseDueRetentions, reconcileAllProjects } from '../services/handover.service.js';
 import { recalculateAllScores } from '../services/score.service.js';
@@ -10,21 +8,15 @@ import { isModuleEnabled } from '../../../core/modules/moduleEnabled.service.js'
 import { logger } from '../../../utils/logger.js';
 
 /**
- * Keeps the enquiry pipeline moving (BRD W7, C10).
+ * Keeps site-visit requests moving (packages, budget-friendly services and
+ * their contractor offers).
  *
- * Two things rot if nobody sweeps them:
+ * Paid site-visit requests nobody answered in time need to move on to the next
+ * batch of contractors — an unanswered offer is the slowest possible non-answer,
+ * so it is reclaimed and offered further down the ranking.
  *
- *   Leads nobody answered — BRD W7: "a fast decline is far better for the
- *   customer than a slow non-answer". An unanswered lead is the slowest possible
- *   non-answer, so it is reclaimed and the enquiry offered to the next
- *   contractor down the ranking.
- *
- *   Quotations past their validity — BRD C10 asks for "how long the price is
- *   valid", which is meaningless if an expired quote stays acceptable. Prices
- *   move; a contractor must not be held to a rate they quoted months ago.
- *
- * Every 15 minutes: lead response windows are measured in hours, so a daily
- * sweep would waste most of a day, and a per-minute one would be pointless load.
+ * Every 15 minutes: response windows are measured in hours, so a daily sweep
+ * would waste most of a day, and a per-minute one would be pointless load.
  */
 export function startConstructionPipelineCron() {
     cron.schedule('*/15 * * * *', async () => {
@@ -37,24 +29,12 @@ export function startConstructionPipelineCron() {
                 logger.warn(`[construction] package offer reminders failed: ${err.message}`);
             });
 
-            const [leads, quotes, packageOffers] = await Promise.all([
-                expireStaleLeads(),
-                expireQuotations(),
-                // Paid site-visit requests nobody answered in time move on to the next contractors.
-                expireStalePackageOffers(),
-            ]);
+            const packageOffers = await expireStalePackageOffers();
 
             if (packageOffers.expired) {
                 logger.info(
                     `[construction] package request sweep: ${packageOffers.expired} request(s) had unanswered offers, `
                     + `${packageOffers.resent} sent on to new contractors`,
-                );
-            }
-
-            if (leads.expired || quotes.expired) {
-                logger.info(
-                    `[construction] pipeline sweep: ${leads.expired} lead(s) expired, `
-                    + `${leads.rematched} enquiry(ies) re-matched, ${quotes.expired} quotation(s) expired`,
                 );
             }
         } catch (error) {

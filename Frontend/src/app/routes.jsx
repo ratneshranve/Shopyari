@@ -39,19 +39,11 @@ const ConstructionRequirementBuilder = lazy(() => import('../modules/constructio
 const ConstructionBudgetServiceBooking = lazy(() => import('../modules/construction/user/pages/BudgetServiceBooking'))
 const ConstructionMaterialsCheckout = lazy(() => import('../modules/construction/user/pages/MaterialsCheckout'))
 const ConstructionMyQuotes = lazy(() => import('../modules/construction/user/pages/MyQuotes'))
-const ConstructionContractors = lazy(() => import('../modules/construction/user/pages/Contractors'))
-const ConstructionContractorProfile = lazy(() => import('../modules/construction/user/pages/ContractorProfile'))
-const ConstructionServiceDetail = lazy(() => import('../modules/construction/user/pages/ServiceDetail'))
-const ConstructionEnquiryForm = lazy(() => import('../modules/construction/user/pages/EnquiryForm'))
-const ConstructionMyEnquiries = lazy(() => import('../modules/construction/user/pages/MyEnquiries'))
-const ConstructionEnquiryDetail = lazy(() => import('../modules/construction/user/pages/EnquiryDetail'))
 const ConstructionMySiteVisits = lazy(() => import('../modules/construction/user/pages/MySiteVisits'))
 const ConstructionSiteVisitDetail = lazy(() => import('../modules/construction/user/pages/SiteVisitDetail'))
 const ConstructionMyMaterialRequests = lazy(() => import('../modules/construction/user/pages/MyMaterialRequests'))
 const ConstructionMaterialRequestDetail = lazy(() => import('../modules/construction/user/pages/MaterialRequestDetail'))
 const ConstructionSiteQuotationDetail = lazy(() => import('../modules/construction/user/pages/SiteQuotationDetail'))
-const ConstructionQuotationView = lazy(() => import('../modules/construction/user/pages/QuotationView'))
-const ConstructionCompareQuotes = lazy(() => import('../modules/construction/user/pages/CompareQuotes'))
 const ConstructionMyProjects = lazy(() => import('../modules/construction/user/pages/MyProjects'))
 const ConstructionProjectDetail = lazy(() => import('../modules/construction/user/pages/ProjectDetail'))
 const ConstructionProfile = lazy(() => import('../modules/construction/user/pages/Profile'))
@@ -388,36 +380,6 @@ const AppRoutes = () => {
               }
             />
             <Route
-              path="/construction/services/:idOrSlug"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionServiceDetail />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
-              path="/construction/services/:serviceId/enquire"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionEnquiryForm />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
-              path="/construction/enquiries"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionMyEnquiries />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
               path="/construction/site-visits"
               element={
                 <ModuleAccessGuard moduleKey="construction">
@@ -468,26 +430,6 @@ const AppRoutes = () => {
               }
             />
             <Route
-              path="/construction/enquiries/:id"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionEnquiryDetail />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
-              path="/construction/enquiries/:id/compare"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionCompareQuotes />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
               path="/construction/quotations"
               element={
                 <ModuleAccessGuard moduleKey="construction">
@@ -497,42 +439,9 @@ const AppRoutes = () => {
                 </ModuleAccessGuard>
               }
             />
-            <Route
-              path="/construction/quotations/:id"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionQuotationView />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
             {/* Projects and staged payment (BRD C14-C17, C21-C23). Real money
                 moves on these screens, so they carry the same guards as the
                 rest of the module - never looser. */}
-            {/* Choosing a contractor (BRD C6, C7, C8). The literal path is
-                registered before the parameter one, or /contractors would be
-                swallowed by /contractors/:contractorId. */}
-            <Route
-              path="/construction/contractors"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionContractors />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
-              path="/construction/contractors/:contractorId"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionContractorProfile />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
             <Route
               path="/construction/projects"
               element={

@@ -9,18 +9,14 @@ import { actionPerformerSchema } from '../../../core/models/actionPerformer.sche
  * in the Decision Register, so shipping unchanged means shipping our advice; each
  * one can be overruled without a release.
  *
- *   Q5  multiple quotes per enquiry      → matching.allowMultipleQuotes / maxQuotesPerEnquiry
- *   Q6  what goes into a quotation       → quotation.*
  *   Q7  who sets stages and percentages  → stages.mode + guardrails
  *   Q11 site visit free or charged       → money.siteVisitCharged
- *   Q12 how GST is shown                 → quotation.taxMode / taxLabel
  *   Q13 who confirms a stage is done     → stages.stageApprovalMode + escalation
  *   Q14 mid-project scope change         → money.variationOrdersEnabled
  *   Q16 what documents to store          → documentTypes
  *   commission model                     → commission.*
  */
 
-const LINE_ITEM_FIELDS = ['description', 'quantity', 'unit', 'rate', 'amount', 'remarks'];
 const UNITS = ['sqft', 'sqm', 'rft', 'rmt', 'cuft', 'cum', 'nos', 'lumpsum', 'day'];
 
 const tieredCommissionSchema = new mongoose.Schema(
@@ -37,33 +33,6 @@ const constructionSettingsSchema = new mongoose.Schema(
   {
     /** Guards the singleton — only one document may ever exist. */
     key: { type: String, default: 'construction', unique: true, immutable: true },
-
-    // ---------- Quotation (BRD C10, W10–W12 · Q6, Q12) ----------
-    quotation: {
-      /** Columns a contractor fills per line item. Admin-editable so the quote can be
-       *  reshaped to match the client's own format without a release. */
-      lineItemFields: {
-        type: [String],
-        enum: LINE_ITEM_FIELDS,
-        default: ['description', 'quantity', 'unit', 'rate', 'amount'],
-      },
-      allowedUnits: { type: [String], enum: UNITS, default: UNITS },
-      sectionsEnabled: { type: Boolean, default: true },
-      defaultSections: {
-        type: [String],
-        default: ['Civil work', 'Electrical', 'Plumbing', 'Finishing'],
-      },
-      /** Q12 — exclusive is the construction norm; confirm with the client's CA. */
-      taxMode: { type: String, enum: ['none', 'inclusive', 'exclusive'], default: 'exclusive' },
-      taxLabel: { type: String, default: 'GST', trim: true },
-      defaultTaxPercent: { type: Number, default: 18, min: 0, max: 100 },
-      defaultValidityDays: { type: Number, default: 15, min: 1, max: 365 },
-      standardTerms: { type: String, default: '', trim: true, maxlength: 5000 },
-      standardExclusions: { type: String, default: '', trim: true, maxlength: 5000 },
-      /** BRD W11 — nearly every dispute starts with something the customer assumed
-       *  was included, so a quote may not be sent with exclusions left blank. */
-      requireExclusions: { type: Boolean, default: true },
-    },
 
     // ---------- Stages and approval (BRD C17, W12, W16 · Q7, Q13) ----------
     stages: {
@@ -98,19 +67,11 @@ const constructionSettingsSchema = new mongoose.Schema(
       delayAlertAfterDays: { type: Number, default: 1, min: 0, max: 90 },
     },
 
-    // ---------- Matching and quoting (BRD C6, C11, W6, W7 · Q4, Q5) ----------
+    // ---------- Site visit dispatch (BRD W6, W7) ----------
     matching: {
-      allowMultipleQuotes: { type: Boolean, default: true },
-      /** Uncapped competition means contractors lose most site visits and stop
-       *  responding. Three keeps comparison meaningful without burning supply. */
-      maxQuotesPerEnquiry: { type: Number, default: 3, min: 1, max: 10 },
-      leadDistributionMode: {
-        type: String,
-        enum: ['broadcast', 'shortlist', 'round_robin'],
-        default: 'shortlist',
-      },
+      /** How many nearby contractors a paid site visit request is offered to at once. */
       shortlistSize: { type: Number, default: 5, min: 1, max: 20 },
-      /** BRD W7 — a fast decline beats a slow non-answer; reassign after this. */
+      /** BRD W7 — a fast decline beats a slow non-answer; offer to the next batch after this. */
       leadResponseHours: { type: Number, default: 24, min: 1, max: 336 },
     },
 
@@ -234,5 +195,4 @@ export const ConstructionSettings = mongoose.models.ConstructionSettings
     'construction_settings',
   );
 
-export const CONSTRUCTION_LINE_ITEM_FIELDS = LINE_ITEM_FIELDS;
 export const CONSTRUCTION_UNITS = UNITS;

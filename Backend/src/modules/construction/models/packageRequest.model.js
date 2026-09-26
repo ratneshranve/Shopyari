@@ -110,9 +110,8 @@ const visitReportSchema = new mongoose.Schema(
 /**
  * The customer accepting is only half of it — the contractor still has to
  * confirm before the fee they paid to take the site visit is earned back and
- * work can start. Mirrors `Quotation.contractorConfirmation` in the
- * enquiry/quotation flow (`models/quotation.model.js`); `contract.status`
- * stays `accepted` either way, this sub-document tracks the second step.
+ * work can start. `contract.status` stays `accepted` either way, this
+ * sub-document tracks the second step.
  */
 const contractConfirmationSchema = new mongoose.Schema(
   {

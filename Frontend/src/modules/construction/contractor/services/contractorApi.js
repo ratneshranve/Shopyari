@@ -30,15 +30,6 @@ const contractorApi = {
   updatePortfolio: async (id, body) => unwrap(await axiosInstance.patch(`${BASE}/portfolio/${id}`, body))?.entry,
   deletePortfolio: async (id) => unwrap(await axiosInstance.delete(`${BASE}/portfolio/${id}`)),
 
-  // ---------- Leads (BRD W6, W7) ----------
-  listLeads: async (params = {}) => {
-    const data = unwrap(await axiosInstance.get(`${BASE}/leads`, { params }));
-    return { rows: data?.data || [], meta: data?.meta || { total: 0, page: 1, totalPages: 1 } };
-  },
-  leadStats: async () => unwrap(await axiosInstance.get(`${BASE}/leads/stats`))?.stats,
-  acceptLead: async (id) => unwrap(await axiosInstance.patch(`${BASE}/leads/${id}/accept`))?.lead,
-  declineLead: async (id, body) => unwrap(await axiosInstance.patch(`${BASE}/leads/${id}/decline`, body))?.lead,
-
   // ---------- Package site-visit requests (paid by the customer, sent to nearby contractors) ----------
   listPackageRequests: async (params = {}) => {
     const data = unwrap(await axiosInstance.get(`${BASE}/package-requests`, { params }));
@@ -76,35 +67,6 @@ const contractorApi = {
     unwrap(await axiosInstance.post(`${BASE}/package-requests/${id}/contract/confirm`))?.request,
   declinePackageContract: async (id, note = '') =>
     unwrap(await axiosInstance.post(`${BASE}/package-requests/${id}/contract/decline`, { note }))?.request,
-
-  // ---------- Site visits (BRD W8, W9) ----------
-  listVisits: async (params = {}) =>
-    unwrap(await axiosInstance.get(`${BASE}/site-visits`, { params }))?.visits || [],
-  getVisit: async (id) => unwrap(await axiosInstance.get(`${BASE}/site-visits/${id}`))?.visit,
-  proposeVisit: async (body) => unwrap(await axiosInstance.post(`${BASE}/site-visits`, body))?.visit,
-  confirmVisit: async (id) => unwrap(await axiosInstance.patch(`${BASE}/site-visits/${id}/confirm`))?.visit,
-  cancelVisit: async (id, reason) =>
-    unwrap(await axiosInstance.patch(`${BASE}/site-visits/${id}/cancel`, { reason }))?.visit,
-  submitVisitReport: async (id, body) =>
-    unwrap(await axiosInstance.post(`${BASE}/site-visits/${id}/report`, body))?.visit,
-
-  // ---------- Quotations (BRD W10–W13) ----------
-  listQuotations: async (params = {}) =>
-    unwrap(await axiosInstance.get(`${BASE}/quotations`, { params }))?.quotations || [],
-  createQuotation: async (body) => unwrap(await axiosInstance.post(`${BASE}/quotations`, body))?.quotation,
-  getQuotation: async (id) => unwrap(await axiosInstance.get(`${BASE}/quotations/${id}`)),
-  updateQuotation: async (id, body) =>
-    unwrap(await axiosInstance.patch(`${BASE}/quotations/${id}`, body))?.quotation,
-  sendQuotation: async (id) => unwrap(await axiosInstance.post(`${BASE}/quotations/${id}/send`))?.quotation,
-  reviseQuotation: async (id) => unwrap(await axiosInstance.post(`${BASE}/quotations/${id}/revise`))?.quotation,
-  answerQuery: async (id, queryId, answer) =>
-    unwrap(await axiosInstance.post(`${BASE}/quotations/${id}/queries/${queryId}/answer`, { reason: answer }))?.quotation,
-  saveAsTemplate: async (id, name) =>
-    unwrap(await axiosInstance.post(`${BASE}/quotations/${id}/save-as-template`, { name }))?.template,
-  /** The customer accepted — confirm to start the project. Returns `{ quotation, project }`. */
-  confirmQuotation: async (id) => unwrap(await axiosInstance.post(`${BASE}/quotations/${id}/confirm`)),
-  declineQuotation: async (id, reason) =>
-    unwrap(await axiosInstance.post(`${BASE}/quotations/${id}/decline`, { reason }))?.quotation,
 
   // ---------- Projects and stages (BRD W14–W17) ----------
   listProjects: async (params = {}) => {
@@ -176,9 +138,6 @@ const contractorApi = {
 
   /** BRD W18 — the contractor's own score, with the breakdown and what to fix. */
   getMyScore: async () => unwrap(await axiosInstance.get(`${BASE}/score`))?.score,
-
-  listTemplates: async () => unwrap(await axiosInstance.get(`${BASE}/templates`))?.templates || [],
-  deleteTemplate: async (id) => unwrap(await axiosInstance.delete(`${BASE}/templates/${id}`)),
 };
 
 export default contractorApi;

@@ -85,10 +85,10 @@ export default function Profile() {
           <div className="grid grid-cols-2 gap-2.5">
             {[
               {
-                title: "My Enquiries",
-                subtitle: "Track requests",
+                title: "My Site Visits",
+                subtitle: "Track bookings",
                 icon: ClipboardList,
-                to: "/construction/enquiries",
+                to: "/construction/site-visits",
                 tone: "bg-blue-500/10 text-blue-600",
               },
               {

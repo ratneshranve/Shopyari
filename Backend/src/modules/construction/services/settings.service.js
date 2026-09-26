@@ -5,7 +5,7 @@ import { ConstructionSettings } from '../models/constructionSettings.model.js';
 const SINGLETON_KEY = 'construction';
 
 /** Sections an admin may update, and which permission action each one needs. */
-const SECTIONS = ['quotation', 'stages', 'matching', 'commission', 'money', 'cancellation'];
+const SECTIONS = ['stages', 'matching', 'commission', 'money', 'cancellation'];
 
 let cache = { at: 0, doc: null };
 const CACHE_MS = 10_000;
@@ -42,7 +42,7 @@ export const getSettings = async ({ force = false } = {}) => {
  *
  * Sections are merged field by field rather than replaced, because the admin UI
  * saves one card at a time — a payload containing only `stages` must not blank
- * out `quotation`. Arrays ARE replaced wholesale, since a shorter list is a
+ * out `matching`. Arrays ARE replaced wholesale, since a shorter list is a
  * deliberate removal.
  */
 export const updateSettings = async (patch, reqUser = null) => {
@@ -92,17 +92,6 @@ export const updateSettings = async (patch, reqUser = null) => {
 export const getPublicSettings = async () => {
   const s = await getSettings();
   return {
-    quotation: {
-      lineItemFields: s.quotation?.lineItemFields || [],
-      allowedUnits: s.quotation?.allowedUnits || [],
-      sectionsEnabled: s.quotation?.sectionsEnabled !== false,
-      defaultSections: s.quotation?.defaultSections || [],
-      taxMode: s.quotation?.taxMode,
-      taxLabel: s.quotation?.taxLabel,
-      defaultTaxPercent: s.quotation?.defaultTaxPercent,
-      defaultValidityDays: s.quotation?.defaultValidityDays,
-      requireExclusions: s.quotation?.requireExclusions !== false,
-    },
     stages: {
       mode: s.stages?.mode,
       minStages: s.stages?.minStages,

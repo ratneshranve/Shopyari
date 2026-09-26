@@ -23,17 +23,18 @@ export default function MyProjects() {
     let cancelled = false;
     (async () => {
       try {
-        const [list, pending, quotes] = await Promise.all([
+        const [list, pending, visits] = await Promise.all([
           constructionApi.listProjects({ limit: 50 }),
           constructionApi.listPendingApprovals().catch(() => []),
           // Accepted, but not yet a project — the contractor still has to confirm.
-          constructionApi.listQuotations().catch(() => []),
+          constructionApi.listMySiteVisits().catch(() => []),
         ]);
         if (cancelled) return;
         setRows(list.rows || []);
         setApprovals(pending || []);
-        setPendingConfirmations((quotes || []).filter(
-          (q) => q.status === "accepted" && (!q.contractorConfirmation || q.contractorConfirmation.status === "pending"),
+        setPendingConfirmations((visits || []).filter(
+          (v) => v.contract?.status === "accepted"
+            && (!v.contract.contractorConfirmation || v.contract.contractorConfirmation.status === "pending"),
         ));
       } catch (err) {
         if (!cancelled) setError(errorMessage(err, "Could not load your projects"));
@@ -120,20 +121,18 @@ export default function MyProjects() {
               </div>
             </div>
             <ul className="space-y-2">
-              {pendingConfirmations.map((q) => (
-                <li key={q._id}>
+              {pendingConfirmations.map((v) => (
+                <li key={v.id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/construction/quotations/${q._id}`)}
+                    onClick={() => navigate(`/construction/quotations/visit/${v.id}`)}
                     className="flex w-full items-center justify-between gap-3 rounded-lg bg-white p-3 text-left border border-blue-200 shadow-2xs hover:border-blue-400 transition-all"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-extrabold text-slate-900">
-                        {q.enquiryId?.serviceId?.name || q.title || "Quotation"}
-                      </p>
-                      <p className="truncate text-[11px] font-medium text-slate-500">{q.contractorId?.businessName}</p>
+                      <p className="truncate text-xs font-extrabold text-slate-900">{v.package?.name || "Quotation"}</p>
+                      <p className="truncate text-[11px] font-medium text-slate-500">{v.contractor?.name}</p>
                     </div>
-                    <p className="shrink-0 text-xs font-black tabular-nums text-blue-700">{fullMoney(q.total)}</p>
+                    <p className="shrink-0 text-xs font-black tabular-nums text-blue-700">{fullMoney(v.contract?.price)}</p>
                   </button>
                 </li>
               ))}
@@ -155,10 +154,10 @@ export default function MyProjects() {
             action={
               <button
                 type="button"
-                onClick={() => navigate("/construction/enquiries")}
+                onClick={() => navigate("/construction")}
                 className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-slate-800 transition-colors"
               >
-                View My Enquiries
+                Browse services
               </button>
             }
           />

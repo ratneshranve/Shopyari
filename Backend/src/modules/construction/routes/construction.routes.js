@@ -16,8 +16,6 @@ import {
   updateServiceController,
   updateServiceStatusController,
   deleteServiceController,
-  getCustomerCatalogueController,
-  getCustomerServiceDetailController,
 } from '../controllers/catalog.controller.js';
 import {
   listPackagesController,
@@ -133,49 +131,6 @@ import {
 } from '../middleware/contractorGuard.middleware.js';
 import { authRateLimiter } from '../../../middleware/rateLimit.js';
 import {
-  createEnquiryController,
-  listMyEnquiriesController,
-  getMyEnquiryController,
-  compareQuotationsController,
-  getMyQuotationController,
-  listCustomerQuotationsController,
-  acceptQuotationController,
-  rejectQuotationController,
-  askQuestionController,
-  requestRevisionController,
-  customerProposeVisitController,
-  customerConfirmVisitController,
-  customerCancelVisitController,
-  listLeadsController,
-  leadStatsController,
-  acceptLeadController,
-  declineLeadController,
-  contractorProposeVisitController,
-  contractorConfirmVisitController,
-  contractorCancelVisitController,
-  listMyVisitsController,
-  getVisitController,
-  submitVisitReportController,
-  createDraftController,
-  updateDraftController,
-  sendQuotationController,
-  createRevisionController,
-  answerQueryController,
-  listMyQuotationsController,
-  getContractorQuotationController,
-  confirmQuotationController,
-  declineQuotationController,
-  listTemplatesController,
-  createTemplateController,
-  saveAsTemplateController,
-  deleteTemplateController,
-  adminListEnquiriesController,
-  adminGetEnquiryController,
-  adminEnquiryStatsController,
-  adminRematchController,
-  adminCloseEnquiryController,
-} from '../controllers/pipeline.controller.js';
-import {
   listMyProjectsController,
   getMyProjectController,
   getMyProjectMoneyController,
@@ -232,15 +187,13 @@ import {
   adminCommentDisputeController, adminWithdrawDisputeController,
   adminStartReviewController, adminResolveDisputeController,
 
-  myScoreController, publicScoreController,
-  listEnquiryContractorsController, searchContractorsController,
-  contractorProfileController,
+  myScoreController,
   adminRecalculateScoreController, adminRecalculateAllScoresController,
 } from '../controllers/transparency.controller.js';
 
 import {
   dashboardController, paymentControlController,
-  cityReportController, serviceReportController, periodReportController,
+  periodReportController,
   contractorReportController, delayReportController,
   activityLogController, projectActivityController,
 } from '../controllers/admin.controller.js';
@@ -334,10 +287,6 @@ const contractorLiveAuth = [
   requireApprovedContractor,
 ];
 
-// ---------- Customer catalogue (BRD C1, C2) ----------
-
-router.get('/services', ...customerAuth, getCustomerCatalogueController);
-router.get('/services/:idOrSlug', ...customerAuth, getCustomerServiceDetailController);
 router.get('/settings', ...customerAuth, getPublicSettingsController);
 router.get('/packages', ...customerAuth, getCustomerPackagesController);
 router.post('/package-requests', ...customerAuth, createPackageRequestController);
@@ -834,93 +783,6 @@ router.patch(
   setPortfolioVerifiedController,
 );
 
-// ==================== PHASE 4 — enquiry to quote ====================
-
-// ---------- Customer (BRD C3–C13) ----------
-
-router.post('/enquiries', ...customerAuth, createEnquiryController);
-router.get('/enquiries', ...customerAuth, listMyEnquiriesController);
-router.get('/enquiries/:id', ...customerAuth, getMyEnquiryController);
-router.get('/enquiries/:id/compare', ...customerAuth, compareQuotationsController);
-router.post('/enquiries/:id/quotations/:quotationId/accept', ...customerAuth, acceptQuotationController);
-router.post('/enquiries/:id/quotations/:quotationId/reject', ...customerAuth, rejectQuotationController);
-
-router.get('/quotations', ...customerAuth, listCustomerQuotationsController);
-router.get('/quotations/:id', ...customerAuth, getMyQuotationController);
-router.post('/quotations/:id/questions', ...customerAuth, askQuestionController);
-router.post('/quotations/:id/request-revision', ...customerAuth, requestRevisionController);
-
-router.post('/site-visits', ...customerAuth, customerProposeVisitController);
-router.patch('/site-visits/:id/confirm', ...customerAuth, customerConfirmVisitController);
-router.patch('/site-visits/:id/cancel', ...customerAuth, customerCancelVisitController);
-
-// ---------- Contractor (BRD W6–W13) ----------
-// Every route below requires an APPROVED contractor: an unverified contractor
-// must never see a customer's enquiry, which is the whole trust promise.
-
-router.get('/contractor/leads', ...contractorAuth, listLeadsController);
-router.get('/contractor/leads/stats', ...contractorAuth, leadStatsController);
-router.patch('/contractor/leads/:id/accept', ...contractorAuth, acceptLeadController);
-router.patch('/contractor/leads/:id/decline', ...contractorAuth, declineLeadController);
-
-router.get('/contractor/site-visits', ...contractorAuth, listMyVisitsController);
-router.post('/contractor/site-visits', ...contractorAuth, contractorProposeVisitController);
-router.get('/contractor/site-visits/:id', ...contractorAuth, getVisitController);
-router.patch('/contractor/site-visits/:id/confirm', ...contractorAuth, contractorConfirmVisitController);
-router.patch('/contractor/site-visits/:id/cancel', ...contractorAuth, contractorCancelVisitController);
-router.post('/contractor/site-visits/:id/report', ...contractorAuth, submitVisitReportController);
-
-router.get('/contractor/quotations', ...contractorAuth, listMyQuotationsController);
-router.post('/contractor/quotations', ...contractorAuth, createDraftController);
-router.get('/contractor/quotations/:id', ...contractorAuth, getContractorQuotationController);
-router.patch('/contractor/quotations/:id', ...contractorAuth, updateDraftController);
-router.post('/contractor/quotations/:id/send', ...contractorAuth, sendQuotationController);
-router.post('/contractor/quotations/:id/revise', ...contractorAuth, createRevisionController);
-router.post('/contractor/quotations/:id/queries/:queryId/answer', ...contractorAuth, answerQueryController);
-router.post('/contractor/quotations/:id/save-as-template', ...contractorAuth, saveAsTemplateController);
-// The customer accepted (see /enquiries/:id/quotations/:quotationId/accept above) — this is the
-// contractor's half of the handshake. Only after this does the project exist.
-router.post('/contractor/quotations/:id/confirm', ...contractorAuth, confirmQuotationController);
-router.post('/contractor/quotations/:id/decline', ...contractorAuth, declineQuotationController);
-
-router.get('/contractor/templates', ...contractorAuth, listTemplatesController);
-router.post('/contractor/templates', ...contractorAuth, createTemplateController);
-router.delete('/contractor/templates/:id', ...contractorAuth, deleteTemplateController);
-
-// ---------- Admin: enquiry pipeline (BRD A4) ----------
-
-router.get(
-  '/admin/enquiries/stats',
-  ...adminAuth,
-  checkPermission('construction::enquiries', 'view'),
-  adminEnquiryStatsController,
-);
-router.get(
-  '/admin/enquiries',
-  ...adminAuth,
-  checkPermission('construction::enquiries', 'view'),
-  adminListEnquiriesController,
-);
-router.get(
-  '/admin/enquiries/:id',
-  ...adminAuth,
-  checkPermission('construction::enquiries', 'view'),
-  adminGetEnquiryController,
-);
-router.post(
-  '/admin/enquiries/:id/rematch',
-  ...adminAuth,
-  checkPermission('construction::enquiries', 'edit'),
-  requireModuleEnabled,
-  adminRematchController,
-);
-router.post(
-  '/admin/enquiries/:id/close',
-  ...adminAuth,
-  checkPermission('construction::enquiries', 'edit'),
-  adminCloseEnquiryController,
-);
-
 // ==================== PHASE 5 — projects, stages and escrow ====================
 
 // ---------- Customer (BRD C14–C17, C21–C23) ----------
@@ -1057,15 +919,6 @@ router.get('/disputes/:disputeId', ...customerLiveAuth, getMyDisputeController);
 router.post('/disputes/:disputeId/comments', ...customerLiveAuth, commentMyDisputeController);
 router.post('/disputes/:disputeId/withdraw', ...customerLiveAuth, withdrawMyDisputeController);
 
-// ---------- Customer: choosing a contractor (BRD C6, C7, C8) ----------
-// Browsing is how NEW work starts, so these sit behind the module gate. The
-// order matters: '/contractors' must be registered before '/contractors/:id'
-// or the literal path would be swallowed by the parameter.
-router.get('/contractors', ...customerAuth, searchContractorsController);
-router.get('/contractors/:contractorId', ...customerAuth, contractorProfileController);
-router.get('/contractors/:contractorId/score', ...customerAuth, publicScoreController);
-router.get('/enquiries/:id/contractors', ...customerAuth, listEnquiryContractorsController);
-
 // ---------- Contractor: documents ----------
 router.get('/contractor/projects/:id/documents', ...contractorLiveAuth, listContractorDocumentsController);
 router.post('/contractor/projects/:id/documents', ...contractorLiveAuth, addContractorDocumentController);
@@ -1200,18 +1053,6 @@ router.get(
 );
 
 // ---------- A9 - reports ----------
-router.get(
-  '/admin/reports/cities',
-  ...adminAuth,
-  checkPermission('construction::reports', 'view'),
-  cityReportController,
-);
-router.get(
-  '/admin/reports/services',
-  ...adminAuth,
-  checkPermission('construction::reports', 'view'),
-  serviceReportController,
-);
 router.get(
   '/admin/reports/periods',
   ...adminAuth,

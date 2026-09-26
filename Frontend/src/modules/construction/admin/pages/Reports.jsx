@@ -7,28 +7,20 @@ import { fullMoney } from "../../shared/format";
 /**
  * BRD A9 — reports.
  *
- * "These numbers tell you which services and which cities are actually worth
- * investing in."
- *
- * Every table here is built to support that decision, which is why each one
- * pairs DEMAND with CONVERSION. A city with 200 enquiries and 4% conversion is a
- * different business problem from one with 20 enquiries and 60%, and a table
- * showing only enquiry counts makes them look alike.
- *
- * Gross value and revenue are deliberately separate columns. The platform earns
- * commission, not contract value — showing ₹2 crore of building work as
- * "revenue" would overstate the business by more than an order of magnitude.
+ * Every table here is built to support one decision: where the business is
+ * actually working. Gross value and revenue are deliberately separate columns
+ * — the platform earns commission, not contract value — showing ₹2 crore of
+ * building work as "revenue" would overstate the business by more than an
+ * order of magnitude.
  */
 const TABS = [
-  ["cities", "By city"],
-  ["services", "By service"],
   ["periods", "By month"],
   ["contractors", "Contractors"],
   ["delays", "Delays"],
 ];
 
 export default function Reports() {
-  const [tab, setTab] = useState("cities");
+  const [tab, setTab] = useState("periods");
   const [days, setDays] = useState(90);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -39,8 +31,6 @@ export default function Reports() {
     setError("");
     try {
       const api = {
-        cities: constructionAdminApi.getCityReport,
-        services: constructionAdminApi.getServiceReport,
         periods: constructionAdminApi.getPeriodReport,
         contractors: constructionAdminApi.getContractorReport,
         delays: constructionAdminApi.getDelayReport,
@@ -229,35 +219,9 @@ const money = (key) => ({
   raw: (r) => r[key],
 });
 
-const percent = (key) => ({
-  key,
-  align: "right",
-  render: (r) => `${r[key] ?? 0}%`,
-  raw: (r) => r[key],
-});
-
 const COLUMNS = {
-  cities: [
-    { key: "city", label: "City" },
-    { key: "enquiries", label: "Enquiries", align: "right" },
-    { ...percent("conversionRate"), label: "Conversion" },
-    { key: "projects", label: "Projects", align: "right" },
-    { ...money("grossValue"), label: "Contract value" },
-    { ...money("revenue"), label: "Revenue" },
-    { ...money("averageProjectValue"), label: "Avg project" },
-  ],
-  services: [
-    { key: "service", label: "Service" },
-    { key: "enquiries", label: "Enquiries", align: "right" },
-    { ...percent("conversionRate"), label: "Conversion" },
-    { key: "projects", label: "Projects", align: "right" },
-    { ...money("grossValue"), label: "Contract value" },
-    { ...money("revenue"), label: "Revenue" },
-  ],
   periods: [
     { key: "month", label: "Month" },
-    { key: "enquiries", label: "Enquiries", align: "right" },
-    { ...percent("conversionRate"), label: "Conversion" },
     { key: "projects", label: "Projects", align: "right" },
     { ...money("grossValue"), label: "Contract value" },
     { ...money("released"), label: "Paid out" },

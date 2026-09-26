@@ -1,26 +1,22 @@
 /**
  * Phase 5 migration — projects, stages and staged payment.
  *
- * `autoIndex: false` means Mongoose builds nothing on its own. Four of these
+ * `autoIndex: false` means Mongoose builds nothing on its own. Three of these
  * are correctness guarantees on money, not optimisations:
  *
- *   construction_projects.quotationId          unique+SPARSE — one project per
- *     accepted quotation, so a retried acceptance cannot create a second
- *     project holding a second lot of the customer's money. Sparse because a
- *     package-request-sourced project (see next) leaves this null.
- *   construction_projects.packageRequestId     unique+sparse — same guarantee,
- *     for the package/site-visit pipeline's fixed-price contracts. NEW.
+ *   construction_projects.packageRequestId     unique+sparse — one project per
+ *     package request's accepted contract, so a retried confirmation cannot
+ *     create a second project holding a second lot of the customer's money.
  *   construction_project_stages {projectId,sequence}  unique — stage numbering
  *     cannot collide, which is what "approved in order" relies on.
  *   construction_project_stages.releaseReference  unique partial — the
  *     idempotency key handed to the escrow ledger. Without it, a double-tapped
  *     approval could pay a contractor twice.
  *
- * RE-RUN THIS after upgrading from a build where `quotationId` was the only
- * source: `syncIndexes()` rebuilds it from a plain unique index into a
- * unique+sparse one. Skipping that step means the SECOND package-sourced
- * project ever confirmed (quotationId: null) hits a duplicate-key error on
- * the old, non-sparse index.
+ * RE-RUN THIS after upgrading from a build that still had `quotationId` on the
+ * schema (the old enquiry-pipeline source): `syncIndexes()` drops that index
+ * along with the field. Skipping that step leaves a stale unique index sitting
+ * on a field nothing writes to any more — harmless, but worth cleaning up.
  *
  * Run:      node scripts/phase5-ensure-project-indexes.js
  * Verify:   node scripts/phase5-ensure-project-indexes.js --verify
@@ -75,18 +71,17 @@ async function up() {
   }
 
   const projectIdx = await ConstructionProject.collection.indexes();
-  if (!hasSparseUnique(projectIdx, 'quotationId')) {
-    throw new Error(
-      'CRITICAL: unique+sparse index on construction_projects.quotationId was not created (or is '
-      + 'still the old non-sparse one — drop it manually and re-run if syncIndexes did not replace it). '
-      + 'A retried acceptance could create two projects against one quotation, and a second '
-      + 'package-sourced project would fail on a spurious duplicate-null error.',
-    );
-  }
   if (!hasSparseUnique(projectIdx, 'packageRequestId')) {
     throw new Error(
       'CRITICAL: unique+sparse index on construction_projects.packageRequestId was not created. '
       + 'A retried contract confirmation could create two projects against one package request.',
+    );
+  }
+  if (projectIdx.some((i) => i.key?.quotationId === 1)) {
+    console.log(
+      '  note: a leftover index on quotationId still exists (from before the enquiry pipeline was '
+      + 'removed). Harmless — nothing writes to that field any more — but syncIndexes() should have '
+      + 'dropped it. Drop it by hand if it persists: db.construction_projects.dropIndex("quotationId_1")',
     );
   }
 
@@ -101,7 +96,7 @@ async function up() {
     );
   }
 
-  console.log('\n✓ Unique project (both sources), stage-sequence and release-reference indexes confirmed.');
+  console.log('\n✓ Unique project, stage-sequence and release-reference indexes confirmed.');
   console.log('✓ Phase 5 project schema ready.');
 }
 
@@ -126,19 +121,18 @@ async function verify() {
   if (!releaseUnique) ok = false;
 
   const projectIdx = await ConstructionProject.collection.indexes();
-  const quotationSparseUnique = hasSparseUnique(projectIdx, 'quotationId');
-  console.log(quotationSparseUnique
-    ? '✓ quotationId unique+sparse index present.'
-    : '✗ CRITICAL: quotationId is missing its unique+sparse index (or is still the old non-sparse one).');
-  if (!quotationSparseUnique) ok = false;
-
   const packageRequestSparseUnique = hasSparseUnique(projectIdx, 'packageRequestId');
   console.log(packageRequestSparseUnique
     ? '✓ packageRequestId unique+sparse index present.'
     : '✗ CRITICAL: packageRequestId unique+sparse index is missing.');
   if (!packageRequestSparseUnique) ok = false;
+  if (projectIdx.some((i) => i.key?.quotationId === 1)) {
+    console.log('  note: a leftover index on quotationId still exists — harmless, drop it by hand if you like.');
+  }
 
-  // Never more than one project per source document, whichever pipeline created it.
+  // Never more than one project per package request. `quotationId` is checked too,
+  // purely as a read against whatever old rows still carry it from before the
+  // enquiry pipeline was removed — nothing writes that field any more.
   const [dupeQuotations, dupePackages] = await Promise.all([
     ConstructionProject.aggregate([
       { $match: { quotationId: { $ne: null } } },
@@ -152,10 +146,10 @@ async function verify() {
     ]),
   ]);
   if (dupeQuotations.length || dupePackages.length) {
-    console.log(`✗ CRITICAL: duplicate projects found — ${dupeQuotations.length} quotation(s), ${dupePackages.length} package request(s) with more than one project.`);
+    console.log(`✗ CRITICAL: duplicate projects found — ${dupeQuotations.length} old quotation(s), ${dupePackages.length} package request(s) with more than one project.`);
     ok = false;
   } else {
-    console.log('✓ no source document (quotation or package request) has more than one project.');
+    console.log('✓ no source document has more than one project.');
   }
 
   const byStatus = await ConstructionProject.aggregate([

@@ -7,12 +7,10 @@ const Login = React.lazy(() => import("./pages/Login"));
 const Register = React.lazy(() => import("./pages/Register"));
 const Status = React.lazy(() => import("./pages/Status"));
 const Dashboard = React.lazy(() => import("./pages/Dashboard"));
-const Leads = React.lazy(() => import("./pages/Leads"));
 const PackageRequests = React.lazy(() => import("./pages/PackageRequests"));
 const PackageRequestDetail = React.lazy(() => import("./pages/PackageRequestDetail"));
 const Visits = React.lazy(() => import("./pages/Visits"));
 const Quotations = React.lazy(() => import("./pages/Quotations"));
-const QuotationBuilder = React.lazy(() => import("./pages/QuotationBuilder"));
 const Projects = React.lazy(() => import("./pages/Projects"));
 const ProjectWorkspace = React.lazy(() => import("./pages/ProjectWorkspace"));
 const Earnings = React.lazy(() => import("./pages/Earnings"));
@@ -50,12 +48,7 @@ export default function ContractorRoutes() {
             </ContractorProtectedRoute>
           }
         />
-        {/* Working screens — approved contractors only. An unverified contractor
-            must never see a customer's enquiry. */}
-        <Route
-          path="leads"
-          element={<ContractorProtectedRoute requireApproved><Leads /></ContractorProtectedRoute>}
-        />
+        {/* Working screens — approved contractors only. */}
         <Route
           path="package-requests"
           element={<ContractorProtectedRoute requireApproved><PackageRequests /></ContractorProtectedRoute>}
@@ -71,10 +64,6 @@ export default function ContractorRoutes() {
         <Route
           path="quotations"
           element={<ContractorProtectedRoute requireApproved><Quotations /></ContractorProtectedRoute>}
-        />
-        <Route
-          path="quotations/:id"
-          element={<ContractorProtectedRoute requireApproved><QuotationBuilder /></ContractorProtectedRoute>}
         />
         <Route
           path="projects"

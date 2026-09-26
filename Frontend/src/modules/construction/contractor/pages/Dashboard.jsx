@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpRight, BadgeCheck, Building2, CalendarClock, ChevronRight, ClipboardCheck, FileText, HardHat,
-  Inbox, KeyRound, MapPin, Navigation, ShieldCheck, Sparkles, Star, TrendingUp, Wallet,
+  KeyRound, MapPin, Navigation, ShieldCheck, Sparkles, Star, TrendingUp, Wallet,
 } from "lucide-react";
 import contractorApi from "../services/contractorApi";
 import ContractorShell from "../components/ContractorShell";
@@ -55,22 +55,18 @@ const TONES = {
 export default function ContractorDashboard() {
   const navigate = useNavigate();
   const [contractor, setContractor] = useState(getContractorUser());
-  const [leads, setLeads] = useState(null);
   const [earnings, setEarnings] = useState(null);
   const [projects, setProjects] = useState(null);
-  const [visits, setVisits] = useState(null); // package site-visit requests
-  const [quotes, setQuotes] = useState(null);
-  const [upcoming, setUpcoming] = useState(null); // enquiry site visits coming up
+  const [visits, setVisits] = useState(null); // package site-visit requests (offers + assigned)
+  const [visitQuotes, setVisitQuotes] = useState(null); // office-written quotations on those visits
   const [score, setScore] = useState(null);
 
   const load = useCallback(() => {
     contractorApi.getMe().then(setContractor).catch(() => {});
-    contractorApi.leadStats().then(setLeads).catch(() => setLeads({}));
     contractorApi.getEarnings().then(setEarnings).catch(() => setEarnings({}));
     contractorApi.listProjects({ limit: 5, status: "active" }).then((r) => setProjects(r.rows)).catch(() => setProjects([]));
     contractorApi.listPackageRequests({ limit: 50 }).then((r) => setVisits(r.rows)).catch(() => setVisits([]));
-    contractorApi.listQuotations().then((rows) => setQuotes(rows || [])).catch(() => setQuotes([]));
-    contractorApi.listVisits({ upcoming: "true" }).then((rows) => setUpcoming(rows || [])).catch(() => setUpcoming([]));
+    contractorApi.listPackageVisits().then((rows) => setVisitQuotes((rows || []).filter((v) => v.contract))).catch(() => setVisitQuotes([]));
     contractorApi.getMyScore().then(setScore).catch(() => setScore({}));
   }, []);
 
@@ -97,13 +93,11 @@ export default function ContractorDashboard() {
     [visits],
   );
   const quotesOut = useMemo(
-    () => (quotes || []).filter((q) => ["sent", "under_review", "revision_requested"].includes(q.status)),
-    [quotes],
+    () => (visitQuotes || []).filter((v) => v.contract?.status === "sent"),
+    [visitQuotes],
   );
-  const quoteDrafts = useMemo(() => (quotes || []).filter((q) => q.status === "draft").length, [quotes]);
 
-  const newLeads = leads?.newLeads;
-  const attention = (waiting.length || 0) + (newLeads || 0) + todo.length;
+  const attention = (waiting.length || 0) + todo.length;
 
   return (
     <ContractorShell
@@ -199,17 +193,6 @@ export default function ContractorDashboard() {
                   onClick={() => navigate("/contractor/package-requests")}
                 />
               )}
-              {newLeads > 0 && (
-                <Alert
-                  icon={Inbox}
-                  tone="bg-blue-500"
-                  ring="border-blue-200 bg-blue-50"
-                  title={newLeads === 1 ? "1 new enquiry matched to you" : `${newLeads} new enquiries matched to you`}
-                  detail="A fast reply wins more work than a good price."
-                  cta="Reply"
-                  onClick={() => navigate("/contractor/leads")}
-                />
-              )}
               {todo.map((v) => {
                 const step = VISIT_TODO[v.visitStage];
                 return (
@@ -234,10 +217,9 @@ export default function ContractorDashboard() {
         <section>
           <SectionTitle title="Your work at a glance" />
           <div className="grid grid-cols-2 gap-3">
-            <StatCard tone="blue" icon={Inbox} label="New enquiries" value={leads === null ? null : (leads.newLeads || 0)} caption={leads?.accepted ? `${leads.accepted} accepted` : "Matched to you"} onClick={() => navigate("/contractor/leads")} />
             <StatCard tone="orange" icon={Building2} label="Site visits open" value={visits === null ? null : waiting.length} caption={todo.length ? `${todo.length} in progress` : "Paid, waiting for you"} onClick={() => navigate("/contractor/package-requests")} />
-            <StatCard tone="teal" icon={CalendarClock} label="Upcoming visits" value={upcoming === null ? null : upcoming.length} caption="Scheduled with customers" onClick={() => navigate("/contractor/visits")} />
-            <StatCard tone="violet" icon={FileText} label="Quotes out" value={quotes === null ? null : quotesOut.length} caption={quoteDrafts ? `${quoteDrafts} draft${quoteDrafts === 1 ? "" : "s"} to send` : "With customers"} onClick={() => navigate("/contractor/quotations")} />
+            <StatCard tone="teal" icon={CalendarClock} label="Visits in progress" value={visits === null ? null : todo.length} caption="Journey started or on site" onClick={() => navigate("/contractor/visits")} />
+            <StatCard tone="violet" icon={FileText} label="Quotes out" value={visitQuotes === null ? null : quotesOut.length} caption="With customers" onClick={() => navigate("/contractor/quotations")} />
             <StatCard tone="emerald" icon={HardHat} label="Active projects" value={projects === null ? null : projects.length} caption="Stages under way" onClick={() => navigate("/contractor/projects")} />
             <StatCard tone="amber" icon={Wallet} label="Awaiting approval" value={earnings === null ? null : shortMoney(earnings?.awaitingApproval || 0)} caption="Released once approved" onClick={() => navigate("/contractor/earnings")} />
           </div>
@@ -313,9 +295,8 @@ export default function ContractorDashboard() {
           <SectionTitle title="Quick access" />
           <ul className="grid grid-cols-4 gap-2.5">
             {[
-              ["Visits", Building2, "bg-orange-100 text-orange-600", "/contractor/package-requests"],
-              ["Enquiries", Inbox, "bg-blue-100 text-blue-600", "/contractor/leads"],
-              ["Schedule", CalendarClock, "bg-teal-100 text-teal-600", "/contractor/visits"],
+              ["Requests", Building2, "bg-orange-100 text-orange-600", "/contractor/package-requests"],
+              ["Visits", CalendarClock, "bg-teal-100 text-teal-600", "/contractor/visits"],
               ["Quotes", FileText, "bg-violet-100 text-violet-600", "/contractor/quotations"],
               ["Projects", HardHat, "bg-emerald-100 text-emerald-600", "/contractor/projects"],
               ["Earnings", Wallet, "bg-amber-100 text-amber-600", "/contractor/earnings"],

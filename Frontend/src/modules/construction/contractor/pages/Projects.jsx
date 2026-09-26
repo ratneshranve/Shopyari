@@ -29,7 +29,7 @@ export default function ContractorProjects() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [projRes, cashRes, quoteRes] = await Promise.all([
+      const [projRes, cashRes, visitRes] = await Promise.all([
         contractorApi.listProjects({ limit: 50, ...(status ? { status } : {}) }).catch((err) => {
           console.error("Failed to load contractor projects:", err);
           return { rows: [] };
@@ -38,14 +38,15 @@ export default function ContractorProjects() {
           console.error("Failed to load contractor cash requests:", err);
           return [];
         }),
-        // A customer accepted, waiting on us to confirm before it becomes a project.
-        contractorApi.listQuotations().catch(() => []),
+        // A customer accepted a site-visit contract, waiting on us to confirm before it becomes a project.
+        contractorApi.listPackageVisits().catch(() => []),
       ]);
       const rowsList = projRes?.rows || (Array.isArray(projRes) ? projRes : (projRes?.data || []));
       setRows(rowsList);
       setCashRequests(Array.isArray(cashRes) ? cashRes : (cashRes?.requests || []));
-      setPendingConfirmations((quoteRes || []).filter(
-        (q) => q.status === "accepted" && (!q.contractorConfirmation || q.contractorConfirmation.status === "pending"),
+      setPendingConfirmations((visitRes || []).filter(
+        (v) => v.contract?.status === "accepted"
+          && (!v.contract.contractorConfirmation || v.contract.contractorConfirmation.status === "pending"),
       ));
       setError("");
     } catch (err) {
@@ -120,20 +121,18 @@ export default function ContractorProjects() {
             Waiting on your confirmation ({pendingConfirmations.length})
           </h3>
           <div className="space-y-2">
-            {pendingConfirmations.map((q) => (
+            {pendingConfirmations.map((v) => (
               <button
-                key={q._id}
+                key={v.id}
                 type="button"
-                onClick={() => navigate(`/contractor/quotations/${q._id}`)}
+                onClick={() => navigate(`/contractor/package-requests/${v.id}`)}
                 className="flex w-full items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-3.5 text-left shadow-2xs hover:border-emerald-300"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-gray-900">
-                    {q.enquiryId?.serviceId?.name || q.title || "Quotation"}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-gray-400">{q.quotationNumber}</p>
+                  <p className="truncate text-sm font-bold text-gray-900">{v.package?.name || "Contract"}</p>
+                  <p className="mt-0.5 font-mono text-[11px] text-gray-400">{v.contract?.number}</p>
                 </div>
-                <p className="shrink-0 text-sm font-bold tabular-nums text-emerald-700">{fullMoney(q.total)}</p>
+                <p className="shrink-0 text-sm font-bold tabular-nums text-emerald-700">{fullMoney(v.contract?.price)}</p>
               </button>
             ))}
           </div>

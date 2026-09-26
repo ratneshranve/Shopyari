@@ -55,7 +55,7 @@ function PackagesEmpty({ loading, label }) {
  * details, pay the visiting fee if there is one, and the request goes straight to
  * contractors near the site.
  */
-function BudgetFriendlyServices({ services, loading, searching, onBook, onConsult }) {
+function BudgetFriendlyServices({ services, loading, searching, onBook }) {
   if (loading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -76,16 +76,8 @@ function BudgetFriendlyServices({ services, loading, searching, onBook, onConsul
         <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
           {searching
             ? "Try a different word, or clear the search."
-            : "We are adding these soon. Tell us what you need and our team will help you directly."}
+            : "We are adding these soon. Please check back shortly."}
         </p>
-        <button
-          type="button"
-          onClick={onConsult}
-          className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-xs font-black text-white shadow-lg shadow-slate-900/15 hover:bg-slate-800"
-        >
-          Request a Consultation
-          <ArrowRight className="h-4 w-4" />
-        </button>
       </section>
     );
   }
@@ -204,8 +196,6 @@ export default function ConstructionHome({ serviceType = null }) {
   const selectedServiceType = serviceType;
   // Active Category Section: 'residential' | 'commercial'
   const [selectedCategory, setSelectedCategory] = useState("residential");
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
   // Residential and commercial packages are managed in the admin panel.
   const [packages, setPackages] = useState({ residential: [], commercial: [] });
   const [packagesLoading, setPackagesLoading] = useState(true);
@@ -213,34 +203,12 @@ export default function ConstructionHome({ serviceType = null }) {
   const [budgetItems, setBudgetItems] = useState([]);
   const [budgetLoading, setBudgetLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [live, setLive] = useState({ projects: [], quotes: 0, enquiries: 0 });
+  const [live, setLive] = useState({ projects: [] });
 
   // Searching in one section and then opening another should not carry the words along.
   useEffect(() => {
     setQuery("");
   }, [serviceType]);
-
-  // Load Catalogue Data & Live Stats
-  useEffect(() => {
-    let cancelled = false;
-    constructionApi
-      .getCatalogue()
-      .then((rows) => {
-        if (!cancelled) setCategories(rows || []);
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          toast.error(error?.response?.data?.message || "Could not load catalogue");
-          setCategories([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -289,45 +257,16 @@ export default function ConstructionHome({ serviceType = null }) {
 
   useEffect(() => {
     let cancelled = false;
-    const set = (patch) => {
-      if (!cancelled) setLive((c) => ({ ...c, ...patch }));
-    };
-
     constructionApi
       .listProjects({ limit: 3 })
-      .then((r) => set({ projects: r.rows || [] }))
+      .then((r) => {
+        if (!cancelled) setLive((c) => ({ ...c, projects: r.rows || [] }));
+      })
       .catch(() => {});
-    constructionApi
-      .listQuotations()
-      .then((q) =>
-        set({
-          quotes: (q || []).filter((x) =>
-            ["sent", "under_review"].includes(x.status)
-          ).length,
-        })
-      )
-      .catch(() => {});
-    constructionApi
-      .listEnquiries({ limit: 1 })
-      .then((r) => set({ enquiries: r.meta?.total || 0 }))
-      .catch(() => {});
-
     return () => {
       cancelled = true;
     };
   }, []);
-
-  const allBackendServices = useMemo(
-    () =>
-      categories.flatMap((c) =>
-        (c.services || []).map((s) => ({
-          ...s,
-          categoryName: c.name,
-          categoryId: c._id,
-        }))
-      ),
-    [categories]
-  );
 
   // The search box at the top also narrows the Budget Friendly list.
   const budgetServices = useMemo(() => {
@@ -340,21 +279,6 @@ export default function ConstructionHome({ serviceType = null }) {
         s.description?.toLowerCase().includes(q)
     );
   }, [budgetItems, query]);
-
-  const searchResults = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return null;
-    return allBackendServices.filter(
-      (s) =>
-        s.name?.toLowerCase().includes(q) ||
-        s.categoryName?.toLowerCase().includes(q) ||
-        s.description?.toLowerCase().includes(q)
-    );
-  }, [query, allBackendServices]);
-
-  const handleBackendServiceClick = (service) => {
-    navigate(`/construction/services/${service.slug || service._id}`);
-  };
 
   const serviceTypeOptions = [
     {
@@ -498,7 +422,6 @@ export default function ConstructionHome({ serviceType = null }) {
               loading={budgetLoading}
               searching={Boolean(query.trim())}
               onBook={(service) => navigate(selectServicePath(service._id))}
-              onConsult={() => navigate("/construction/enquiries")}
             />
           )}
 
@@ -507,45 +430,6 @@ export default function ConstructionHome({ serviceType = null }) {
           )}
 
           {selectedServiceType === "end-to-end" && (
-            <>
-
-          {/* ── Search Mode Active ────────────────────────────────────────── */}
-          {searchResults ? (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-slate-900">
-                  Search Results ({searchResults.length})
-                </h3>
-              </div>
-              {searchResults.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-xs">
-                  <Building2 className="mx-auto h-10 w-10 text-slate-300 mb-2" />
-                  <p className="text-sm font-bold text-slate-800">No matches found for "{query}"</p>
-                  <p className="text-xs text-slate-500 mt-1">Try searching for "renovation", "commercial", or "villa".</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {searchResults.map((s) => (
-                    <div
-                      key={s._id}
-                      onClick={() => handleBackendServiceClick(s)}
-                      className="group cursor-pointer rounded-2xl border border-slate-200/90 bg-white p-4 hover:border-amber-400 shadow-2xs hover:shadow-md transition-all"
-                    >
-                      <h4 className="font-extrabold text-sm text-slate-900 group-hover:text-amber-600">
-                        {s.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 line-clamp-2 mt-1">
-                        {s.description}
-                      </p>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 mt-3">
-                        View Details <ChevronRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          ) : (
             <>
               {/* ── Live Active Projects Strip ────────────────────────────── */}
               {live.projects.length > 0 && (
@@ -620,14 +504,14 @@ export default function ConstructionHome({ serviceType = null }) {
               <section className="grid grid-cols-3 gap-3">
                 <button
                   type="button"
-                  onClick={() => navigate("/construction/enquiries")}
+                  onClick={() => navigate("/construction/site-visits")}
                   className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-amber-400 shadow-xs hover:shadow-md transition-all text-center group"
                 >
                   <div className="w-10 h-10 mx-auto rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
                     <Receipt className="w-5 h-5" />
                   </div>
-                  <span className="block text-xs font-extrabold text-slate-900">Enquiries</span>
-                  <span className="text-[10px] font-bold text-slate-500">{live.enquiries} Active</span>
+                  <span className="block text-xs font-extrabold text-slate-900">Site Visits</span>
+                  <span className="text-[10px] font-bold text-slate-500">Track bookings</span>
                 </button>
 
                 <button
@@ -638,8 +522,8 @@ export default function ConstructionHome({ serviceType = null }) {
                   <div className="w-10 h-10 mx-auto rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
                     <FileText className="w-5 h-5" />
                   </div>
-                  <span className="block text-xs font-extrabold text-slate-900">My Quotes</span>
-                  <span className="text-[10px] font-bold text-amber-600">{live.quotes} Pending</span>
+                  <span className="block text-xs font-extrabold text-slate-900">My Quotations</span>
+                  <span className="text-[10px] font-bold text-amber-600">Review & respond</span>
                 </button>
 
                 <button
@@ -924,41 +808,11 @@ export default function ConstructionHome({ serviceType = null }) {
                           );
                         })}
                       </div>
-
-                      {/* Backend Services List Integration */}
-                      {allBackendServices.length > 0 && (
-                        <div className="pt-6 border-t border-slate-200 space-y-4">
-                          <h4 className="text-sm font-black text-slate-900">
-                            Available Contracting Services ({allBackendServices.length})
-                          </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                            {allBackendServices.map((srv) => (
-                              <div
-                                key={srv._id}
-                                onClick={() => handleBackendServiceClick(srv)}
-                                className="cursor-pointer p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-blue-400 shadow-2xs hover:shadow-md transition-all flex items-center justify-between group"
-                              >
-                                <div className="min-w-0 pr-2">
-                                  <h5 className="text-xs font-extrabold text-slate-900 group-hover:text-blue-600 truncate">
-                                    {srv.name}
-                                  </h5>
-                                  <span className="text-[10px] text-slate-500 block truncate">
-                                    {srv.categoryName || "General Contracting"}
-                                  </span>
-                                </div>
-                                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 shrink-0" />
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
 
               </section>
-            </>
-          )}
             </>
           )}
 

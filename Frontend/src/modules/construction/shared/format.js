@@ -21,77 +21,17 @@ export const fullMoney = (value) => {
   return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 };
 
-export const budgetRange = ({ min, max } = {}) => {
-  if (min == null && max == null) return null;
-  if (min != null && max != null) return `${shortMoney(min)} – ${shortMoney(max)}`;
-  if (min != null) return `From ${shortMoney(min)}`;
-  return `Up to ${shortMoney(max)}`;
-};
-
 export const shortDate = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 export const dateTime = (d) =>
   d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
 
-/** "in 3 days" / "2 days ago" — used on lead expiry and quote validity. */
-export const relativeDays = (d) => {
-  if (!d) return "";
-  const diff = Math.round((new Date(d).getTime() - Date.now()) / 86400000);
-  if (diff === 0) return "today";
-  if (diff === 1) return "tomorrow";
-  if (diff === -1) return "yesterday";
-  return diff > 0 ? `in ${diff} days` : `${Math.abs(diff)} days ago`;
-};
-
 export const hoursLeft = (d) => {
   if (!d) return null;
   const ms = new Date(d).getTime() - Date.now();
   if (ms <= 0) return 0;
   return Math.ceil(ms / 3600000);
-};
-
-export const ENQUIRY_STATUS_LABEL = {
-  submitted: "Submitted",
-  matching: "Finding contractors",
-  visit_scheduled: "Site visit booked",
-  visit_completed: "Site visited",
-  quoted: "Quotes received",
-  negotiating: "In discussion",
-  accepted: "Quote accepted",
-  converted: "Project started",
-  closed_lost: "Closed",
-  expired: "Expired",
-};
-
-export const ENQUIRY_STATUS_TONE = {
-  submitted: "bg-blue-50 text-blue-700",
-  matching: "bg-blue-50 text-blue-700",
-  visit_scheduled: "bg-amber-50 text-amber-700",
-  visit_completed: "bg-amber-50 text-amber-700",
-  quoted: "bg-emerald-50 text-emerald-700",
-  negotiating: "bg-amber-50 text-amber-700",
-  accepted: "bg-emerald-50 text-emerald-700",
-  converted: "bg-emerald-50 text-emerald-700",
-  closed_lost: "bg-gray-100 text-gray-600",
-  expired: "bg-gray-100 text-gray-600",
-};
-
-export const QUOTE_STATUS_LABEL = {
-  draft: "Draft",
-  sent: "Sent",
-  under_review: "Being reviewed",
-  revision_requested: "Revision requested",
-  superseded: "Superseded",
-  accepted: "Accepted",
-  rejected: "Rejected",
-  expired: "Expired",
-  withdrawn: "Withdrawn",
-};
-
-export const UNIT_LABEL = {
-  sqft: "sq ft", sqm: "sq m", rft: "rft", rmt: "rmt",
-  cuft: "cu ft", cum: "cu m", nos: "nos", lumpsum: "lump sum", day: "day",
 };
 
 // ---------- Projects and stages (Phase 5) ----------
@@ -141,19 +81,6 @@ export const STAGE_STATUS_TONE = {
   payment_released: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   rejected: "bg-rose-50 text-rose-700 ring-rose-200",
   skipped: "bg-gray-100 text-gray-500 ring-gray-200",
-};
-
-/**
- * Money has three states in this module and customers confuse them constantly,
- * so the labels spell out where the money actually IS rather than naming the
- * accounting bucket.
- */
-export const MONEY_LABEL = {
-  funded: "You have paid in",
-  held: "Held safely",
-  released: "Paid to contractor",
-  retention: "Held back until the defect period ends",
-  pending: "Still to pay in",
 };
 
 /** One short line saying where a booked site visit is — text plus a badge tone. */

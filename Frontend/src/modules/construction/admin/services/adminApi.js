@@ -203,29 +203,6 @@ const constructionAdminApi = {
     return unwrap(response)?.document;
   },
 
-  // ---------- Enquiry pipeline (BRD A4) ----------
-  getEnquiryStats: async (params = {}) => {
-    const response = await axiosInstance.get(`${BASE}/enquiries/stats`, { params });
-    return unwrap(response)?.stats;
-  },
-  getEnquiries: async (params = {}) => {
-    const response = await axiosInstance.get(`${BASE}/enquiries`, { params });
-    const data = unwrap(response);
-    return { rows: data?.data || [], meta: data?.meta || { total: 0, page: 1, totalPages: 1 } };
-  },
-  getEnquiry: async (id) => {
-    const response = await axiosInstance.get(`${BASE}/enquiries/${id}`);
-    return unwrap(response);
-  },
-  rematchEnquiry: async (id) => {
-    const response = await axiosInstance.post(`${BASE}/enquiries/${id}/rematch`);
-    return unwrap(response);
-  },
-  closeEnquiry: async (id, reason) => {
-    const response = await axiosInstance.post(`${BASE}/enquiries/${id}/close`, { reason });
-    return unwrap(response)?.enquiry;
-  },
-
   // ---------- Projects and escrow (BRD A5, A6, A7) ----------
   getProjects: async (params = {}) => {
     const data = unwrap(await axiosInstance.get(`${BASE}/projects`, { params }));
@@ -298,10 +275,6 @@ const constructionAdminApi = {
     unwrap(await axiosInstance.get('/construction/admin/cash-payments'))?.requests || [],
 
   // ---------- A9 — reports ----------
-  getCityReport: async (params = {}) =>
-    unwrap(await axiosInstance.get(`${BASE}/reports/cities`, { params })),
-  getServiceReport: async (params = {}) =>
-    unwrap(await axiosInstance.get(`${BASE}/reports/services`, { params })),
   getPeriodReport: async (params = {}) =>
     unwrap(await axiosInstance.get(`${BASE}/reports/periods`, { params })),
   getContractorReport: async (params = {}) =>

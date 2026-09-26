@@ -24,10 +24,12 @@ const errorMessage = (error, fallback) => error?.response?.data?.message || fall
 
 /** Offered as suggestions on the link field; any in-app path or https:// address works. */
 const LINK_SUGGESTIONS = [
-  "/construction/enquiries",
+  "/construction/end-to-end",
+  "/construction/budget-friendly",
+  "/construction/materials",
+  "/construction/site-visits",
   "/construction/quotations",
   "/construction/projects",
-  "/construction/contractors",
 ];
 
 const EMPTY = {
@@ -357,7 +359,7 @@ export default function Banners() {
               <Input
                 label="Opens when tapped"
                 list="banner-links"
-                placeholder="/construction/enquiries or https://…"
+                placeholder="/construction/end-to-end or https://…"
                 helperText="An in-app page or a full web address. Leave empty and the banner is just a picture."
                 value={form.link}
                 onChange={(e) => setField("link", e.target.value)}

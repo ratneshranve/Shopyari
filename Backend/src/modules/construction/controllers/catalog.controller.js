@@ -133,23 +133,3 @@ export const deleteServiceController = asyncHandler(async (req, res, next) => {
     return handle(error, res, next);
   }
 });
-
-// ---------- Customer-facing (BRD C1, C2) ----------
-
-export const getCustomerCatalogueController = asyncHandler(async (req, res, next) => {
-  try {
-    const categories = await catalog.listCustomerCatalogue();
-    return sendResponse(res, 200, 'Construction services', { categories });
-  } catch (error) {
-    return handle(error, res, next);
-  }
-});
-
-export const getCustomerServiceDetailController = asyncHandler(async (req, res, next) => {
-  try {
-    const service = await catalog.getCustomerServiceDetail(req.params.idOrSlug);
-    return sendResponse(res, 200, 'Service detail', { service });
-  } catch (error) {
-    return handle(error, res, next);
-  }
-});

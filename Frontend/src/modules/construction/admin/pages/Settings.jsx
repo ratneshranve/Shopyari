@@ -4,7 +4,6 @@ import { Info, Save } from "lucide-react";
 import { PageHeader, SectionCard } from "@/shared/components/admin";
 import Button from "@/shared/components/ui/Button";
 import Input from "@/shared/components/ui/Input";
-import { Textarea } from "@/components/ui/textarea";
 import constructionAdminApi from "../services/adminApi";
 import { CN_ADMIN_PAGE_CLASS, CN_ADMIN_SELECT_CLASS } from "../utils/adminTheme";
 
@@ -113,7 +112,6 @@ export default function Settings() {
     );
   }
 
-  const q = settings.quotation || {};
   const st = settings.stages || {};
   const mt = settings.matching || {};
   const cm = settings.commission || {};
@@ -228,105 +226,13 @@ export default function Settings() {
         </div>
       </SectionCard>
 
-      {/* ---------- Quotation ---------- */}
-      <SectionCard
-        title="Quotation format"
-        subtitle="What a contractor's quote contains, and how tax is shown on it."
-        action={<SaveButton section="quotation" label="Quotation settings" />}
-      >
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Tax treatment" hint="Exclusive is the construction norm — confirm with your accountant.">
-            <select
-              className={CN_ADMIN_SELECT_CLASS}
-              value={q.taxMode || "exclusive"}
-              onChange={(e) => setIn("quotation", "taxMode", e.target.value)}
-            >
-              <option value="exclusive">Shown separately (exclusive)</option>
-              <option value="inclusive">Included in the rate</option>
-              <option value="none">No tax shown</option>
-            </select>
-          </Field>
-          <Input
-            label="Tax label"
-            value={q.taxLabel ?? "GST"}
-            onChange={(e) => setIn("quotation", "taxLabel", e.target.value)}
-          />
-          <Input
-            label="Default tax %"
-            type="number"
-            min={0}
-            max={100}
-            value={q.defaultTaxPercent ?? 18}
-            onChange={(e) => setIn("quotation", "defaultTaxPercent", e.target.value)}
-          />
-        </div>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Quote valid for (days)"
-            type="number"
-            min={1}
-            max={365}
-            value={q.defaultValidityDays ?? 15}
-            onChange={(e) => setIn("quotation", "defaultValidityDays", e.target.value)}
-          />
-          <div className="space-y-3 pt-1">
-            <Toggle
-              label="Group line items into sections"
-              checked={q.sectionsEnabled !== false}
-              onChange={(v) => setIn("quotation", "sectionsEnabled", v)}
-              hint="Civil, electrical, finishing — makes a long quote readable."
-            />
-            <Toggle
-              label="Require exclusions before a quote can be sent"
-              checked={q.requireExclusions !== false}
-              onChange={(v) => setIn("quotation", "requireExclusions", v)}
-              hint="Nearly every dispute starts with something the customer assumed was included."
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Standard terms" hint="Prefilled into every new quote. Contractors can add to it.">
-            <Textarea
-              rows={4}
-              placeholder="Payment terms, working hours, materials, site access…"
-              value={q.standardTerms || ""}
-              onChange={(e) => setIn("quotation", "standardTerms", e.target.value)}
-            />
-          </Field>
-          <Field label="Standard exclusions">
-            <Textarea
-              rows={4}
-              placeholder="Items typically not included in any quote"
-              value={q.standardExclusions || ""}
-              onChange={(e) => setIn("quotation", "standardExclusions", e.target.value)}
-            />
-          </Field>
-        </div>
-      </SectionCard>
-
       {/* ---------- Matching ---------- */}
       <SectionCard
-        title="Matching and quoting"
-        subtitle="How enquiries reach contractors, and how many may quote."
-        action={<SaveButton section="matching" label="Matching settings" />}
+        title="Site visit dispatch"
+        subtitle="How a paid site visit request (package, budget-friendly) reaches contractors."
+        action={<SaveButton section="matching" label="Dispatch settings" />}
       >
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field
-            label="How enquiries are distributed"
-            hint="Shortlist means the app suggests a few verified contractors and the customer chooses."
-          >
-            <select
-              className={CN_ADMIN_SELECT_CLASS}
-              value={mt.leadDistributionMode || "shortlist"}
-              onChange={(e) => setIn("matching", "leadDistributionMode", e.target.value)}
-            >
-              <option value="shortlist">Shortlist — customer chooses</option>
-              <option value="broadcast">Broadcast to all matching contractors</option>
-              <option value="round_robin">One at a time, in turn</option>
-            </select>
-          </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Shortlist size"
             type="number"
@@ -334,6 +240,7 @@ export default function Settings() {
             max={20}
             value={mt.shortlistSize ?? 5}
             onChange={(e) => setIn("matching", "shortlistSize", e.target.value)}
+            hint="How many nearby contractors are offered the request at once."
           />
           <Input
             label="Reassign if no answer in (hours)"
@@ -344,29 +251,6 @@ export default function Settings() {
             onChange={(e) => setIn("matching", "leadResponseHours", e.target.value)}
           />
         </div>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div className="pt-1">
-            <Toggle
-              label="Let several contractors quote the same enquiry"
-              checked={mt.allowMultipleQuotes !== false}
-              onChange={(v) => setIn("matching", "allowMultipleQuotes", v)}
-              hint="Side-by-side comparison only exists if more than one contractor can quote."
-            />
-          </div>
-          <Input
-            label="Max quotes per enquiry"
-            type="number"
-            min={1}
-            max={10}
-            value={mt.maxQuotesPerEnquiry ?? 3}
-            onChange={(e) => setIn("matching", "maxQuotesPerEnquiry", e.target.value)}
-          />
-        </div>
-        <Hint>
-          Uncapped competition means contractors lose most of the site visits they attend and stop
-          responding. Three keeps comparison useful without burning your supply side.
-        </Hint>
       </SectionCard>
 
       {/* ---------- Money ---------- */}

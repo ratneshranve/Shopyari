@@ -1,9 +1,6 @@
 import mongoose from 'mongoose';
-import { ConstructionEnquiry } from '../models/constructionEnquiry.model.js';
-import { ContractorLead } from '../models/contractorLead.model.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { ContractorDocument } from '../models/contractorDocument.model.js';
-import { Quotation } from '../models/quotation.model.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { ProjectDispute } from '../models/projectDispute.model.js';
@@ -42,8 +39,6 @@ const countBy = (rows) => rows.reduce((acc, r) => ({ ...acc, [r._id ?? 'unknown'
  */
 async function buildAttentionQueue(settings, packages, extras) {
   const now = new Date();
-  const quietHours = Number(settings.matching?.leadResponseHours) || 24;
-  const quietBefore = new Date(now.getTime() - quietHours * 3600000);
   const staleApprovalDays = Number(settings.stages?.autoApproveAfterDays) || 7;
   const staleBefore = new Date(now.getTime() - staleApprovalDays * 86400000);
   const soon = new Date(now.getTime() + 7 * 86400000);
@@ -51,8 +46,6 @@ async function buildAttentionQueue(settings, packages, extras) {
   const [
     liveDisputes,
     staleApprovals,
-    unmatched,
-    quietEnquiries,
     pendingContractors,
     expiredDocs,
     overdueStages,
@@ -64,15 +57,6 @@ async function buildAttentionQueue(settings, packages, extras) {
     ProjectStage.countDocuments({
       status: 'submitted_for_approval',
       submittedAt: { $lt: staleBefore },
-    }),
-    ConstructionEnquiry.countDocuments({
-      status: { $in: ['submitted', 'matching'] },
-      ...alive,
-    }),
-    ConstructionEnquiry.countDocuments({
-      status: { $in: ['submitted', 'matching', 'quoted', 'negotiating'] },
-      updatedAt: { $lt: quietBefore },
-      ...alive,
     }),
     ContractorProfile.countDocuments({ status: 'pending_approval', ...alive }),
     ContractorDocument.countDocuments({
@@ -141,28 +125,12 @@ async function buildAttentionQueue(settings, packages, extras) {
       link: '/admin/construction/contractors',
     },
     {
-      key: 'unmatched_enquiries',
-      label: 'Enquiries with no contractor yet',
-      count: unmatched,
-      severity: 'high',
-      detail: 'A customer is waiting for a first response',
-      link: '/admin/construction/enquiries',
-    },
-    {
       key: 'material_requests',
       label: 'New material quote requests',
       count: extras.materials.new,
       severity: 'medium',
       detail: 'Customers are waiting for a price on materials',
       link: '/admin/construction/material-requests',
-    },
-    {
-      key: 'quiet_enquiries',
-      label: 'Enquiries that have gone quiet',
-      count: quietEnquiries,
-      severity: 'medium',
-      detail: `Nothing has happened in ${quietHours}h`,
-      link: '/admin/construction/enquiries',
     },
     {
       key: 'overdue_stages',
@@ -321,16 +289,13 @@ function buildTrend(daily, days) {
   return out;
 }
 
-/** Budget Friendly requests (enquiries raised from a Budget Friendly card) and material quote requests. */
+/** Budget Friendly bookings (a PackageRequest with `package.segment: 'budget_service'`) and material quote requests. */
 async function getBudgetAndMaterials(since) {
-  const budget = { budgetServiceId: { $ne: null }, ...alive };
+  const budget = { 'package.segment': 'budget_service' };
   const [budgetTotal, budgetInPeriod, budgetOpen, materialByStatus] = await Promise.all([
-    ConstructionEnquiry.countDocuments(budget),
-    ConstructionEnquiry.countDocuments({ ...budget, createdAt: { $gte: since } }),
-    ConstructionEnquiry.countDocuments({
-      ...budget,
-      status: { $nin: ['converted', 'closed_lost', 'expired', 'accepted'] },
-    }),
+    PackageRequest.countDocuments(budget),
+    PackageRequest.countDocuments({ ...budget, createdAt: { $gte: since } }),
+    PackageRequest.countDocuments({ ...budget, status: { $nin: ['won', 'lost'] } }),
     MaterialRequest.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
   ]);
   const materials = countBy(materialByStatus);
@@ -354,21 +319,13 @@ export const getDashboard = async ({ days = 30 } = {}) => {
 
   const [
     attention,
-    enquiryStatus,
     projectStatus,
     money,
-    recentEnquiries,
     contractorCounts,
-    quotationAgg,
     stagesDueSoon,
     topContractors,
   ] = await Promise.all([
     buildAttentionQueue(settings, packageStats, extras),
-
-    ConstructionEnquiry.aggregate([
-      { $match: alive },
-      { $group: { _id: '$status', count: { $sum: 1 } } },
-    ]),
 
     ConstructionProject.aggregate([
       { $match: alive },
@@ -388,16 +345,9 @@ export const getDashboard = async ({ days = 30 } = {}) => {
       },
     ]),
 
-    ConstructionEnquiry.countDocuments({ createdAt: { $gte: since }, ...alive }),
-
     ContractorProfile.aggregate([
       { $match: alive },
       { $group: { _id: '$status', count: { $sum: 1 } } },
-    ]),
-
-    Quotation.aggregate([
-      { $match: { isLatest: true, ...alive } },
-      { $group: { _id: '$status', count: { $sum: 1 }, value: { $sum: '$total' } } },
     ]),
 
     ProjectStage.find({
@@ -425,16 +375,11 @@ export const getDashboard = async ({ days = 30 } = {}) => {
   ]);
 
   const m = money[0] || { agreed: 0, funded: 0, released: 0, refunded: 0 };
-  const enquiries = countBy(enquiryStatus);
   const projects = countBy(projectStatus);
   const contractors = countBy(contractorCounts);
   const suspendedCount = await ContractorProfile.countDocuments({
     status: 'approved', isActive: false, ...alive,
   });
-  const quotes = quotationAgg.reduce(
-    (acc, r) => ({ ...acc, [r._id]: { count: r.count, value: round2(r.value) } }),
-    {},
-  );
 
   // Fill in contractor names for the leaderboard.
   const contractorIds = topContractors.map((t) => t._id).filter(Boolean);
@@ -442,25 +387,12 @@ export const getDashboard = async ({ days = 30 } = {}) => {
     .select('businessName contractorCode rating').lean();
   const nameById = new Map(names.map((n) => [String(n._id), n]));
 
-  const totalEnquiries = Object.values(enquiries).reduce((a, b) => a + b, 0);
-  const converted = (enquiries.converted || 0) + (enquiries.accepted || 0);
-
   return {
     generatedAt: new Date(),
     periodDays: Number(days) || 30,
 
     /** The work queue. This is the point of the screen. */
     attention,
-
-    enquiries: {
-      total: totalEnquiries,
-      inPeriod: recentEnquiries,
-      byStatus: enquiries,
-      /** BRD A9 — how many enquiries actually became projects. */
-      conversionRate: totalEnquiries > 0
-        ? Math.round((converted / totalEnquiries) * 1000) / 10
-        : 0,
-    },
 
     projects: {
       total: Object.values(projects).reduce((a, b) => a + b, 0),
@@ -490,8 +422,6 @@ export const getDashboard = async ({ days = 30 } = {}) => {
       rejected: contractors.rejected || 0,
       suspended: suspendedCount,
     },
-
-    quotations: quotes,
 
     /** Residential and commercial site visits, from booking to an accepted quotation. */
     packages: {
