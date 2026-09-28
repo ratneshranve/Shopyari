@@ -14,7 +14,7 @@
  *   - platform_audit_logs    {module,entityType,entityId,createdAt}, {module,action,createdAt}
  *   - construction_contractor_wallets   unique {contractorId}
  *   - payments               partial {refType,refId,createdAt} for non-order payables
- *   - food_user_wallets      no index change; `lockedAmount` defaults to 0 and
+ *   - user_wallets           no index change; `lockedAmount` defaults to 0 and
  *                            needs no backfill
  *
  * Run:      node scripts/phase0-ensure-escrow-indexes.js
@@ -22,7 +22,7 @@
  * Rollback: node scripts/phase0-ensure-escrow-indexes.js --down
  *           Drops ONLY the two new escrow collections and the audit log, and
  *           refuses if any hold has money outstanding. It never touches
- *           food_user_wallets, payments or transactions.
+ *           user_wallets, payments or transactions.
  */
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
@@ -145,7 +145,7 @@ async function down() {
         }
     }
     console.log(
-        '\nNote: food_user_wallets.lockedAmount is left in place (harmless, defaults to 0), '
+        '\nNote: user_wallets.lockedAmount is left in place (harmless, defaults to 0), '
         + 'and construction_contractor_wallets is kept in case it holds balances.',
     );
 }

@@ -36,8 +36,12 @@ const userWalletSchema = new mongoose.Schema(
         referralEarnings: { type: Number, default: 0 },
         transactions: { type: [walletTransactionSchema], default: [] }
     },
-    { collection: 'food_user_wallets', timestamps: true }
+    { collection: 'user_wallets', timestamps: true }
 );
 
-export const FoodUserWallet = mongoose.model('FoodUserWallet', userWalletSchema, 'food_user_wallets');
+// Collection is `user_wallets`, not `food_user_wallets` — this wallet is shared
+// platform-wide (construction, bike-rent, taxi, porter, refunds, …), not Food's
+// own. The model/export name stays `FoodUserWallet` so the many existing
+// imports across modules keep working unchanged.
+export const FoodUserWallet = mongoose.model('FoodUserWallet', userWalletSchema, 'user_wallets');
 

@@ -3,7 +3,9 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ArrowLeft, CheckCircle2, ShieldCheck, AlertCircle, HardHat, Camera, Star, ChevronRight, X, Clock,
+  Wallet, FileText, MessageSquare,
 } from "lucide-react";
+import { initRazorpayPayment } from "@food/utils/razorpay";
 import constructionApi from "../services/api";
 import MoneyBar from "../../shared/MoneyBar";
 import StageTimeline from "../../shared/StageTimeline";
@@ -33,9 +35,14 @@ export default function ProjectDetail() {
   const [flash, setFlash] = useState("");
   const [activeStageId, setActiveStageId] = useState(params.get("stage") || null);
   // Phase 6 tabs. The URL carries the tab so a notification can deep-link
-  // straight to the conversation or the document that prompted it.
-  const [tab, setTab] = useState(params.get("tab") || "overview");
+  // straight to the conversation or the document that prompted it. No tab in
+  // the URL means the card menu — the landing screen for this page. A
+  // `?stage=` deep-link (from "My Projects") means "Payments", which is where
+  // the stage timeline it wants to highlight actually lives.
+  const [tab, setTab] = useState(params.get("tab") || (params.get("stage") ? "payments" : null));
   const [unread, setUnread] = useState(0);
+  const [missingDocs, setMissingDocs] = useState(0);
+  const [openDisputes, setOpenDisputes] = useState(0);
   const [dialog, setDialog] = useState(null); // { kind: 'approve' | 'reject', stage }
 
   const load = useCallback(async () => {
@@ -67,10 +74,21 @@ export default function ProjectDetail() {
     constructionApi.unreadMessages(id).then(setUnread).catch(() => {});
   }, [id, tab]);
 
+  // Card badges: each loads and fails on its own, same as `unread` above — the
+  // menu should still render even if one of these counts fails to come back.
+  useEffect(() => {
+    constructionApi.listProjectDocuments(id)
+      .then((r) => setMissingDocs((r?.missingTypes || []).length))
+      .catch(() => {});
+    constructionApi.listDisputes(id)
+      .then((rows) => setOpenDisputes((rows || []).filter((d) => ["open", "under_review"].includes(d.status)).length))
+      .catch(() => {});
+  }, [id, tab]);
+
   const selectTab = (next) => {
     setTab(next);
     const p = new URLSearchParams(params);
-    if (next === "overview") p.delete("tab"); else p.set("tab", next);
+    if (!next) p.delete("tab"); else p.set("tab", next);
     setParams(p, { replace: true });
   };
 
@@ -101,6 +119,61 @@ export default function ProjectDetail() {
       setError(errorMessage(err, "Action could not be completed"));
     } finally {
       setBusy("");
+    }
+  };
+
+  /**
+   * "Pay Online" opens real Razorpay checkout for the installment amount — it never
+   * depends on a wallet balance being topped up first. Kept outside `act()` because
+   * the payment itself happens inside Razorpay's own popup, well after this function
+   * has already returned.
+   */
+  const payOnline = async (amount) => {
+    setBusy("fund");
+    setError("");
+    try {
+      const { razorpay } = await constructionApi.createProjectFundOrder(id, amount);
+      await initRazorpayPayment({
+        key: razorpay.key,
+        amount: razorpay.amount,
+        currency: razorpay.currency,
+        order_id: razorpay.orderId,
+        name: razorpay.name,
+        description: razorpay.description,
+        notes: razorpay.notes,
+        handler: async (response) => {
+          try {
+            const r = await constructionApi.verifyProjectFundPayment(id, {
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+            setFlash(
+              r?.alreadyProcessed
+                ? "Payment was already recorded."
+                : `${fullMoney(amount)} paid. It is held safely by the platform for this project.`,
+            );
+            await load();
+          } catch (err) {
+            toast.error(
+              errorMessage(err, "We could not confirm your payment yet. If money was deducted it will be confirmed shortly."),
+            );
+          } finally {
+            setBusy("");
+          }
+        },
+        onError: (paymentError) => {
+          setBusy("");
+          toast.error(paymentError?.description || "Payment failed. You can try again.");
+        },
+        onClose: () => {
+          setBusy("");
+          toast("Payment not completed. You can try again anytime.");
+        },
+      });
+    } catch (err) {
+      setBusy("");
+      setError(errorMessage(err, "Could not start the payment. Please try again."));
     }
   };
 
@@ -141,10 +214,8 @@ export default function ProjectDetail() {
       <ConstructionPageHeader
         title={project.title || project.serviceId?.name || "Construction Project"}
         subtitle={`Ref: ${project.projectNumber || ""} · ${project.contractorId?.businessName || ""}`}
-        backTo="/construction/projects"
+        onBack={() => (tab ? selectTab(null) : navigate("/construction/projects"))}
       />
-
-      <ProjectTabs active={tab} unread={unread} onChange={selectTab} />
 
       <div className="space-y-6 px-4 py-6 pb-28">
         {flash && (
@@ -158,6 +229,18 @@ export default function ProjectDetail() {
           </p>
         )}
 
+        {!tab && (
+          <ProjectMenu
+            project={project}
+            stages={stages}
+            cashRequests={cashRequests}
+            unread={unread}
+            missingDocs={missingDocs}
+            openDisputes={openDisputes}
+            onOpen={selectTab}
+          />
+        )}
+
         {tab === "payments" && (
           <>
             {/* 1 — where the customer stands and what to pay next */}
@@ -169,18 +252,15 @@ export default function ProjectDetail() {
                 project={project}
                 schedule={schedule}
                 busy={busy === "fund"}
-                onPay={(amount, mode) =>
-                  act("fund", async () => {
-                    if (mode === "cash") {
+                onPay={(amount, mode) => {
+                  if (mode === "cash") {
+                    return act("fund", async () => {
                       const r = await constructionApi.requestCashPayment(id, { amount });
                       return r?.message || "Cash payment request raised. The office will confirm once the cash is received.";
-                    }
-                    const r = await constructionApi.fundProject(id, amount);
-                    return r?.alreadyProcessed
-                      ? "Payment was already recorded."
-                      : `${fullMoney(amount)} paid. It is held safely by the platform for this project.`;
-                  })
-                }
+                    });
+                  }
+                  return payOnline(amount);
+                }}
               />
             )}
 
@@ -418,52 +498,95 @@ export default function ProjectDetail() {
 }
 
 /**
- * Project tabs (BRD C16-C20).
+ * The project's landing screen (BRD C16-C20) — a card menu rather than a tab bar, each
+ * card its own bookmarkable URL (`?tab=...`).
  *
- * Overview is first and default because most visits are "how far along is it".
- * Messages carries an unread badge — it is the only tab whose contents change
- * without the customer having done anything.
+ * Each card's red badge is a COUNT OF WHAT IS PENDING there — a stage waiting on
+ * your approval, a cash payment the office hasn't confirmed yet, a required
+ * document never uploaded, an unread message, a dispute still open — not just
+ * decoration.
  */
-function ProjectTabs({ active, unread, onChange }) {
-  const TABS = [
-    ["overview", "Overview"],
-    ["payments", "Payments"],
-    ["documents", "Documents"],
-    ["messages", "Messages"],
-    ["disputes", "Disputes"],
+function ProjectMenu({ project, stages, cashRequests, unread, missingDocs, openDisputes, onOpen }) {
+  const released = Number(project.releasedAmount) || 0;
+  const agreed = Number(project.agreedValue) || 0;
+  const awaitingApproval = (stages || []).filter((s) => s.status === "submitted_for_approval").length;
+  const cashConfirming = (cashRequests || [])
+    .filter((c) => ["pending_admin_approval", "pending_contractor_approval"].includes(c.status)).length;
+  const paymentsPending = awaitingApproval + cashConfirming;
+
+  const CARDS = [
+    {
+      key: "overview",
+      label: "Overview",
+      icon: HardHat,
+      tone: "bg-slate-100 text-slate-600",
+      caption: PROJECT_STATUS_LABEL[project.status] || project.status,
+      pending: 0,
+    },
+    {
+      key: "payments",
+      label: "Payments",
+      icon: Wallet,
+      tone: "bg-amber-100 text-amber-700",
+      caption: awaitingApproval > 0
+        ? `${awaitingApproval} stage${awaitingApproval === 1 ? "" : "s"} to approve`
+        : `${fullMoney(released)} released of ${fullMoney(agreed)}`,
+      pending: paymentsPending,
+    },
+    {
+      key: "documents",
+      label: "Documents",
+      icon: FileText,
+      tone: "bg-blue-100 text-blue-600",
+      caption: missingDocs > 0 ? `${missingDocs} document${missingDocs === 1 ? "" : "s"} missing` : "Contracts and site files",
+      pending: missingDocs,
+    },
+    {
+      key: "messages",
+      label: "Messages",
+      icon: MessageSquare,
+      tone: "bg-teal-100 text-teal-600",
+      caption: unread > 0 ? `${unread} unread` : "Talk with your contractor",
+      pending: unread,
+    },
+    {
+      key: "disputes",
+      label: "Disputes",
+      icon: AlertCircle,
+      tone: "bg-rose-100 text-rose-600",
+      caption: openDisputes > 0 ? `${openDisputes} open` : "Raise or track a dispute",
+      pending: openDisputes,
+    },
   ];
 
   return (
-    <div className="sticky top-[3.25rem] z-30 border-b border-slate-200 bg-white/95 px-2 backdrop-blur">
-      <div className="flex gap-0.5 overflow-x-auto">
-        {TABS.map(([value, label]) => {
-          const isActive = active === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onChange(value)}
-              aria-current={isActive ? "page" : undefined}
-              className={`relative shrink-0 px-3.5 py-2.5 text-xs font-extrabold transition-colors ${
-                isActive ? "text-amber-700" : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              {label}
-              {value === "messages" && unread > 0 && (
-                <span className="ml-1.5 inline-flex min-w-[1.1rem] justify-center rounded-full bg-amber-500 px-1 text-[10px] leading-[1.1rem] text-white">
-                  {unread > 99 ? "99+" : unread}
-                </span>
-              )}
-              {isActive && (
-                <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-amber-500" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+    <div className="grid grid-cols-2 gap-3">
+      {CARDS.map(({ key, label, icon: Icon, tone, caption, pending }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onOpen(key)}
+          className="group relative flex flex-col items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md active:scale-[0.98]"
+        >
+          <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
+            <Icon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="text-sm font-extrabold text-slate-900">{label}</span>
+            <span className="mt-0.5 block truncate text-xs text-slate-500">{caption}</span>
+          </span>
+          {pending > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white shadow-sm ring-2 ring-white">
+              {pending > 99 ? "99+" : pending}
+            </span>
+          )}
+          <ChevronRight className="absolute bottom-3 right-3 h-4 w-4 text-slate-300 transition group-hover:text-amber-500" />
+        </button>
+      ))}
     </div>
   );
 }
+
 
 const retentionOf = (stage, project) => {
   if (stage.isRetention) return 0;
@@ -608,7 +731,7 @@ function PayNowCard({ project, schedule, busy, onPay }) {
       <p className="rounded-xl bg-white/80 p-3 text-[11px] font-medium leading-relaxed text-slate-600 border border-slate-200/70">
         {mode === "cash"
           ? "Hand the cash to our office team (never to the contractor), then raise the request. An admin confirms once it is received, and only then does it count."
-          : "The amount is taken from your wallet and held by the platform for this project. Add money to your wallet first if the balance is low."}
+          : "Pay by UPI, card or netbanking. The amount is held by the platform for this project and released to the contractor only as work is approved."}
       </p>
 
       <div className="flex gap-2">

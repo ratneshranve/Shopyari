@@ -71,6 +71,33 @@ export const fundProjectController = wrap(async (req, res) => {
   );
 });
 
+/** "Pay Online" — issue the Razorpay order the browser opens checkout with. */
+export const createProjectFundOrderController = wrap(async (req, res) => {
+  const id = validateObjectId(req.params.id, 'project id');
+  const amount = Number(req.body?.amount);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new ValidationError('Enter an amount greater than zero');
+  }
+  const result = await projectService.createProjectFundOrder(req.user.userId, id, amount);
+  return sendResponse(res, 200, 'Payment order created', result);
+});
+
+/** After Razorpay checkout succeeds: verify the signature, then hold the money. */
+export const verifyProjectFundPaymentController = wrap(async (req, res) => {
+  const id = validateObjectId(req.params.id, 'project id');
+  const result = await projectService.verifyProjectFundPayment(req.user.userId, id, {
+    orderId: req.body?.razorpayOrderId,
+    paymentId: req.body?.razorpayPaymentId,
+    signature: req.body?.razorpaySignature,
+  });
+  return sendResponse(
+    res,
+    200,
+    result.alreadyProcessed ? 'Already funded' : 'Payment received and held for this project',
+    result,
+  );
+});
+
 /** BRD C17 — approving accepts the work; the office then pays the contractor by hand. */
 export const approveStageController = wrap(async (req, res) => {
   const stageId = validateObjectId(req.params.stageId, 'stage id');

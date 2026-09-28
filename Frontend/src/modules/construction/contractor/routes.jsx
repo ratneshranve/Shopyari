@@ -74,6 +74,10 @@ export default function ContractorRoutes() {
           element={<ContractorProtectedRoute requireApproved><ProjectWorkspace /></ContractorProtectedRoute>}
         />
         <Route
+          path="projects/:id/:section"
+          element={<ContractorProtectedRoute requireApproved><ProjectWorkspace /></ContractorProtectedRoute>}
+        />
+        <Route
           path="earnings"
           element={<ContractorProtectedRoute requireApproved><Earnings /></ContractorProtectedRoute>}
         />
