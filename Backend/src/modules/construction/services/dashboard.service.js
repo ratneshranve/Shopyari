@@ -4,6 +4,7 @@ import { ContractorDocument } from '../models/contractorDocument.model.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { ProjectDispute } from '../models/projectDispute.model.js';
+import { CashPaymentRequest } from '../models/cashPaymentRequest.model.js';
 import { PackageRequest } from '../models/packageRequest.model.js';
 import { MaterialRequest } from '../models/materialRequest.model.js';
 import { getSettings } from './settings.service.js';
@@ -469,7 +470,7 @@ export const getDashboard = async ({ days = 30 } = {}) => {
 export const getPaymentControl = async (query = {}) => {
   const limit = Math.min(Math.max(Number(query.limit) || 50, 1), 200);
 
-  const [held, awaitingApproval, recentReleases, frozen] = await Promise.all([
+  const [held, awaitingApproval, recentReleases, frozen, payoutsDue, pendingCash] = await Promise.all([
     ConstructionProject.find({
       ...alive,
       status: { $nin: ['cancelled', 'closed'] },
@@ -504,7 +505,24 @@ export const getPaymentControl = async (query = {}) => {
       .select('disputeNumber frozenAmount status createdAt projectId stageId')
       .sort({ createdAt: 1 })
       .lean(),
+
+    // Approved by the customer, waiting for the office to pay the contractor by hand.
+    ProjectStage.find({ status: 'approved' })
+      .populate('projectId', 'projectNumber title')
+      .populate('contractorId', 'businessName contractorCode phone')
+      .select('name amount retainedAmount commissionAmount approvedAt approvedVia projectId contractorId sequence')
+      .sort({ approvedAt: 1 })
+      .limit(limit)
+      .lean(),
+
+    // Cash the customer says they paid the office, waiting for an admin to confirm.
+    CashPaymentRequest.countDocuments({ status: { $in: ['pending_admin_approval', 'pending_contractor_approval'] } }),
   ]);
+
+  const payoutsDueList = payoutsDue.map((st) => ({
+    ...st,
+    payableAmount: round2((st.amount || 0) - (st.retainedAmount || 0) - (st.commissionAmount || 0)),
+  }));
 
   const heldTotal = round2(held.reduce(
     (s, p) => s + (p.fundedAmount - p.releasedAmount - p.refundedAmount), 0,
@@ -518,7 +536,11 @@ export const getPaymentControl = async (query = {}) => {
       valueAwaitingApproval: round2(awaitingApproval.reduce((s, x) => s + (x.amount || 0), 0)),
       disputesFreezing: frozen.length,
       valueFrozen: round2(frozen.reduce((s, d) => s + (d.frozenAmount || 0), 0)),
+      payoutsDue: payoutsDueList.length,
+      valuePayoutsDue: round2(payoutsDueList.reduce((s, x) => s + x.payableAmount, 0)),
+      cashAwaitingConfirmation: pendingCash,
     },
+    payoutsDue: payoutsDueList,
     held: held.map((p) => ({
       ...p,
       heldAmount: round2(p.fundedAmount - p.releasedAmount - p.refundedAmount),

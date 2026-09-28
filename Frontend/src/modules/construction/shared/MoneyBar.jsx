@@ -42,11 +42,11 @@ export default function MoneyBar({ money, side = "customer" }) {
         />
         <Figure
           dot="bg-amber-500"
-          label={side === "customer" ? "Safely held in Escrow" : "Held in Escrow"}
+          label={side === "customer" ? "Held by the platform" : "Held for you"}
           value={held}
         />
         {pending > 0.005 && (
-          <Figure dot="bg-slate-300" label="Still to fund" value={pending} />
+          <Figure dot="bg-slate-300" label="Still to pay" value={pending} />
         )}
         {refunded > 0.005 && (
           <Figure dot="bg-rose-500" label="Returned to customer" value={refunded} />
@@ -57,13 +57,13 @@ export default function MoneyBar({ money, side = "customer" }) {
         <p className="rounded-lg bg-amber-50/80 p-2.5 text-xs leading-relaxed text-amber-900 border border-amber-200/60 font-medium">
           <strong className="font-extrabold text-amber-950">{fullMoney(retention)}</strong> is retained until defect liability expiry
           {money?.retentionDueAt ? ` on ${new Date(money.retentionDueAt).toLocaleDateString("en-IN")}` : ""}
-          , then automatically released.
+          , then paid to the contractor by our team.
         </p>
       )}
 
       {side === "customer" && held > 0.005 && (
         <p className="text-[11px] font-medium text-slate-500 leading-relaxed">
-          Escrow Protection: Money deposited is held by SMS Pro and released to the contractor only upon your explicit approval of each completed stage.
+          Everything you pay goes to SMS Pro first. Our team pays the contractor stage by stage, only after you approve each completed stage.
         </p>
       )}
     </div>

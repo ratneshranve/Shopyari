@@ -129,7 +129,12 @@ export default function ProjectDetail() {
     );
   }
 
-  const outstanding = Number(project.outstandingToFund) || 0;
+  // Cash the customer has already reported but the office has not confirmed yet is spoken for.
+  const pendingCash = cashRequests
+    .filter((c) => ["pending_admin_approval", "pending_contractor_approval"].includes(c.status))
+    .reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+  const outstanding = Math.max(0, (Number(project.outstandingToFund) || 0) - pendingCash);
+  const schedule = project.paymentSchedule || null;
 
   return (
     <ConstructionPageShell showBottomNav={false}>
@@ -142,6 +147,97 @@ export default function ProjectDetail() {
       <ProjectTabs active={tab} unread={unread} onChange={selectTab} />
 
       <div className="space-y-6 px-4 py-6 pb-28">
+        {flash && (
+          <p className="rounded-xl bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 shadow-2xs">
+            {flash}
+          </p>
+        )}
+        {error && (
+          <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700 shadow-2xs">
+            {error}
+          </p>
+        )}
+
+        {tab === "payments" && (
+          <>
+            {/* 1 — where the customer stands and what to pay next */}
+            <PaymentSummary schedule={schedule} project={project} />
+
+            {project.status !== "cancelled" && (
+              <PayNowCard
+                key={schedule?.current ? `${schedule.current.index}-${schedule.current.remaining}` : "none"}
+                project={project}
+                schedule={schedule}
+                busy={busy === "fund"}
+                onPay={(amount, mode) =>
+                  act("fund", async () => {
+                    if (mode === "cash") {
+                      const r = await constructionApi.requestCashPayment(id, { amount });
+                      return r?.message || "Cash payment request raised. The office will confirm once the cash is received.";
+                    }
+                    const r = await constructionApi.fundProject(id, amount);
+                    return r?.alreadyProcessed
+                      ? "Payment was already recorded."
+                      : `${fullMoney(amount)} paid. It is held safely by the platform for this project.`;
+                  })
+                }
+              />
+            )}
+
+            {/* Cash the customer has reported and the office is confirming */}
+            <CashRequestStatusCard
+              requests={cashRequests}
+              busy={Boolean(busy)}
+              onCancel={(requestId) =>
+                act("cash-cancel", async () => {
+                  await constructionApi.cancelCashPayment(requestId);
+                  return "Cash request cancelled.";
+                })
+              }
+            />
+
+            {/* 2 — the whole plan, advance first */}
+            <PaymentPlanList schedule={schedule} />
+
+            {/* 3 — how the money is being held and paid out */}
+            <MoneyBar
+              money={{
+                agreedValue: project.agreedValue,
+                fundedAmount: project.fundedAmount,
+                releasedAmount: project.releasedAmount,
+                refundedAmount: project.refundedAmount,
+                retentionHeld: project.retentionHeld,
+                retentionDueAt: project.retentionDueAt,
+              }}
+              side="customer"
+            />
+
+            {/* 4 — work progress: approving a stage is what lets our team pay the contractor */}
+            <section className="space-y-3">
+              <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                Work progress &amp; stage approvals
+              </h2>
+              <StageTimeline
+                stages={stages}
+                side="customer"
+                activeId={activeStageId}
+                onSelect={selectStage}
+              />
+            </section>
+
+            {activeStage && (
+              <StagePanel
+                stage={activeStage}
+                busy={busy}
+                disabled={project.status === "on_hold"}
+                retentionPercent={project.retentionPercent}
+                onApprove={() => setDialog({ kind: "approve", stage: activeStage })}
+                onReject={() => setDialog({ kind: "reject", stage: activeStage })}
+              />
+            )}
+          </>
+        )}
+
         {tab === "documents" && (
           <DocumentVault projectId={id} api={constructionApi} side="customer" />
         )}
@@ -178,17 +274,6 @@ export default function ProjectDetail() {
           )}
         </div>
 
-        {flash && (
-          <p className="rounded-xl bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 shadow-2xs">
-            {flash}
-          </p>
-        )}
-        {error && (
-          <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700 shadow-2xs">
-            {error}
-          </p>
-        )}
-
         {project.status === "on_hold" && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs font-medium text-amber-900 shadow-2xs">
             <strong className="font-extrabold text-amber-950">Project On Hold:</strong>{" "}
@@ -196,71 +281,23 @@ export default function ProjectDetail() {
           </div>
         )}
 
-        {/* Financial Escrow Bar Component */}
-        <MoneyBar
-          money={{
-            agreedValue: project.agreedValue,
-            fundedAmount: project.fundedAmount,
-            releasedAmount: project.releasedAmount,
-            refundedAmount: project.refundedAmount,
-            retentionHeld: project.retentionHeld,
-            retentionDueAt: project.retentionDueAt,
-          }}
-          side="customer"
-        />
-
-        {/* Cash Request Status Banner */}
-        <CashRequestStatusCard
-          requests={cashRequests}
-          contractorName={project.contractorId?.businessName || "Contractor"}
-        />
-
-        {/* Escrow Funding Form Card */}
-        {outstanding > 0.005 && project.status !== "cancelled" && (
-          <FundCard
-            project={project}
-            activeStageId={activeStageId}
-            outstanding={outstanding}
-            busy={busy === "fund"}
-            onFund={(amount, mode) =>
-              act("fund", async () => {
-                if (mode === "cash") {
-                  const r = await constructionApi.requestCashPayment(id, { stageId: activeStageId, amount });
-                  return r?.message || "Cash payment request raised successfully.";
-                }
-                const r = await constructionApi.fundProject(id, amount);
-                return r?.alreadyProcessed
-                  ? "Payment was already recorded."
-                  : `${fullMoney(amount)} is now locked in Escrow.`;
-              })
-            }
-          />
-        )}
-
-        {/* Stage Timeline Section */}
-        <section className="space-y-3">
-          <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
-            Project Milestone Stages
-          </h2>
-          <StageTimeline
-            stages={stages}
-            side="customer"
-            activeId={activeStageId}
-            onSelect={selectStage}
-          />
-        </section>
-
-        {/* Active Selected Stage Inspector */}
-        {activeStage && (
-          <StagePanel
-            stage={activeStage}
-            busy={busy}
-            disabled={project.status === "on_hold"}
-            retentionPercent={project.retentionPercent}
-            onApprove={() => setDialog({ kind: "approve", stage: activeStage })}
-            onReject={() => setDialog({ kind: "reject", stage: activeStage })}
-          />
-        )}
+        {/* Payment teaser — the full breakdown and installments live on their own tab. */}
+        <button
+          type="button"
+          onClick={() => selectTab("payments")}
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-2xs transition-colors hover:border-amber-400/80"
+        >
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-slate-400">Payments</p>
+            <p className="mt-1 text-sm font-extrabold text-slate-900">
+              {fullMoney(project.releasedAmount)} released of {fullMoney(project.agreedValue)}
+            </p>
+            {outstanding > 0.005 && (
+              <p className="mt-0.5 text-xs font-bold text-amber-700">{fullMoney(outstanding)} still to pay</p>
+            )}
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+        </button>
 
         {/* Handover & Review Section */}
         {project.status === "handover_pending" && (
@@ -333,26 +370,26 @@ export default function ProjectDetail() {
           <ConfirmDialog
             title="Approve Stage Milestone?"
             tone="emerald"
-            confirmLabel={`Approve & Release ${fullMoney(payableOf(dialog.stage, project))}`}
+            confirmLabel="Approve stage"
             busy={busy === "approve"}
             onClose={() => setDialog(null)}
             onConfirm={() =>
               act("approve", async () => {
                 const r = await constructionApi.approveStage(dialog.stage._id);
                 return r?.alreadyReleased
-                  ? "This stage was already released."
-                  : "Approved! Escrow funds released to contractor.";
+                  ? "This stage was already paid."
+                  : "Approved! Our team will now pay the contractor from the money held for your project.";
               })
             }
           >
             <p className="text-xs font-medium leading-relaxed text-slate-700">
               You are approving <strong className="text-slate-900 font-extrabold">{dialog.stage.name}</strong>.{" "}
-              <strong className="text-emerald-700 font-black">{fullMoney(payableOf(dialog.stage, project))}</strong> will be immediately transferred from Escrow to{" "}
-              {project.contractorId?.businessName || "the contractor"}.
+              Our team will pay <strong className="text-emerald-700 font-black">{fullMoney(payableOf(dialog.stage, project))}</strong> to{" "}
+              {project.contractorId?.businessName || "the contractor"} from the money you have already paid to the platform.
             </p>
             {Number(project.retentionPercent) > 0 && !dialog.stage.isRetention && (
               <p className="text-[11px] font-semibold text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                {fullMoney(retentionOf(dialog.stage, project))} ({project.retentionPercent}%) is retained in Escrow until defect liability expiry.
+                {fullMoney(retentionOf(dialog.stage, project))} ({project.retentionPercent}%) is kept back by the platform until defect liability expiry.
               </p>
             )}
           </ConfirmDialog>
@@ -372,7 +409,7 @@ export default function ProjectDetail() {
               })
             }
           >
-            No funds will be released. The contractor will fix the specified work and resubmit.
+            Nothing will be paid out. The contractor will fix the specified work and resubmit.
           </ReasonDialog>
         )}
       </div>
@@ -390,6 +427,7 @@ export default function ProjectDetail() {
 function ProjectTabs({ active, unread, onChange }) {
   const TABS = [
     ["overview", "Overview"],
+    ["payments", "Payments"],
     ["documents", "Documents"],
     ["messages", "Messages"],
     ["disputes", "Disputes"],
@@ -435,77 +473,143 @@ const retentionOf = (stage, project) => {
 const payableOf = (stage, project) =>
   Math.round(((Number(stage.amount) || 0) - retentionOf(stage, project)) * 100) / 100;
 
-function FundCard({ project, activeStageId, outstanding, busy, onFund }) {
-  const [amount, setAmount] = useState(String(outstanding));
-  const [paymentMode, setPaymentMode] = useState("online");
-  const value = Number(amount) || 0;
-  const valid = value > 0 && value <= outstanding;
+const INSTALLMENT_STYLE = {
+  paid: { chip: "bg-emerald-100 text-emerald-800 border-emerald-300", label: "Paid", dot: "bg-emerald-500" },
+  confirming: { chip: "bg-amber-100 text-amber-800 border-amber-300", label: "Cash awaiting confirmation", dot: "bg-amber-500" },
+  due: { chip: "bg-blue-100 text-blue-800 border-blue-300", label: "Pay now", dot: "bg-blue-500" },
+  upcoming: { chip: "bg-slate-100 text-slate-600 border-slate-200", label: "Upcoming", dot: "bg-slate-300" },
+};
+
+/** Total / paid / left to pay, in one glance. */
+function PaymentSummary({ schedule, project }) {
+  const agreed = Number(project.agreedValue) || 0;
+  const paid = Number(project.fundedAmount) || 0;
+  const left = Math.max(0, Math.round((agreed - paid) * 100) / 100);
+  const pct = agreed > 0 ? Math.min(100, Math.round((paid / agreed) * 100)) : 0;
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div>
+          <p className="text-[10px] font-extrabold uppercase text-slate-400">Project cost</p>
+          <p className="text-sm font-black text-slate-900">{fullMoney(agreed)}</p>
+        </div>
+        <div>
+          <p className="text-[10px] font-extrabold uppercase text-slate-400">You have paid</p>
+          <p className="text-sm font-black text-emerald-700">{fullMoney(paid)}</p>
+        </div>
+        <div>
+          <p className="text-[10px] font-extrabold uppercase text-slate-400">Still to pay</p>
+          <p className="text-sm font-black text-amber-700">{fullMoney(left)}</p>
+        </div>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+      </div>
+      {schedule && (
+        <p className="text-[11px] font-medium text-slate-500">
+          {schedule.installments.filter((i) => i.status === "paid").length} of {schedule.installments.length} payments completed
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The one payment that is due right now. The advance comes first; the next installment only
+ * opens once the one before it is fully paid.
+ */
+function PayNowCard({ project, schedule, busy, onPay }) {
+  const current = schedule?.current || null;
+  const [mode, setMode] = useState("online");
+  const [amount, setAmount] = useState(current ? String(current.remaining) : "");
 
   const agreedValue = Number(project?.agreedValue) || 0;
-  const isCashAllowed = agreedValue >= 100000; // Threshold: 1 Lakh (₹1,00,000)
-  const commPercent = Number(project?.commission?.value) || 3;
-  const requiredCommission = Math.round((value * commPercent) / 100);
+  const isCashAllowed = agreedValue >= 100000; // cash needs a project of ₹1 lakh or more
+
+  if (!current) {
+    const confirming = (schedule?.installments || []).some((i) => i.status === "confirming");
+    return (
+      <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">
+        {confirming
+          ? "Your cash payment is waiting for the office to confirm. Nothing else is due right now."
+          : "All payments are complete. Thank you!"}
+      </section>
+    );
+  }
+
+  const value = Number(amount) || 0;
+  const valid = value > 0 && value <= current.remaining + 0.005;
+  const heading = current.isAdvance
+    ? "Step 1 · Pay your advance"
+    : `Next payment · ${current.label}`;
 
   return (
-    <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-amber-100/30 p-4 sm:p-5 shadow-xs space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <section className="rounded-2xl border-2 border-blue-300 bg-gradient-to-br from-blue-50 via-white to-blue-50/40 p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-amber-600 stroke-[2.2]" />
-          <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">Project Stage Funding</h2>
+          <ShieldCheck className="h-5 w-5 text-blue-600 stroke-[2.2]" />
+          <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">{heading}</h2>
         </div>
         {!isCashAllowed && (
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-black text-slate-600 border border-slate-200">
-            Online Only (&lt; ₹1,00,000)
+            Online only (under ₹1,00,000)
           </span>
         )}
       </div>
 
-      <p className="text-xs font-medium leading-relaxed text-slate-700">
-        <strong className="font-black text-slate-950">{fullMoney(outstanding)}</strong> remaining to fund into project. Select your preferred payment method.
-      </p>
-
-      {/* Payment Method Selector */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setPaymentMode("online")}
-          className={`py-2 px-3 rounded-xl border text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-            paymentMode === "online"
-              ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
-              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          <span>Online Escrow</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={!isCashAllowed}
-          onClick={() => isCashAllowed && setPaymentMode("cash")}
-          className={`py-2 px-3 rounded-xl border text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-            !isCashAllowed
-              ? "opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200"
-              : paymentMode === "cash"
-                ? "bg-amber-500 text-slate-950 border-amber-500 shadow-2xs"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-          }`}
-        >
-          <span>Cash Payment</span>
-        </button>
+      <div className="rounded-xl bg-white p-3.5 border border-blue-100 shadow-2xs">
+        <p className="text-[10px] font-extrabold uppercase text-slate-400">
+          {current.isAdvance ? "Advance amount" : "Amount due"}
+        </p>
+        <p className="text-2xl font-black text-slate-900">{fullMoney(current.remaining)}</p>
+        {current.paidAmount > 0.005 && (
+          <p className="text-[11px] font-medium text-slate-500">
+            {fullMoney(current.paidAmount)} of {fullMoney(current.amount)} already paid
+          </p>
+        )}
+        <p className="mt-1 text-[11px] font-medium text-slate-500">
+          {current.isAdvance
+            ? "Work on your project starts once the advance is paid."
+            : "The remaining installments open after this one."}
+        </p>
       </div>
 
-      {/* Mode Details Info Box */}
-      {paymentMode === "cash" && isCashAllowed ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-1.5 text-xs text-amber-950 font-medium">
-          <div className="flex items-center justify-between font-bold">
-            <span>Admin Commission Fee ({commPercent}%):</span>
-            <span className="font-black text-amber-900">₹{requiredCommission.toLocaleString("en-IN")}</span>
-          </div>
-          <p className="text-[11px] text-amber-800 leading-tight">
-            * Minimum commission fee (₹{requiredCommission.toLocaleString("en-IN")}) will be deducted from your wallet to raise the Cash Payment Request. Contractor will manually confirm cash receipt offline.
-          </p>
+      <div>
+        <p className="mb-1.5 text-[10px] font-extrabold uppercase text-slate-400">How would you like to pay?</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setMode("online")}
+            className={`py-2.5 px-3 rounded-xl border text-xs font-black transition-all ${
+              mode === "online"
+                ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            Pay Online
+          </button>
+          <button
+            type="button"
+            disabled={!isCashAllowed}
+            onClick={() => isCashAllowed && setMode("cash")}
+            className={`py-2.5 px-3 rounded-xl border text-xs font-black transition-all ${
+              !isCashAllowed
+                ? "opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200"
+                : mode === "cash"
+                  ? "bg-amber-500 text-slate-950 border-amber-500 shadow-2xs"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            Pay Cash
+          </button>
         </div>
-      ) : null}
+      </div>
+
+      <p className="rounded-xl bg-white/80 p-3 text-[11px] font-medium leading-relaxed text-slate-600 border border-slate-200/70">
+        {mode === "cash"
+          ? "Hand the cash to our office team (never to the contractor), then raise the request. An admin confirms once it is received, and only then does it count."
+          : "The amount is taken from your wallet and held by the platform for this project. Add money to your wallet first if the balance is low."}
+      </p>
 
       <div className="flex gap-2">
         <input
@@ -513,34 +617,79 @@ function FundCard({ project, activeStageId, outstanding, busy, onFund }) {
           inputMode="decimal"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          max={outstanding}
+          max={current.remaining}
           min={1}
-          className="min-w-0 flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs outline-none focus:border-amber-500 font-bold text-slate-900 shadow-2xs"
+          className="min-w-0 flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-blue-500 font-bold text-slate-900 shadow-2xs"
           placeholder="Amount"
         />
         <button
           type="button"
           disabled={!valid || busy}
-          onClick={() => onFund(value, paymentMode)}
+          onClick={() => onPay(value, mode)}
           className={`rounded-xl px-4 py-2.5 text-xs font-black shadow-2xs transition-all ${
-            paymentMode === "cash"
+            mode === "cash"
               ? "bg-amber-500 text-slate-950 hover:bg-amber-400"
               : "bg-slate-900 text-white hover:bg-slate-800"
           } disabled:opacity-50`}
         >
-          {busy
-            ? "Processing…"
-            : paymentMode === "cash"
-              ? `Raise Cash Request (Pay ₹${requiredCommission} Fee)`
-              : "Deposit to Escrow"}
+          {busy ? "Processing…" : mode === "cash" ? "Raise Cash Request" : `Pay ${fullMoney(value)} Online`}
         </button>
       </div>
 
       {!valid && amount !== "" && (
         <p className="text-[11px] font-bold text-rose-600">
-          Enter an amount between ₹1 and {fullMoney(outstanding)}.
+          Enter an amount between ₹1 and {fullMoney(current.remaining)}.
         </p>
       )}
+    </section>
+  );
+}
+
+/** Every installment in order — advance first — and where each one stands. */
+function PaymentPlanList({ schedule }) {
+  if (!schedule || schedule.installments.length === 0) return null;
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">Your payment plan</h2>
+      <ol className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-xs">
+        {schedule.installments.map((i) => {
+          const st = INSTALLMENT_STYLE[i.status] || INSTALLMENT_STYLE.upcoming;
+          return (
+            <li key={i.index} className={`flex items-center gap-3 px-4 py-3.5 ${i.status === "due" ? "bg-blue-50/60" : ""}`}>
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
+                  i.status === "paid" ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {i.status === "paid" ? "✓" : i.index}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-extrabold text-slate-900">
+                  {i.isAdvance ? "Advance" : `Installment ${i.index}`}
+                  <span className="font-semibold text-slate-500"> · {i.label}</span>
+                </p>
+                {i.status === "due" && i.paidAmount > 0.005 && (
+                  <p className="text-[11px] font-medium text-slate-500">
+                    {fullMoney(i.paidAmount)} paid, {fullMoney(i.remaining)} left
+                  </p>
+                )}
+                {i.note && i.status !== "due" && (
+                  <p className="truncate text-[11px] font-medium text-slate-400">{i.note}</p>
+                )}
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-sm font-black text-slate-900">{fullMoney(i.amount)}</p>
+                <span className={`mt-0.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-black ${st.chip}`}>
+                  {st.label}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-[11px] font-medium text-slate-500">
+        Installments are set by our team for your project. Each one opens after the one before it is paid.
+      </p>
     </section>
   );
 }
@@ -610,7 +759,7 @@ function StagePanel({ stage, busy, disabled, onApprove, onReject }) {
                 onClick={onApprove}
                 className="rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 py-3 text-xs font-extrabold text-white shadow-md shadow-emerald-500/20 hover:brightness-110 disabled:opacity-50 transition-all"
               >
-                Approve & Release Payment
+                Approve Stage
               </button>
               <button
                 type="button"
@@ -765,7 +914,7 @@ function Modal({ title, children, onClose }) {
   );
 }
 
-function CashRequestStatusCard({ requests, contractorName }) {
+function CashRequestStatusCard({ requests, onCancel, busy }) {
   if (!requests || requests.length === 0) return null;
 
   return (
@@ -774,7 +923,7 @@ function CashRequestStatusCard({ requests, contractorName }) {
         Cash Payment Requests Status
       </h3>
       {requests.map((req) => {
-        const isPending = req.status === "pending_contractor_approval";
+        const isPending = ["pending_admin_approval", "pending_contractor_approval"].includes(req.status);
         const isApproved = req.status === "approved";
         const isRejected = req.status === "rejected";
 
@@ -806,9 +955,9 @@ function CashRequestStatusCard({ requests, contractorName }) {
                 <div>
                   <h4 className="text-xs font-black tracking-tight text-slate-900">
                     {isPending
-                      ? "Cash Request Raised — Awaiting Contractor Approval"
+                      ? "Cash Request Raised — Awaiting Office Confirmation"
                       : isApproved
-                        ? "Cash Payment Approved & Paid"
+                        ? "Cash Received & Added to Your Project"
                         : "Cash Payment Request Declined"}
                   </h4>
                   <p className="text-[11px] font-bold text-slate-500 flex items-center gap-1 mt-0.5">
@@ -829,7 +978,7 @@ function CashRequestStatusCard({ requests, contractorName }) {
                 }`}
               >
                 {isPending && <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />}
-                {isPending ? "Waiting Contractor" : isApproved ? "Paid" : "Declined"}
+                {isPending ? "Waiting for Office" : isApproved ? "Received" : req.status === "cancelled" ? "Cancelled" : "Declined"}
               </span>
             </div>
 
@@ -839,27 +988,39 @@ function CashRequestStatusCard({ requests, contractorName }) {
                 <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Requested Cash Amount</span>
                 <span className="text-sm font-black text-slate-900">{fullMoney(req.amount)}</span>
               </div>
-              <div>
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Admin Commission Fee</span>
-                <span className="text-xs font-black text-emerald-700">₹{req.commissionAmount} ({req.commissionPercent}%)</span>
-              </div>
+              {req.receiptReference ? (
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Receipt</span>
+                  <span className="text-xs font-black text-slate-900">{req.receiptReference}</span>
+                </div>
+              ) : null}
             </div>
 
             {/* Meaningful Status Explanatory Note */}
             <p className="text-xs leading-relaxed font-medium text-slate-700 bg-white/50 p-2.5 rounded-lg border border-slate-200/50">
               {isPending && (
                 <>
-                  You raised a cash payment request on <strong className="font-bold text-slate-900">{dateTime(req.createdAt)}</strong> for <strong className="font-bold text-slate-900">{fullMoney(req.amount)}</strong>. Platform commission of <strong className="font-bold text-emerald-800">₹{req.commissionAmount}</strong> has been debited from your wallet. Waiting for contractor <strong className="font-bold text-slate-900">{contractorName}</strong> to manually confirm cash receipt.
+                  You raised a cash payment request on <strong className="font-bold text-slate-900">{dateTime(req.createdAt)}</strong> for <strong className="font-bold text-slate-900">{fullMoney(req.amount)}</strong>. Once you have handed the cash to our office, an admin will confirm receipt here.
+                  {onCancel && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onCancel(req._id)}
+                      className="ml-2 font-bold text-rose-700 underline disabled:opacity-50"
+                    >
+                      Cancel request
+                    </button>
+                  )}
                 </>
               )}
               {isApproved && (
                 <>
-                  Contractor <strong className="font-bold text-slate-900">{contractorName}</strong> confirmed cash receipt of <strong className="font-bold text-slate-900">{fullMoney(req.amount)}</strong> on <strong className="font-bold text-slate-900">{dateTime(req.contractorApprovedAt)}</strong>. Payment is now marked completed.
+                  Our office confirmed receipt of <strong className="font-bold text-slate-900">{fullMoney(req.amount)}</strong> on <strong className="font-bold text-slate-900">{dateTime(req.adminApprovedAt || req.contractorApprovedAt)}</strong>. It is now held for your project and will be paid to the contractor stage by stage.
                 </>
               )}
               {isRejected && (
                 <>
-                  Contractor <strong className="font-bold text-slate-900">{contractorName}</strong> declined cash receipt request. {req.rejectionReason ? `Reason: ${req.rejectionReason}` : ""}
+                  {req.status === "cancelled" ? "You cancelled this request." : `Our office could not confirm this cash payment.${req.rejectionReason ? ` Reason: ${req.rejectionReason}` : ""}`}
                 </>
               )}
             </p>

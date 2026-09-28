@@ -13,6 +13,8 @@ const Disputes = React.lazy(() => import("../pages/Disputes"));
 const DisputeDetail = React.lazy(() => import("../pages/DisputeDetail"));
 const Dashboard = React.lazy(() => import("../pages/Dashboard"));
 const PaymentControl = React.lazy(() => import("../pages/PaymentControl"));
+const ContractorCommission = React.lazy(() => import("../pages/ContractorCommission"));
+const DevSettings = React.lazy(() => import("../pages/DevSettings"));
 const Reports = React.lazy(() => import("../pages/Reports"));
 const ActivityLog = React.lazy(() => import("../pages/ActivityLog"));
 const Packages = React.lazy(() => import("../pages/Packages"));
@@ -71,7 +73,11 @@ function ConstructionAdminRoutesInner() {
       <Route path="disputes" element={<Disputes />} />
       <Route path="disputes/:disputeId" element={<DisputeDetail />} />
       <Route path="dashboard" element={<Dashboard />} />
-      <Route path="payments" element={<PaymentControl />} />
+      <Route path="payments" element={<Navigate to="/admin/construction/payments/contractor" replace />} />
+      <Route path="payments/user" element={<PaymentControl key="user" section="user" />} />
+      <Route path="payments/commission" element={<ContractorCommission />} />
+      <Route path="dev-settings" element={<DevSettings />} />
+      <Route path="payments/contractor" element={<PaymentControl key="contractor" section="contractor" />} />
       <Route path="reports" element={<Reports />} />
       <Route path="activity" element={<ActivityLog />} />
       <Route path="contractors" element={<Contractors />} />

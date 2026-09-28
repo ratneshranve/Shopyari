@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, ShieldAlert } from "lucide-react";
+import { Banknote, Lock, ShieldAlert } from "lucide-react";
 import constructionAdminApi from "../services/adminApi";
 import { CN_ADMIN_PAGE_CLASS } from "../utils/adminTheme";
 import { fullMoney, shortDate, dateTime } from "../../shared/format";
@@ -21,11 +21,24 @@ import { fullMoney, shortDate, dateTime } from "../../shared/format";
  * So this is the oversight half, done properly: every rupee held, every stage
  * waiting on a decision, everything already paid out, and everything frozen.
  */
-export default function PaymentControl() {
+const PAYOUT_METHODS = ["Bank transfer", "UPI", "Cash", "Cheque"];
+const PENDING_CASH = ["pending_admin_approval", "pending_contractor_approval"];
+
+/**
+ * `section` is "user" (what customers have paid, and cash the office must confirm) or
+ * "contractor" (what the office owes contractors, and when). Same data, two views.
+ */
+export default function PaymentControl({ section = "contractor" }) {
+  const isUser = section === "user";
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [cashRequests, setCashRequests] = useState([]);
-  const [tab, setTab] = useState("held");
+  const [tab, setTab] = useState(isUser ? "cash" : "payouts");
+  // Which dialog is open: { kind: "pay" | "cash-approve" | "cash-reject", item }
+  const [dialog, setDialog] = useState(null);
+  const [form, setForm] = useState({ method: PAYOUT_METHODS[0], reference: "", note: "" });
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -48,39 +61,110 @@ export default function PaymentControl() {
 
   useEffect(() => { load(); }, [load]);
 
+  const openDialog = (kind, item) => {
+    setForm({ method: PAYOUT_METHODS[0], reference: "", note: "" });
+    setDialog({ kind, item });
+    setError("");
+  };
+
+  const submitDialog = async () => {
+    if (!dialog) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (dialog.kind === "pay") {
+        await constructionAdminApi.releaseStagePayout(dialog.item._id, {
+          method: form.method,
+          reference: form.reference,
+          note: form.note,
+        });
+        setFlash("Payout recorded. The contractor has been told.");
+      } else if (dialog.kind === "cash-approve") {
+        await constructionAdminApi.approveCashPayment(dialog.item._id, form.reference);
+        setFlash("Cash confirmed and added to the project.");
+      } else {
+        await constructionAdminApi.rejectCashPayment(dialog.item._id, form.note);
+        setFlash("Cash request rejected.");
+      }
+      setDialog(null);
+      await load();
+    } catch (err) {
+      setError(err?.response?.data?.message || "That did not go through");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const s = data?.summary;
 
-  const TABS = [
-    ["held", "Held", data?.held?.length],
-    ["awaiting", "Awaiting approval", data?.awaitingApproval?.length],
-    ["cash", "Cash Payments & Commissions", cashRequests.length],
-    ["frozen", "Frozen by disputes", data?.frozen?.length],
-    ["released", "Recent releases", data?.recentReleases?.length],
-  ];
+  const pendingCash = cashRequests.filter((c) => PENDING_CASH.includes(c.status)).length;
+
+  const TABS = isUser
+    ? [
+      ["cash", "Cash requests", pendingCash],
+      ["held", "Money held for projects", data?.held?.length],
+    ]
+    : [
+      ["payouts", "Payouts due", data?.payoutsDue?.length],
+      ["awaiting", "Awaiting customer approval", data?.awaitingApproval?.length],
+      ["released", "Paid out", data?.recentReleases?.length],
+      ["frozen", "Frozen by disputes", data?.frozen?.length],
+    ];
 
   return (
     <div className={CN_ADMIN_PAGE_CLASS}>
       <header className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Payment control</h1>
+        <h1 className="text-2xl font-bold text-gray-900">
+          {isUser ? "User payments" : "Contractor payments"}
+        </h1>
         <p className="mt-1 text-sm text-gray-500">
-          Every rupee the platform is holding, and where it is going.
+          {isUser
+            ? "Money customers pay comes to the platform first — online straight away, cash once you confirm you received it."
+            : "After a customer approves a stage, you pay the contractor by hand and record it here."}
         </p>
       </header>
+
+      {flash && (
+        <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{flash}</p>
+      )}
 
       {error && (
         <p className="mb-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>
       )}
 
-      {s && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {s && isUser && (
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
           <Stat
-            label="Held in escrow"
+            label="Held by the platform"
             value={fullMoney(s.totalHeld)}
             note={`Across ${s.projectsHoldingMoney} project${s.projectsHoldingMoney === 1 ? "" : "s"}`}
             tone="text-blue-700"
           />
           <Stat
-            label="Awaiting approval"
+            label="Cash awaiting confirmation"
+            value={String(s.cashAwaitingConfirmation || 0)}
+            note="Requests to confirm or reject"
+            tone={s.cashAwaitingConfirmation > 0 ? "text-amber-700" : "text-gray-900"}
+          />
+          <Stat
+            label="Free to pay out"
+            value={fullMoney(Math.max(0, (s.totalHeld || 0) - (s.valueFrozen || 0)))}
+            note="Held, and not under dispute"
+            tone="text-gray-900"
+          />
+        </div>
+      )}
+
+      {s && !isUser && (
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <Stat
+            label="Payouts due"
+            value={fullMoney(s.valuePayoutsDue)}
+            note={`${s.payoutsDue || 0} approved stage${s.payoutsDue === 1 ? "" : "s"} to pay`}
+            tone={s.payoutsDue > 0 ? "text-rose-700" : "text-gray-900"}
+          />
+          <Stat
+            label="Awaiting customer approval"
             value={fullMoney(s.valueAwaitingApproval)}
             note={`${s.stagesAwaitingApproval} stage${s.stagesAwaitingApproval === 1 ? "" : "s"} claimed`}
             tone={s.stagesAwaitingApproval > 0 ? "text-amber-700" : "text-gray-900"}
@@ -90,12 +174,6 @@ export default function PaymentControl() {
             value={fullMoney(s.valueFrozen)}
             note={`${s.disputesFreezing} live dispute${s.disputesFreezing === 1 ? "" : "s"}`}
             tone={s.valueFrozen > 0 ? "text-rose-700" : "text-gray-900"}
-          />
-          <Stat
-            label="Free to release"
-            value={fullMoney(Math.max(0, (s.totalHeld || 0) - (s.valueFrozen || 0)))}
-            note="Held, and not under dispute"
-            tone="text-gray-900"
           />
         </div>
       )}
@@ -128,6 +206,43 @@ export default function PaymentControl() {
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
           <div className="overflow-x-auto">
+            {tab === "payouts" && (
+              <Table
+                head={["Stage", "Project", "Contractor", "Pay now", "Commission / retention kept", "Approved", ""]}
+                rows={(data?.payoutsDue || []).map((st) => ({
+                  key: st._id,
+                  onClick: () => st.projectId?._id
+                    && navigate(`/admin/construction/projects/${st.projectId._id}`),
+                  cells: [
+                    <Two key="s" top={st.name} bottom={`Stage ${st.sequence}`} />,
+                    st.projectId?.projectNumber || "—",
+                    <Two
+                      key="c"
+                      top={st.contractorId?.businessName || "—"}
+                      bottom={st.contractorId?.phone || ""}
+                    />,
+                    <Right key="a" tone="font-bold text-rose-700">{fullMoney(st.payableAmount)}</Right>,
+                    <Right key="t" tone="text-gray-500">
+                      {Number(st.commissionAmount) > 0 || Number(st.retainedAmount) > 0
+                        ? `${fullMoney(st.commissionAmount || 0)} / ${fullMoney(st.retainedAmount || 0)}`
+                        : "—"}
+                    </Right>,
+                    <span key="d" className="text-xs text-gray-500">{shortDate(st.approvedAt)}</span>,
+                    <div key="x" className="text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); openDialog("pay", st); }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-700"
+                      >
+                        <Banknote className="h-3.5 w-3.5" /> Mark paid
+                      </button>
+                    </div>,
+                  ],
+                }))}
+                empty="No contractor is waiting to be paid."
+              />
+            )}
+
             {tab === "held" && (
               <Table
                 head={["Project", "Contractor", "Contract", "Held", "Released", "Status"]}
@@ -172,29 +287,47 @@ export default function PaymentControl() {
 
             {tab === "cash" && (
               <Table
-                head={["Project", "Customer", "Contractor", "Cash Amount", "Wallet Commission", "Status", "Date"]}
+                head={["Project", "Customer", "Amount", "Status", "Date", ""]}
                 rows={(cashRequests || []).map((c) => ({
                   key: c._id,
                   onClick: () => c.projectId?._id && navigate(`/admin/construction/projects/${c.projectId._id}`),
                   cells: [
                     <Two key="p" top={c.projectId?.projectNumber || "Project"} bottom={c.projectId?.title || "Construction"} />,
                     <Two key="c" top={c.customerId?.name || "Customer"} bottom={c.customerId?.phone || ""} />,
-                    c.contractorId?.businessName || c.contractorId?.name || "—",
                     <Right key="a" tone="font-bold text-gray-900">{fullMoney(c.amount)}</Right>,
-                    <Right key="cm" tone="font-bold text-emerald-700">₹{c.commissionAmount} ({c.commissionPercent}%)</Right>,
                     <span key="st" className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       c.status === "approved"
                         ? "bg-emerald-100 text-emerald-800"
-                        : c.status === "pending_contractor_approval"
+                        : PENDING_CASH.includes(c.status)
                           ? "bg-amber-100 text-amber-800"
                           : "bg-rose-100 text-rose-800"
                     }`}>
-                      {String(c.status).replace(/_/g, " ")}
+                      {PENDING_CASH.includes(c.status) ? "waiting for you" : String(c.status).replace(/_/g, " ")}
                     </span>,
                     <span key="dt" className="text-xs text-gray-500">{dateTime(c.createdAt)}</span>,
+                    <div key="x" className="flex justify-end gap-2">
+                      {PENDING_CASH.includes(c.status) && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); openDialog("cash-approve", c); }}
+                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                          >
+                            Cash received
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); openDialog("cash-reject", c); }}
+                            className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                    </div>,
                   ],
                 }))}
-                empty="No cash payment requests logged."
+                empty="No cash payment requests."
               />
             )}
 
@@ -241,9 +374,97 @@ export default function PaymentControl() {
                     <span key="w" className="text-xs text-gray-500">{shortDate(r.releasedAt)}</span>,
                   ],
                 }))}
-                empty="No payments have been released yet."
+                empty="No contractor has been paid yet."
               />
             )}
+          </div>
+        </div>
+      )}
+
+      {dialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            {dialog.kind === "pay" && (
+              <>
+                <h2 className="text-base font-semibold text-gray-900">Record contractor payout</h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Pay <strong>{dialog.item.contractorId?.businessName || "the contractor"}</strong>{" "}
+                  <strong>{fullMoney(dialog.item.payableAmount)}</strong> for “{dialog.item.name}” outside the
+                  app, then record it here.
+                </p>
+                <label className="mt-4 block text-xs font-medium text-gray-600">How did you pay?</label>
+                <select
+                  value={form.method}
+                  onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                >
+                  {PAYOUT_METHODS.map((m) => <option key={m}>{m}</option>)}
+                </select>
+                <label className="mt-3 block text-xs font-medium text-gray-600">Transaction / UTR reference</label>
+                <input
+                  value={form.reference}
+                  onChange={(e) => setForm((f) => ({ ...f, reference: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  placeholder="Optional but recommended"
+                />
+                <label className="mt-3 block text-xs font-medium text-gray-600">Note</label>
+                <input
+                  value={form.note}
+                  onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  placeholder="Optional"
+                />
+              </>
+            )}
+            {dialog.kind === "cash-approve" && (
+              <>
+                <h2 className="text-base font-semibold text-gray-900">Confirm cash received</h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  Confirm you received <strong>{fullMoney(dialog.item.amount)}</strong> in cash from{" "}
+                  <strong>{dialog.item.customerId?.name || "the customer"}</strong>. It will count as money
+                  held for {dialog.item.projectId?.projectNumber || "the project"}.
+                </p>
+                <label className="mt-4 block text-xs font-medium text-gray-600">Receipt number</label>
+                <input
+                  value={form.reference}
+                  onChange={(e) => setForm((f) => ({ ...f, reference: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  placeholder="Optional"
+                />
+              </>
+            )}
+            {dialog.kind === "cash-reject" && (
+              <>
+                <h2 className="text-base font-semibold text-gray-900">Reject cash request</h2>
+                <p className="mt-1 text-sm text-gray-500">The customer will see your reason.</p>
+                <textarea
+                  value={form.note}
+                  onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+                  rows={3}
+                  className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  placeholder="e.g. No cash received yet"
+                />
+              </>
+            )}
+            {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDialog(null)}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy || (dialog.kind === "cash-reject" && !form.note.trim())}
+                onClick={submitDialog}
+                className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700 disabled:opacity-50"
+              >
+                {busy ? "Saving…" : dialog.kind === "pay" ? "Mark as paid" : dialog.kind === "cash-approve" ? "Confirm received" : "Reject"}
+              </button>
+            </div>
           </div>
         </div>
       )}

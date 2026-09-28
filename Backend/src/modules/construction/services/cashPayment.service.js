@@ -1,24 +1,28 @@
 import { ValidationError } from '../../../core/auth/errors.js';
 import { recordAudit } from '../../../core/audit/audit.service.js';
-import { getAvailableBalance } from '../../../core/wallet/hold.service.js';
-import { debitWallet } from '../../../core/payments/wallet.service.js';
+import { extractPerformer } from '../../../core/utils/performer.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { CashPaymentRequest } from '../models/cashPaymentRequest.model.js';
-import { getSettings } from './settings.service.js';
-import { logger } from '../../../utils/logger.js';
+import { notifyAdmins } from './notify.service.js';
+import { assertPayableNow } from './paymentSchedule.service.js';
+import { recordLedgerEntry } from './paymentLedger.service.js';
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const CASH_PAYMENT_MIN_THRESHOLD = 100000; // 1 Lakh threshold
+const PENDING = ['pending_admin_approval', 'pending_contractor_approval'];
 
 /**
- * Customer raises a Cash Payment Request for a project or stage.
+ * Customer raises a Cash Payment Request for a project.
+ *
+ * Every rupee goes to the office first — the customer hands the cash to the admin
+ * team, never to the contractor. The request just tells the office "I paid this much";
+ * an admin confirms receipt (below), and only then does the money count as held for
+ * the project. The contractor is paid later, by the office, stage by stage.
  *
  * Rules:
- * 1. Project agreedValue MUST be >= 100,000 (1 Lakh).
- * 2. System checks customer wallet balance for Admin Commission Fee (e.g. 3%).
- * 3. Deducts commission fee from customer wallet to Admin account.
- * 4. Creates CashPaymentRequest in status 'pending_contractor_approval'.
+ * 1. Project agreedValue MUST be >= 100,000 (1 Lakh) for cash.
+ * 2. The amount cannot exceed what is still unfunded (counting cash already pending).
  */
 export const createCashPaymentRequest = async (customerId, { projectId, stageId = null, amount, notes = '' }) => {
   const project = await ConstructionProject.findOne({ _id: projectId, customerId, isDeleted: { $ne: true } });
@@ -27,7 +31,6 @@ export const createCashPaymentRequest = async (customerId, { projectId, stageId 
     throw new ValidationError('This project is closed');
   }
 
-  // 1. Threshold Validation (Must be >= 1 Lakh)
   if (project.agreedValue < CASH_PAYMENT_MIN_THRESHOLD) {
     throw new ValidationError(
       `Cash payment is only available for projects with an agreed value of ₹${CASH_PAYMENT_MIN_THRESHOLD.toLocaleString('en-IN')} (1 Lakh) or more. For projects under 1 Lakh, please use online payment.`,
@@ -39,48 +42,30 @@ export const createCashPaymentRequest = async (customerId, { projectId, stageId 
     throw new ValidationError('Enter a valid cash payment amount greater than zero');
   }
 
-  // Calculate required commission
-  const settings = await getSettings();
-  const commSettings = settings.commission || {};
-  const commPercent = Number(commSettings.value) || 3; // Default 3% commission
-  const requiredCommission = round2((requestedAmount * commPercent) / 100);
-
-  // 2. Wallet Balance Check for Commission
-  const wallet = await getAvailableBalance(customerId);
-  if (wallet.availableBalance < requiredCommission) {
+  const pending = await CashPaymentRequest.aggregate([
+    { $match: { projectId: project._id, status: { $in: PENDING } } },
+    { $group: { _id: null, total: { $sum: '$amount' } } },
+  ]);
+  const pendingTotal = round2(pending[0]?.total || 0);
+  const outstanding = round2(project.agreedValue - project.fundedAmount - pendingTotal);
+  if (outstanding <= 0) {
+    throw new ValidationError('This project is already fully funded, or the remaining amount is already covered by pending cash requests');
+  }
+  if (requestedAmount > outstanding) {
     throw new ValidationError(
-      `Insufficient wallet balance to cover the Cash Payment Admin Commission (₹${requiredCommission.toLocaleString('en-IN')}). You have ₹${wallet.availableBalance.toLocaleString('en-IN')} available. Please top-up your wallet first.`,
+      `Only ₹${outstanding.toLocaleString('en-IN')} is still needed to fund this project.`,
     );
   }
+  // Advance first, then each installment in turn (cash awaiting confirmation counts as covered).
+  await assertPayableNow(project, requestedAmount);
 
-  // 3. Deduct commission from customer's wallet
-  const txRef = `cash_comm_${project._id}_${Date.now()}`;
-  try {
-    await debitWallet({
-      entityType: 'user',
-      entityId: customerId,
-      amount: requiredCommission,
-      description: `Cash Payment Admin Commission for ${project.projectNumber}`,
-      category: 'commission',
-      module: 'construction',
-      metadata: { projectId: project._id, projectNumber: project.projectNumber },
-    });
-  } catch (err) {
-    logger.error(`[construction] Failed to deduct cash commission for user ${customerId}: ${err.message}`);
-    throw new ValidationError(`Wallet transaction failed: ${err.message}`);
-  }
-
-  // 4. Create Cash Payment Request Record
   const cashRequest = await CashPaymentRequest.create({
     projectId: project._id,
     stageId: stageId || null,
     customerId,
     contractorId: project.contractorId,
     amount: requestedAmount,
-    commissionAmount: requiredCommission,
-    commissionPercent: commPercent,
-    walletTransactionReference: txRef,
-    status: 'pending_contractor_approval',
+    status: 'pending_admin_approval',
     notes,
   });
 
@@ -89,67 +74,80 @@ export const createCashPaymentRequest = async (customerId, { projectId, stageId 
     entityType: 'project',
     entityId: project._id,
     action: 'cash_payment.requested',
-    after: {
-      requestId: cashRequest._id,
-      amount: requestedAmount,
-      commissionAmount: requiredCommission,
-      contractorId: String(project.contractorId),
-    },
+    after: { requestId: cashRequest._id, amount: requestedAmount },
   });
+
+  notifyAdmins({
+    source: 'PAYMENT_RELEASED',
+    title: 'Cash payment to confirm',
+    message: `A customer says they paid ₹${requestedAmount.toLocaleString('en-IN')} in cash for ${project.projectNumber}. Confirm once you have received it.`,
+    link: '/admin/construction/payments/user',
+    metadata: { projectId: String(project._id), requestId: String(cashRequest._id), amount: requestedAmount },
+  }).catch(() => {});
 
   return {
     cashRequest: cashRequest.toObject(),
-    commissionDeducted: requiredCommission,
-    message: 'Cash payment request raised successfully. Pending contractor confirmation of cash receipt.',
+    message: 'Cash payment request raised. The office will confirm once the cash is received.',
   };
 };
 
 /**
- * Contractor approves cash receipt for a Cash Payment Request.
+ * Admin confirms the office received the cash. The amount now counts as money held
+ * for the project (funded), and an unfunded project starts.
  */
-export const approveCashPaymentByContractor = async (contractorId, requestId, performer = null) => {
-  const cashRequest = await CashPaymentRequest.findOne({ _id: requestId, contractorId });
+export const approveCashPaymentByAdmin = async (requestId, { reqUser = null, receiptReference = '' } = {}) => {
+  const cashRequest = await CashPaymentRequest.findById(requestId);
   if (!cashRequest) throw new ValidationError('Cash payment request not found');
-  if (cashRequest.status !== 'pending_contractor_approval') {
+  if (!PENDING.includes(cashRequest.status)) {
     throw new ValidationError(`This request is already ${cashRequest.status}`);
   }
 
   const project = await ConstructionProject.findOne({ _id: cashRequest.projectId, isDeleted: { $ne: true } });
   if (!project) throw new ValidationError('Project not found');
-
-  // Mark request approved
-  cashRequest.status = 'approved';
-  cashRequest.contractorApprovedAt = new Date();
-  cashRequest.contractorApprovedBy = performer;
-  await cashRequest.save();
-
-  // Update Project Funded Amount
-  project.fundedAmount = round2(project.fundedAmount + cashRequest.amount);
-
-  // If tied to a stage, update stage status
-  if (cashRequest.stageId) {
-    const stage = await ProjectStage.findById(cashRequest.stageId);
-    if (stage) {
-      stage.status = 'payment_released';
-      stage.releasedAt = new Date();
-      stage.releasedAmount = Number(stage.amount) || Number(cashRequest.amount) || 0;
-      stage.statusHistory.push({
-        status: 'payment_released',
-        reason: 'Cash payment approved by contractor',
-        at: new Date(),
-      });
-      await stage.save();
-    }
+  if (['cancelled', 'closed'].includes(project.status)) {
+    throw new ValidationError('This project is closed');
   }
 
-  // Recalculate project.releasedAmount based on stages that have actually been paid/released
-  const releasedStages = await ProjectStage.find({ projectId: project._id, status: 'payment_released' }).select('amount releasedAmount').lean();
-  const totalReleasedFromStages = releasedStages.reduce((sum, s) => sum + (Number(s.releasedAmount) || Number(s.amount) || 0), 0);
-  project.releasedAmount = round2(totalReleasedFromStages);
+  const outstanding = round2(project.agreedValue - project.fundedAmount);
+  if (cashRequest.amount > outstanding) {
+    throw new ValidationError(
+      `Only ₹${outstanding.toLocaleString('en-IN')} is still unfunded on this project — reject this request or ask the customer to raise the right amount.`,
+    );
+  }
+
+  const performer = extractPerformer(reqUser);
+  cashRequest.status = 'approved';
+  cashRequest.adminApprovedAt = new Date();
+  cashRequest.adminApprovedBy = performer;
+  cashRequest.receiptReference = String(receiptReference || '').trim();
+  await cashRequest.save();
+
+  project.fundedAmount = round2(project.fundedAmount + cashRequest.amount);
+  project.cashFundedAmount = round2((project.cashFundedAmount || 0) + cashRequest.amount);
+
+  await recordLedgerEntry({
+    projectId: project._id,
+    category: 'funded',
+    direction: 'in',
+    method: 'cash',
+    amount: cashRequest.amount,
+    reference: `cash_fund_${cashRequest._id}`,
+    reason: `${project.projectNumber} — cash confirmed received`,
+    source: { model: 'CashPaymentRequest', id: cashRequest._id },
+    performedBy: performer,
+  });
 
   if (project.status === 'awaiting_funding' && project.fundedAmount > 0) {
     project.status = 'active';
     project.startedAt = project.startedAt || new Date();
+    // The first stage becomes workable the moment there is money behind it.
+    await ProjectStage.updateOne(
+      { projectId: project._id, sequence: 1, status: 'pending' },
+      {
+        $set: { status: 'in_progress' },
+        $push: { statusHistory: { status: 'in_progress', reason: 'Project funded (cash received)', at: new Date() } },
+      },
+    );
   }
   project.lastActivityAt = new Date();
   await project.save();
@@ -159,38 +157,53 @@ export const approveCashPaymentByContractor = async (contractorId, requestId, pe
     entityType: 'project',
     entityId: project._id,
     action: 'cash_payment.approved',
-    after: {
-      requestId: cashRequest._id,
-      amount: cashRequest.amount,
-      fundedTotal: project.fundedAmount,
-    },
+    after: { requestId: cashRequest._id, amount: cashRequest.amount, fundedTotal: project.fundedAmount },
+    performedBy: performer,
   });
 
-  return {
-    cashRequest: cashRequest.toObject(),
-    project: project.toObject(),
-  };
+  return { cashRequest: cashRequest.toObject(), project: project.toObject() };
 };
 
-/**
- * Contractor rejects cash receipt for a Cash Payment Request.
- */
-export const rejectCashPaymentByContractor = async (contractorId, requestId, reason = '') => {
-  const cashRequest = await CashPaymentRequest.findOne({ _id: requestId, contractorId });
+/** Admin says the cash never arrived (or the amount was wrong). */
+export const rejectCashPaymentByAdmin = async (requestId, { reason = '', reqUser = null } = {}) => {
+  const cashRequest = await CashPaymentRequest.findById(requestId);
   if (!cashRequest) throw new ValidationError('Cash payment request not found');
-  if (cashRequest.status !== 'pending_contractor_approval') {
+  if (!PENDING.includes(cashRequest.status)) {
     throw new ValidationError(`This request is already ${cashRequest.status}`);
   }
+  const rejectionReason = String(reason || '').trim();
+  if (!rejectionReason) throw new ValidationError('Say why — the customer will see this');
 
   cashRequest.status = 'rejected';
-  cashRequest.rejectionReason = String(reason || '').trim();
+  cashRequest.rejectionReason = rejectionReason;
+  cashRequest.adminApprovedBy = extractPerformer(reqUser);
   await cashRequest.save();
+
+  await recordAudit({
+    module: 'construction',
+    entityType: 'project',
+    entityId: cashRequest.projectId,
+    action: 'cash_payment.rejected',
+    after: { requestId: cashRequest._id, amount: cashRequest.amount, reason: rejectionReason },
+  });
 
   return cashRequest.toObject();
 };
 
+/** Customer withdraws a request the office has not confirmed yet. */
+export const cancelCashPaymentRequest = async (customerId, requestId) => {
+  const cashRequest = await CashPaymentRequest.findOne({ _id: requestId, customerId });
+  if (!cashRequest) throw new ValidationError('Cash payment request not found');
+  if (!PENDING.includes(cashRequest.status)) {
+    throw new ValidationError(`This request is already ${cashRequest.status}`);
+  }
+  cashRequest.status = 'cancelled';
+  await cashRequest.save();
+  return cashRequest.toObject();
+};
+
 /**
- * List Cash Payment Requests for Customer / Contractor / Admin.
+ * List Cash Payment Requests for Customer / Admin.
  */
 export const listCashPaymentRequests = async (filter = {}) => {
   return CashPaymentRequest.find(filter)

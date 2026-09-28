@@ -5,7 +5,7 @@ import { ConstructionSettings } from '../models/constructionSettings.model.js';
 const SINGLETON_KEY = 'construction';
 
 /** Sections an admin may update, and which permission action each one needs. */
-const SECTIONS = ['stages', 'matching', 'commission', 'money', 'cancellation'];
+const SECTIONS = ['stages', 'matching', 'commission', 'money'];
 
 let cache = { at: 0, doc: null };
 const CACHE_MS = 10_000;
@@ -86,33 +86,24 @@ export const updateSettings = async (patch, reqUser = null) => {
 
 /**
  * The subset of settings the customer and contractor apps are allowed to see.
- * Commission and cancellation terms are internal commercial policy and are
+ * Commission terms are internal commercial policy and are
  * deliberately not exposed.
  */
 export const getPublicSettings = async () => {
   const s = await getSettings();
   return {
     stages: {
-      mode: s.stages?.mode,
-      minStages: s.stages?.minStages,
-      maxStages: s.stages?.maxStages,
-      maxSingleStagePercent: s.stages?.maxSingleStagePercent,
-      maxFirstStagePercent: s.stages?.maxFirstStagePercent,
-      minFinalStagePercent: s.stages?.minFinalStagePercent,
       stageApprovalMode: s.stages?.stageApprovalMode,
       approvalEscalationDays: s.stages?.approvalEscalationDays,
     },
     money: {
       retentionPercent: s.money?.retentionPercent,
       defectLiabilityDays: s.money?.defectLiabilityDays,
-      siteVisitCharged: s.money?.siteVisitCharged === true,
-      siteVisitFee: s.money?.siteVisitCharged ? s.money?.siteVisitFee : 0,
       // Surfaced here for parity with the rest of `money`; contractors actually see
       // this figure on the package-request list/detail (`toContractorView`), since
       // their session cannot reach this customer-only `/construction/settings` route.
       siteVisitAcceptanceFeeEnabled: s.money?.siteVisitAcceptanceFeeEnabled === true,
       siteVisitAcceptanceFee: s.money?.siteVisitAcceptanceFeeEnabled ? s.money?.siteVisitAcceptanceFee : 0,
-      variationOrdersEnabled: s.money?.variationOrdersEnabled !== false,
     },
     documentTypes: s.documentTypes || [],
   };

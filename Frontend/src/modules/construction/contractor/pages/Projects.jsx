@@ -19,31 +19,24 @@ import {
 export default function ContractorProjects() {
   const navigate = useNavigate();
   const [rows, setRows] = useState([]);
-  const [cashRequests, setCashRequests] = useState([]);
   const [pendingConfirmations, setPendingConfirmations] = useState([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [processingId, setProcessingId] = useState("");
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [projRes, cashRes, visitRes] = await Promise.all([
+      const [projRes, visitRes] = await Promise.all([
         contractorApi.listProjects({ limit: 50, ...(status ? { status } : {}) }).catch((err) => {
           console.error("Failed to load contractor projects:", err);
           return { rows: [] };
-        }),
-        contractorApi.listContractorCashRequests().catch((err) => {
-          console.error("Failed to load contractor cash requests:", err);
-          return [];
         }),
         // A customer accepted a site-visit contract, waiting on us to confirm before it becomes a project.
         contractorApi.listPackageVisits().catch(() => []),
       ]);
       const rowsList = projRes?.rows || (Array.isArray(projRes) ? projRes : (projRes?.data || []));
       setRows(rowsList);
-      setCashRequests(Array.isArray(cashRes) ? cashRes : (cashRes?.requests || []));
       setPendingConfirmations((visitRes || []).filter(
         (v) => v.contract?.status === "accepted"
           && (!v.contract.contractorConfirmation || v.contract.contractorConfirmation.status === "pending"),
@@ -59,18 +52,6 @@ export default function ContractorProjects() {
   useEffect(() => {
     loadData();
   }, [status]);
-
-  const handleApproveCash = async (requestId) => {
-    setProcessingId(requestId);
-    try {
-      await contractorApi.approveCashPayment(requestId);
-      loadData();
-    } catch (err) {
-      setError(err?.response?.data?.message || "Could not approve cash payment");
-    } finally {
-      setProcessingId("");
-    }
-  };
 
   const FILTERS = [
     ["", "All"],
@@ -134,49 +115,6 @@ export default function ContractorProjects() {
                 </div>
                 <p className="shrink-0 text-sm font-bold tabular-nums text-emerald-700">{fullMoney(v.contract?.price)}</p>
               </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Pending Cash Payment Requests from Customers */}
-      {cashRequests.filter(c => c.status === "pending_contractor_approval").length > 0 && (
-        <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3 shadow-xs">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-black uppercase tracking-wider text-amber-950 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-              Pending Cash Receipt Confirmations ({cashRequests.filter(c => c.status === "pending_contractor_approval").length})
-            </h3>
-          </div>
-          <div className="space-y-2">
-            {cashRequests.filter(c => c.status === "pending_contractor_approval").map((req) => (
-              <div key={req._id} className="rounded-xl border border-amber-200 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-slate-900">
-                      {fullMoney(req.amount)}
-                    </span>
-                    <span className="text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">
-                      Commission Paid: ₹{req.commissionAmount}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 font-medium">
-                    Customer: <strong className="text-slate-900 font-bold">{req.customerId?.name || "Customer"}</strong> ({req.customerId?.phone || ""})
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Project: {req.projectId?.title || req.projectId?.projectNumber || "Construction"}
-                    {req.stageId?.name ? ` · Stage: ${req.stageId.name}` : ""}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={processingId === req._id}
-                  onClick={() => handleApproveCash(req._id)}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition-all shadow-2xs active:scale-95 disabled:opacity-50 shrink-0"
-                >
-                  {processingId === req._id ? "Confirming…" : "Confirm Cash Received"}
-                </button>
-              </div>
             ))}
           </div>
         </section>

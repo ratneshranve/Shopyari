@@ -9,46 +9,24 @@ import { actionPerformerSchema } from '../../../core/models/actionPerformer.sche
  * in the Decision Register, so shipping unchanged means shipping our advice; each
  * one can be overruled without a release.
  *
- *   Q7  who sets stages and percentages  → stages.mode + guardrails
- *   Q11 site visit free or charged       → money.siteVisitCharged
  *   Q13 who confirms a stage is done     → stages.stageApprovalMode + escalation
- *   Q14 mid-project scope change         → money.variationOrdersEnabled
  *   Q16 what documents to store          → documentTypes
- *   commission model                     → commission.*
+ *   commission                           → commission.*
+ *
+ * Only settings something actually reads live here. The old stage-plan guardrails,
+ * site-visit charge, variation orders, cancellation terms and tiered commission were
+ * removed with the enquiry pipeline — nothing enforced them.
  */
 
 const UNITS = ['sqft', 'sqm', 'rft', 'rmt', 'cuft', 'cum', 'nos', 'lumpsum', 'day'];
-
-const tieredCommissionSchema = new mongoose.Schema(
-  {
-    /** Applies when project value falls in [minValue, maxValue). null max = no ceiling. */
-    minValue: { type: Number, required: true, min: 0 },
-    maxValue: { type: Number, default: null, min: 0 },
-    value: { type: Number, required: true, min: 0 },
-  },
-  { _id: false },
-);
 
 const constructionSettingsSchema = new mongoose.Schema(
   {
     /** Guards the singleton — only one document may ever exist. */
     key: { type: String, default: 'construction', unique: true, immutable: true },
 
-    // ---------- Stages and approval (BRD C17, W12, W16 · Q7, Q13) ----------
+    // ---------- Stages and approval (BRD C17, W12, W16 · Q13) ----------
     stages: {
-      mode: {
-        type: String,
-        enum: ['platform_fixed', 'contractor_proposed', 'negotiated'],
-        default: 'contractor_proposed',
-      },
-      minStages: { type: Number, default: 3, min: 1, max: 50 },
-      maxStages: { type: Number, default: 12, min: 1, max: 50 },
-      /** Guardrails that stop "70% on mobilisation" — the abuse the staged
-       *  payment model exists to prevent. */
-      maxSingleStagePercent: { type: Number, default: 40, min: 1, max: 100 },
-      maxFirstStagePercent: { type: Number, default: 20, min: 1, max: 100 },
-      minFinalStagePercent: { type: Number, default: 10, min: 0, max: 100 },
-
       /**
        * Q13 — the single most important fairness setting in the module.
        * customer_only lets a difficult customer withhold a contractor's payment
@@ -79,11 +57,23 @@ const constructionSettingsSchema = new mongoose.Schema(
     commission: {
       model: {
         type: String,
-        enum: ['percentage', 'fixed', 'per_lead', 'subscription', 'none'],
+        enum: ['percentage', 'fixed', 'none'],
         default: 'percentage',
       },
       value: { type: Number, default: 5, min: 0 },
-      tieredRules: { type: [tieredCommissionSchema], default: [] },
+      /**
+       * Commission taken from the contractor, per kind of project. `model`/`value` above is
+       * the default for any project type without its own rule here.
+       */
+      rules: {
+        type: [{
+          segment: { type: String, enum: ['residential', 'commercial', 'budget_service'], required: true },
+          model: { type: String, enum: ['percentage', 'fixed', 'none'], default: 'percentage' },
+          value: { type: Number, default: 0, min: 0 },
+          _id: false,
+        }],
+        default: [],
+      },
       chargedAt: {
         type: String,
         enum: ['on_acceptance', 'per_stage', 'on_completion'],
@@ -96,46 +86,20 @@ const constructionSettingsSchema = new mongoose.Schema(
       },
     },
 
-    // ---------- Money handling (BRD §13 · Q8, Q11, Q14) ----------
+    // ---------- Money handling (BRD §13 · Q8) ----------
     money: {
       /** BRD §13 step 7 — a final portion held back after handover for defects. */
       retentionPercent: { type: Number, default: 5, min: 0, max: 25 },
       defectLiabilityDays: { type: Number, default: 90, min: 0, max: 1095 },
 
-      /** Q11 — build the fee, ship it switched off. A charge at the site-visit step
-       *  is friction at the exact moment you are still proving the platform works. */
-      siteVisitCharged: { type: Boolean, default: false },
-      siteVisitFee: { type: Number, default: 0, min: 0 },
-      refundSiteVisitIfQuoteRejected: { type: Boolean, default: true },
-
       /**
        * A separate, CONTRACTOR-side fee — the minimum amount taken from their
        * wallet the moment they accept a site visit request (package flow).
-       * Distinct from `siteVisitFee` above, which the customer pays. A
-       * contractor with too little balance is not blocked: the wallet goes
+       * A contractor with too little balance is not blocked: the wallet goes
        * negative and it nets out automatically against their next payout.
        */
       siteVisitAcceptanceFeeEnabled: { type: Boolean, default: false },
       siteVisitAcceptanceFee: { type: Number, default: 0, min: 0 },
-
-      /** Q14 — without this the agreed price cannot legitimately change, so both
-       *  sides settle scope changes off-platform and the project record stops
-       *  being true. Not optional in construction. */
-      variationOrdersEnabled: { type: Boolean, default: true },
-    },
-
-    // ---------- Cancellation (Q14) ----------
-    cancellation: {
-      customerNoticeDays: { type: Number, default: 7, min: 0, max: 90 },
-      contractorNoticeDays: { type: Number, default: 15, min: 0, max: 90 },
-      /** How work already done is valued when a project ends early. */
-      completedWorkValuation: {
-        type: String,
-        enum: ['approved_stages_only', 'pro_rata_current_stage', 'admin_assessed'],
-        default: 'approved_stages_only',
-      },
-      /** Deducted from the customer's refund when they cancel without cause. */
-      customerCancellationFeePercent: { type: Number, default: 0, min: 0, max: 25 },
     },
 
     // ---------- Documents (BRD C19 · Q16) ----------
@@ -162,26 +126,9 @@ const constructionSettingsSchema = new mongoose.Schema(
   },
 );
 
-/** Guardrails must be internally consistent, or a valid stage plan becomes impossible. */
+/** A switched-on fee must have an amount. */
 constructionSettingsSchema.pre('validate', function checkCoherence(next) {
-  const s = this.stages || {};
-  if (Number(s.minStages) > Number(s.maxStages)) {
-    return next(new Error('Minimum stages cannot exceed maximum stages'));
-  }
-  // With N stages, at least one must carry 100/N percent. If the cap sits below
-  // that, no plan can ever satisfy it and every quote would be rejected.
-  const minStages = Number(s.minStages) || 1;
-  const smallestPossibleMax = 100 / minStages;
-  if (Number(s.maxSingleStagePercent) < smallestPossibleMax) {
-    return next(new Error(
-      `With a minimum of ${minStages} stages, no single stage can be capped below `
-      + `${smallestPossibleMax.toFixed(1)}% — the plan would be impossible to satisfy.`,
-    ));
-  }
   const m = this.money || {};
-  if (m.siteVisitCharged && !(Number(m.siteVisitFee) > 0)) {
-    return next(new Error('Set a site visit fee greater than 0, or switch the charge off'));
-  }
   if (m.siteVisitAcceptanceFeeEnabled && !(Number(m.siteVisitAcceptanceFee) > 0)) {
     return next(new Error('Set a site visit acceptance fee greater than 0, or switch the charge off'));
   }

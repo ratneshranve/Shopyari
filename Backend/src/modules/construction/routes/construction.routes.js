@@ -95,6 +95,10 @@ import {
   getSettingsController,
   updateSettingsController,
   getPublicSettingsController,
+  getCommissionRulesController,
+  setCommissionRulesController,
+  devDataSummaryController,
+  clearAllDataController,
 } from '../controllers/settings.controller.js';
 import {
   requestOtpController,
@@ -134,6 +138,7 @@ import {
   listMyProjectsController,
   getMyProjectController,
   getMyProjectMoneyController,
+  getMyProjectLedgerController,
   fundProjectController,
   approveStageController,
   rejectStageController,
@@ -154,12 +159,15 @@ import {
   adminCancelProjectController,
   adminApproveStageController,
   adminReconcileProjectController,
+  adminGetProjectLedgerController,
   adminReleaseRetentionController,
   adminReassignContractorController,
   requestCashPaymentController,
-  approveCashPaymentController,
-  rejectCashPaymentController,
-  listContractorCashRequestsController,
+  cancelCashPaymentController,
+  adminApproveCashPaymentController,
+  adminRejectCashPaymentController,
+  adminReleaseStagePayoutController,
+  adminSetPaymentPlanController,
   listCustomerCashRequestsController,
   adminListCashPaymentsController,
 } from '../controllers/project.controller.js';
@@ -669,6 +677,31 @@ router.get(
   checkPermission('construction::settings', 'view'),
   getSettingsController,
 );
+router.get(
+  '/admin/commission-rules',
+  ...adminAuth,
+  checkPermission('construction::payments', 'view'),
+  getCommissionRulesController,
+);
+router.put(
+  '/admin/commission-rules',
+  ...adminAuth,
+  checkPermission('construction::payments', 'edit'),
+  requireModuleEnabled,
+  setCommissionRulesController,
+);
+router.get(
+  '/admin/dev/summary',
+  ...adminAuth,
+  checkPermission('construction::settings', 'view'),
+  devDataSummaryController,
+);
+router.post(
+  '/admin/dev/clear-data',
+  ...adminAuth,
+  checkPermission('construction::settings', 'delete'),
+  clearAllDataController,
+);
 router.patch(
   '/admin/settings',
   ...adminAuth,
@@ -793,6 +826,7 @@ router.get('/projects', ...customerLiveAuth, listMyProjectsController);
 router.get('/projects/pending-approvals', ...customerLiveAuth, listPendingApprovalsController);
 router.get('/projects/:id', ...customerLiveAuth, getMyProjectController);
 router.get('/projects/:id/money', ...customerLiveAuth, getMyProjectMoneyController);
+router.get('/projects/:id/ledger', ...customerLiveAuth, getMyProjectLedgerController);
 router.post('/projects/:id/fund', ...customerLiveAuth, fundProjectController);
 router.post('/projects/:id/handover', ...customerLiveAuth, confirmHandoverController);
 
@@ -859,6 +893,18 @@ router.post(
  * paying out retention are the two most consequential actions in the module, and
  * they should not come bundled with ordinary project access.
  */
+router.put(
+  '/admin/projects/:id/payment-plan',
+  ...adminAuth,
+  checkPermission('construction::payments', 'edit'),
+  adminSetPaymentPlanController,
+);
+router.post(
+  '/admin/stages/:stageId/payout',
+  ...adminAuth,
+  checkPermission('construction::payments', 'edit'),
+  adminReleaseStagePayoutController,
+);
 router.post(
   '/admin/stages/:stageId/approve',
   ...adminAuth,
@@ -877,14 +923,30 @@ router.post(
   checkPermission('construction::payments', 'view'),
   adminReconcileProjectController,
 );
+router.get(
+  '/admin/projects/:id/ledger',
+  ...adminAuth,
+  checkPermission('construction::payments', 'view'),
+  adminGetProjectLedgerController,
+);
 
 // Cash Payment Routes (Customer, Contractor & Admin)
 router.post('/projects/:id/cash-fund', ...customerLiveAuth, requestCashPaymentController);
 router.get('/cash-requests', ...customerLiveAuth, listCustomerCashRequestsController);
 
-router.get('/contractor/cash-requests', ...contractorLiveAuth, listContractorCashRequestsController);
-router.post('/contractor/cash-requests/:requestId/approve', ...contractorLiveAuth, approveCashPaymentController);
-router.post('/contractor/cash-requests/:requestId/reject', ...contractorLiveAuth, rejectCashPaymentController);
+router.post('/cash-requests/:requestId/cancel', ...customerLiveAuth, cancelCashPaymentController);
+router.post(
+  '/admin/cash-payments/:requestId/approve',
+  ...adminAuth,
+  checkPermission('construction::payments', 'edit'),
+  adminApproveCashPaymentController,
+);
+router.post(
+  '/admin/cash-payments/:requestId/reject',
+  ...adminAuth,
+  checkPermission('construction::payments', 'edit'),
+  adminRejectCashPaymentController,
+);
 
 router.get(
   '/admin/cash-payments',

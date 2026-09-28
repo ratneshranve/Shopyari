@@ -3,7 +3,7 @@ import { ValidationError } from '../../../core/auth/errors.js';
 import { recordAudit } from '../../../core/audit/audit.service.js';
 import { extractPerformer } from '../../../core/utils/performer.js';
 import { buildPaginationOptions, buildPaginatedResult } from '../../../utils/helpers.js';
-import { releaseHold, refundHold } from '../../../core/wallet/hold.service.js';
+import { releaseHold, refundHold, getHoldById } from '../../../core/wallet/hold.service.js';
 import { logger } from '../../../utils/logger.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
@@ -18,7 +18,8 @@ import { ProjectDispute } from '../models/projectDispute.model.js';
  */
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { postSystemMessage } from './message.service.js';
-import { notifyDisputeRaised, notifyDisputeResolved } from './notify.service.js';
+import { notifyDisputeRaised, notifyDisputeResolved, notifyAdmins } from './notify.service.js';
+import { recordLedgerEntry } from './paymentLedger.service.js';
 
 /**
  * Dispute resolution (BRD open question 15).
@@ -343,19 +344,38 @@ export const resolveDispute = async (disputeId, {
   const stage = dispute.stageId ? await ProjectStage.findById(dispute.stageId) : null;
 
   // ---- money ----
-  if (toContractor > 0) {
-    if (!project.holdId) throw new ValidationError('This project has no escrow hold');
+  // Online-funded money sits in the customer's wallet hold; cash the office collected does
+  // not. Take from the hold first and the rest from the cash pot. The contractor's share is
+  // never credited to a wallet — the office pays it by hand, exactly like a stage payout.
+  let holdLeft = 0;
+  if (project.holdId && (toContractor > 0 || toCustomer > 0)) {
+    const hold = await getHoldById(project.holdId);
+    holdLeft = Math.max(0, Number(hold?.outstanding) || 0);
+  }
+  const contractorFromHold = Math.min(toContractor, holdLeft);
+  holdLeft = round2(holdLeft - contractorFromHold);
+  const customerFromHold = Math.min(toCustomer, holdLeft);
+  const contractorFromCash = round2(toContractor - contractorFromHold);
+  const customerFromCash = round2(toCustomer - customerFromHold);
+  const cashLeft = round2(
+    (project.cashFundedAmount || 0) - (project.cashReleasedAmount || 0) - (project.cashRefundedAmount || 0),
+  );
+  if (round2(contractorFromCash + customerFromCash) > cashLeft + 0.005) {
+    throw new ValidationError(
+      'The money held for this project does not cover this settlement. Run a reconcile from the project page first.',
+    );
+  }
+
+  if (contractorFromHold > 0) {
     await releaseHold({
       holdId: project.holdId,
-      amount: toContractor,
+      amount: contractorFromHold,
       reference: `${reference}_release`,
       reason: `${project.projectNumber} — dispute ${dispute.disputeNumber}`,
-      payee: { entityType: 'contractor', entityId: project.contractorId },
+      payee: null,
       performedBy: performer,
       category: 'escrow_release',
-      payeeCategory: 'escrow_release',
       description: `Dispute ${dispute.disputeNumber} settled in the contractor's favour`,
-      payeeDescription: `${project.projectNumber} — dispute ${dispute.disputeNumber}`,
       meta: {
         module: 'construction',
         projectId: String(project._id),
@@ -364,14 +384,47 @@ export const resolveDispute = async (disputeId, {
         disputeNumber: dispute.disputeNumber,
       },
     });
+  }
+  if (toContractor > 0) {
     project.releasedAmount = round2(project.releasedAmount + toContractor);
+    project.cashReleasedAmount = round2((project.cashReleasedAmount || 0) + contractorFromCash);
+    await recordLedgerEntry({
+      projectId: project._id,
+      stageId: dispute.stageId || null,
+      category: 'dispute_payout',
+      direction: 'out',
+      method: 'online',
+      amount: contractorFromHold,
+      payee: { entityType: 'contractor', entityId: project.contractorId },
+      reference: `${reference}_release_online`,
+      reason: `${project.projectNumber} — dispute ${dispute.disputeNumber} settled in the contractor's favour`,
+      performedBy: performer,
+    });
+    await recordLedgerEntry({
+      projectId: project._id,
+      stageId: dispute.stageId || null,
+      category: 'dispute_payout',
+      direction: 'out',
+      method: 'cash',
+      amount: contractorFromCash,
+      payee: { entityType: 'contractor', entityId: project.contractorId },
+      reference: `${reference}_release_cash`,
+      reason: `${project.projectNumber} — dispute ${dispute.disputeNumber} settled in the contractor's favour`,
+      performedBy: performer,
+    });
+    notifyAdmins({
+      source: 'PAYMENT_RELEASED',
+      title: 'Dispute payout due',
+      message: `Dispute ${dispute.disputeNumber} on ${project.projectNumber} was settled — pay the contractor ₹${toContractor.toLocaleString('en-IN')}.`,
+      link: `/admin/construction/projects/${project._id}`,
+      metadata: { projectId: String(project._id), amount: toContractor },
+    }).catch(() => {});
   }
 
-  if (toCustomer > 0) {
-    if (!project.holdId) throw new ValidationError('This project has no escrow hold');
+  if (customerFromHold > 0) {
     await refundHold({
       holdId: project.holdId,
-      amount: toCustomer,
+      amount: customerFromHold,
       reference: `${reference}_refund`,
       reason: `${project.projectNumber} — dispute ${dispute.disputeNumber} returned to customer`,
       performedBy: performer,
@@ -383,7 +436,43 @@ export const resolveDispute = async (disputeId, {
         disputeNumber: dispute.disputeNumber,
       },
     });
+  }
+  if (toCustomer > 0) {
     project.refundedAmount = round2(project.refundedAmount + toCustomer);
+    project.cashRefundedAmount = round2((project.cashRefundedAmount || 0) + customerFromCash);
+    await recordLedgerEntry({
+      projectId: project._id,
+      stageId: dispute.stageId || null,
+      category: 'dispute_refund',
+      direction: 'out',
+      method: 'online',
+      amount: customerFromHold,
+      payee: { entityType: 'customer', entityId: project.customerId },
+      reference: `${reference}_refund_online`,
+      reason: `${project.projectNumber} — dispute ${dispute.disputeNumber} returned to customer`,
+      performedBy: performer,
+    });
+    await recordLedgerEntry({
+      projectId: project._id,
+      stageId: dispute.stageId || null,
+      category: 'dispute_refund',
+      direction: 'out',
+      method: 'cash',
+      amount: customerFromCash,
+      payee: { entityType: 'customer', entityId: project.customerId },
+      reference: `${reference}_refund_cash`,
+      reason: `${project.projectNumber} — dispute ${dispute.disputeNumber} returned to customer`,
+      performedBy: performer,
+    });
+    if (customerFromCash > 0) {
+      notifyAdmins({
+        source: 'PROJECT_STATUS',
+        title: 'Cash refund due',
+        message: `Dispute ${dispute.disputeNumber} on ${project.projectNumber} was settled — return ₹${customerFromCash.toLocaleString('en-IN')} cash to the customer.`,
+        link: `/admin/construction/projects/${project._id}`,
+        metadata: { projectId: String(project._id), amount: customerFromCash },
+      }).catch(() => {});
+    }
   }
 
   if (toContractor > 0 || toCustomer > 0) {

@@ -1,14 +1,16 @@
 import { ValidationError } from '../../../core/auth/errors.js';
 import { recordAudit } from '../../../core/audit/audit.service.js';
 import { extractPerformer } from '../../../core/utils/performer.js';
-import { releaseHold } from '../../../core/wallet/hold.service.js';
+import { releaseHold, getHoldById } from '../../../core/wallet/hold.service.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { StageSubmission } from '../models/stageSubmission.model.js';
 import { getSettings } from './settings.service.js';
 import { touchProject, round2 } from './project.service.js';
+import { stageCommission } from './commission.service.js';
 import { logger } from '../../../utils/logger.js';
-import { notify } from './notify.service.js';
+import { notify, notifyAdmins } from './notify.service.js';
+import { recordLedgerEntry } from './paymentLedger.service.js';
 
 const alive = { isDeleted: { $ne: true } };
 
@@ -159,10 +161,11 @@ export const submitStage = async (contractorId, stageId, { progressPercent, note
 };
 
 /**
- * BRD C17 + §13 steps 4–5 — approve a stage and release its payment.
+ * BRD C17 + §13 steps 4–5 — approve a stage.
  *
- * This is the ONLY path that turns held money into the contractor's money, and
- * the single most important function in the module.
+ * Approval records that the work is accepted and works out what the contractor is owed
+ * (after retention). It does NOT move money: every rupee is with the office, and the office
+ * pays the contractor by hand via `releaseStagePayout` below.
  *
  * `approvedVia` records which route allowed it, because BRD Q13's whole concern
  * is who is permitted to sign off:
@@ -170,8 +173,7 @@ export const submitStage = async (contractorId, stageId, { progressPercent, note
  *   supervisor  — the escalation, when a customer has gone quiet
  *   auto        — the optional backstop, off by default
  *
- * The release is idempotent on `stage.releaseReference`, so a double-tap or a
- * retried request pays exactly once.
+ * Approving twice is harmless — the second call just returns the current state.
  */
 export const approveStage = async (stageId, {
   actorRole,          // 'customer' | 'admin'
@@ -188,6 +190,9 @@ export const approveStage = async (stageId, {
     // retried request from a flaky connection is harmless.
     return { stage: stage.toObject(), alreadyReleased: true };
   }
+  if (stage.status === 'approved') {
+    return { stage: stage.toObject(), alreadyApproved: true, payoutPending: true };
+  }
   // The dispute check MUST come first. `disputed` is not one of the two statuses
   // the next guard allows, so putting it second made it unreachable and told a
   // customer their disputed stage "has not been submitted for approval" — which
@@ -197,7 +202,7 @@ export const approveStage = async (stageId, {
       'This stage is under dispute. Our team will decide it, and the money stays held until they do.',
     );
   }
-  if (stage.status !== 'submitted_for_approval' && stage.status !== 'approved') {
+  if (stage.status !== 'submitted_for_approval') {
     throw new ValidationError('This stage has not been submitted for approval');
   }
 
@@ -245,39 +250,27 @@ export const approveStage = async (stageId, {
   const heldBefore = round2(project.fundedAmount - project.releasedAmount - project.refundedAmount);
   if (heldBefore < stage.amount) {
     throw new ValidationError(
-      `Cannot release ₹${stage.amount.toLocaleString('en-IN')} — only `
+      `Cannot approve ₹${stage.amount.toLocaleString('en-IN')} — only `
       + `₹${heldBefore.toLocaleString('en-IN')} is held against this project.`,
     );
   }
 
-  // Mark approved first so the intent is on the record even if the release
-  // then fails; a stuck approved stage is recoverable, a silent one is not.
-  if (stage.status !== 'approved') {
-    stage.approvedAt = new Date();
-    stage.approvedBy = performer;
-    stage.approvedVia = via;
-    pushStatus(stage, 'approved', note || `Approved by ${via}`, performer);
-    await stage.save();
-  }
-
-  // Commission, if it is charged per stage (BRD §13).
-  const commission = project.commission || {};
-  const commissionAmount = commission.chargedAt === 'per_stage' && commission.model === 'percentage'
-    ? round2((stage.amount * (Number(commission.value) || 0)) / 100)
-    : 0;
+  // The platform's commission, taken from the contractor's share of this stage (BRD §13).
+  const commissionAmount = stageCommission(project, stage);
 
   /**
    * BRD §13 step 7 — "a small final portion may be held back for an agreed
    * period after completion, in case defects appear."
    *
-   * Retention is withheld proportionally from EACH stage release rather than
+   * Retention is withheld proportionally from EACH stage payout rather than
    * taken out of the last one. Loading it all onto the final stage would mean a
    * contractor who finishes the work still waits on a disproportionate lump,
    * and it would break down entirely on a two-stage project where retention
    * exceeds the final stage's value.
    *
-   * The withheld amount simply stays in the hold and is released at
-   * `releaseRetention()` once the defect liability period is over.
+   * Both figures are worked out and stored HERE, at approval, so the office sees
+   * exactly what it has to pay the contractor. The withheld amount simply stays
+   * held and goes out at `releaseRetention()` once the defect liability period is over.
    */
   const retentionPercent = Number(project.retentionPercent) || 0;
   const retainedAmount = stage.isRetention
@@ -285,88 +278,50 @@ export const approveStage = async (stageId, {
     : round2((stage.amount * retentionPercent) / 100);
   const payableNow = round2(stage.amount - retainedAmount);
 
-  if (payableNow <= 0) {
-    throw new ValidationError('Nothing is payable on this stage after retention — check the settings');
+  const contractorGets = round2(payableNow - commissionAmount);
+  if (contractorGets <= 0) {
+    throw new ValidationError('Nothing is payable on this stage after retention and commission — check the settings');
   }
 
-  let release = { alreadyProcessed: false };
-  if (project.holdId) {
-    release = await releaseHold({
-      holdId: project.holdId,
-      amount: payableNow,
-      reference: stage.releaseReference,
-      reason: `${project.projectNumber} — ${stage.name}`,
-      payee: { entityType: 'contractor', entityId: project.contractorId },
-      performedBy: performer,
-      category: 'escrow_release',
-      payeeCategory: 'escrow_release',
-      description: `Stage payment: ${stage.name}`,
-      payeeDescription: `${project.projectNumber} — ${stage.name}`,
-      meta: {
-        projectId: String(project._id),
-        projectNumber: project.projectNumber,
-        stageId: String(stage._id),
-        stageSequence: stage.sequence,
-        commissionAmount,
-        retainedAmount,
-      },
-    });
-  }
+  stage.approvedAt = new Date();
+  stage.approvedBy = performer;
+  stage.approvedVia = via;
+  stage.retainedAmount = retainedAmount;
+  stage.commissionAmount = commissionAmount;
+  pushStatus(stage, 'approved', note || `Approved by ${via}; contractor payout is with the office`, performer);
+  await stage.save();
 
-  if (!release.alreadyProcessed) {
-    stage.releasedAt = new Date();
-    stage.releasedAmount = payableNow;
-    stage.retainedAmount = retainedAmount;
-    stage.commissionAmount = commissionAmount;
-    pushStatus(
-      stage,
-      'payment_released',
-      retainedAmount > 0
-        ? `Released ₹${payableNow.toLocaleString('en-IN')}; ₹${retainedAmount.toLocaleString('en-IN')} held as retention`
-        : 'Payment released to the contractor',
-      performer,
-    );
-    await stage.save();
-
-    project.releasedAmount = round2(project.releasedAmount + payableNow);
-    project.commission.collectedAmount = round2(
-      (project.commission.collectedAmount || 0) + commissionAmount,
-    );
-    project.lastActivityAt = new Date();
-    await project.save();
-  } else if (stage.status !== 'payment_released') {
-    // The ledger already paid this reference — bring the stage into line rather
-    // than leaving it looking unpaid.
-    stage.releasedAt = stage.releasedAt || new Date();
-    stage.releasedAmount = payableNow;
-    pushStatus(stage, 'payment_released', 'Payment already released (replayed)', performer);
-    await stage.save();
-  }
+  project.lastActivityAt = new Date();
+  await project.save();
 
   await StageSubmission.updateMany(
     { stageId: stage._id, reviewOutcome: '' },
     { $set: { reviewedAt: new Date(), reviewOutcome: 'approved', reviewNote: note || '' } },
   );
 
-  // BRD W17 — "automatic payment once a stage is approved, no chasing."
-  if (!release.alreadyProcessed) {
-    notify({
-      ownerType: 'CONTRACTOR',
-      ownerId: project.contractorId,
-      source: 'PAYMENT_RELEASED',
-      title: 'Payment released',
-      message: `₹${payableNow.toLocaleString('en-IN')} for "${stage.name}" has reached your wallet.`
-        + (retainedAmount > 0
-          ? ` ₹${retainedAmount.toLocaleString('en-IN')} is held as retention until handover.`
-          : ''),
-      link: `/contractor/projects/${project._id}`,
-      metadata: {
-        projectId: String(project._id),
-        stageId: String(stage._id),
-        amount: payableNow,
-      },
-    }).catch(() => {});
-  }
+  // The customer's money is with the office, and the office pays the contractor by
+  // hand — so approval tells the contractor it is coming and tells the office to pay.
+  notify({
+    ownerType: 'CONTRACTOR',
+    ownerId: project.contractorId,
+    source: 'STAGE_APPROVED',
+    title: 'Stage approved',
+    message: `"${stage.name}" was approved. ₹${contractorGets.toLocaleString('en-IN')} will be paid to you by our team shortly`
+      + (commissionAmount > 0 ? ` (after ₹${commissionAmount.toLocaleString('en-IN')} platform commission).` : '.')
+      + (retainedAmount > 0
+        ? ` ₹${retainedAmount.toLocaleString('en-IN')} is held as retention until handover.`
+        : ''),
+    link: `/contractor/projects/${project._id}`,
+    metadata: { projectId: String(project._id), stageId: String(stage._id), amount: contractorGets },
+  }).catch(() => {});
+
+  notifyAdmins({
+    source: 'STAGE_APPROVED',
+    title: 'Contractor payout due',
+    message: `${project.projectNumber} — "${stage.name}" is approved. Pay the contractor ₹${contractorGets.toLocaleString('en-IN')} and mark it paid.`,
+    link: '/admin/construction/payments/contractor',
+    metadata: { projectId: String(project._id), stageId: String(stage._id), amount: contractorGets },
+  }).catch(() => {});
 
   await recordAudit({
     module: 'construction',
@@ -377,23 +332,241 @@ export const approveStage = async (stageId, {
       projectNumber: project.projectNumber,
       stage: stage.name,
       stageValue: stage.amount,
-      released: payableNow,
+      payable: contractorGets,
       retained: retainedAmount,
       via,
       commissionAmount,
-      alreadyReleased: Boolean(release.alreadyProcessed),
     },
     performedBy: performer,
   });
 
-  await advanceProject(project);
-
   return {
     stage: stage.toObject(),
-    hold: release.hold,
-    alreadyReleased: Boolean(release.alreadyProcessed),
+    payoutPending: true,
+    payableAmount: contractorGets,
+    commissionAmount,
+    alreadyReleased: false,
   };
 };
+
+/**
+ * The office pays the contractor for an approved stage — by hand, outside the app.
+ *
+ * All customer money sits with the platform; approving a stage does NOT move it. This is
+ * the ONLY path that takes money out of a project's holding, and it is an admin action:
+ * the admin transfers the amount to the contractor (bank / UPI / cash) and then records
+ * it here. Recording it
+ *   - takes the amount out of the customer's locked wallet balance (online-funded part),
+ *     or out of the confirmed cash pot (cash-funded part),
+ *   - marks the stage `payment_released` with how it was paid and the transaction reference,
+ *   - lets the project move on to handover once every stage is paid.
+ *
+ * Nothing is credited to the contractor's wallet — the payment happened outside the app.
+ * Idempotent on `stage.releaseReference` (online part) and an atomic status claim, so a
+ * double click pays once.
+ */
+export const releaseStagePayout = async (stageId, {
+  reqUser = null,
+  method = '',
+  reference = '',
+  note = '',
+} = {}) => {
+  const stage = await ProjectStage.findById(stageId);
+  if (!stage) throw new ValidationError('Stage not found');
+
+  if (stage.status === 'payment_released') {
+    return { stage: stage.toObject(), alreadyReleased: true };
+  }
+  if (stage.status === 'disputed') {
+    throw new ValidationError('This stage is under dispute. Resolve the dispute before paying it out.');
+  }
+  if (stage.status !== 'approved') {
+    throw new ValidationError('Only a stage the customer has approved can be paid out');
+  }
+
+  const project = await ConstructionProject.findById(stage.projectId);
+  if (!project) throw new ValidationError('Project not found');
+  assertProjectWorkable(project);
+
+  // `payableNow` leaves the project's holding; the commission stays with the platform and
+  // the contractor is paid the rest by hand.
+  const payableNow = round2(stage.amount - (Number(stage.retainedAmount) || 0));
+  const commissionNow = Math.min(Number(stage.commissionAmount) || 0, payableNow);
+  const contractorNet = round2(payableNow - commissionNow);
+  if (contractorNet <= 0) {
+    throw new ValidationError('Nothing is payable on this stage after retention and commission — check the settings');
+  }
+
+  const heldBefore = round2(project.fundedAmount - project.releasedAmount - project.refundedAmount);
+  if (heldBefore < payableNow) {
+    throw new ValidationError(
+      `Cannot pay ₹${payableNow.toLocaleString('en-IN')} — only `
+      + `₹${heldBefore.toLocaleString('en-IN')} is held against this project.`,
+    );
+  }
+
+  const performer = extractPerformer(reqUser);
+  const payoutMethod = String(method || '').trim();
+  const payoutReference = String(reference || '').trim();
+
+  // Online-funded money is locked in the customer's wallet hold; cash-funded money is not.
+  // Take from the hold first, and the rest from the confirmed cash pot.
+  let fromHold = 0;
+  if (project.holdId) {
+    const hold = await getHoldById(project.holdId);
+    fromHold = Math.min(payableNow, Math.max(0, Number(hold?.outstanding) || 0));
+  }
+  const fromCash = round2(payableNow - fromHold);
+  const cashLeft = round2(
+    (project.cashFundedAmount || 0) - (project.cashReleasedAmount || 0) - (project.cashRefundedAmount || 0),
+  );
+  if (fromCash > cashLeft + 0.005) {
+    throw new ValidationError(
+      'The money held for this project does not add up to this payout. Run a reconcile from the project page before paying.',
+    );
+  }
+
+  let release = { alreadyProcessed: false };
+  if (fromHold > 0) {
+    release = await releaseHold({
+      holdId: project.holdId,
+      amount: fromHold,
+      reference: stage.releaseReference,
+      reason: `${project.projectNumber} — ${stage.name}`,
+      // No payee: the money goes to the platform, which pays the contractor by hand.
+      payee: null,
+      performedBy: performer,
+      category: 'escrow_release',
+      description: `Stage payment: ${stage.name}`,
+      meta: {
+        projectId: String(project._id),
+        projectNumber: project.projectNumber,
+        stageId: String(stage._id),
+        stageSequence: stage.sequence,
+        commissionAmount: stage.commissionAmount,
+        retainedAmount: stage.retainedAmount,
+        payoutMethod,
+        payoutReference,
+      },
+    });
+  }
+
+  const paidAt = new Date();
+  const claim = await ProjectStage.updateOne(
+    { _id: stage._id, status: 'approved' },
+    {
+      $set: {
+        status: 'payment_released',
+        releasedAt: paidAt,
+        releasedAmount: payableNow,
+        payoutAmount: contractorNet,
+        commissionAmount: commissionNow,
+        payoutMethod,
+        payoutReference,
+        payoutNote: String(note || '').trim(),
+        paidBy: performer,
+      },
+      $push: {
+        statusHistory: {
+          status: 'payment_released',
+          reason: (stage.retainedAmount || 0) > 0
+            ? `Paid ₹${contractorNet.toLocaleString('en-IN')} by the office; ₹${stage.retainedAmount.toLocaleString('en-IN')} held as retention`
+            : `Paid ₹${contractorNet.toLocaleString('en-IN')} to the contractor by the office`,
+          at: paidAt,
+          by: performer,
+        },
+      },
+    },
+  );
+  if (claim.modifiedCount === 0) {
+    const current = await ProjectStage.findById(stageId);
+    return { stage: current.toObject(), alreadyReleased: true };
+  }
+
+  await ConstructionProject.updateOne(
+    { _id: project._id },
+    {
+      $inc: {
+        releasedAmount: payableNow,
+        cashReleasedAmount: release.alreadyProcessed ? 0 : fromCash,
+        'commission.collectedAmount': commissionNow,
+      },
+      $set: { lastActivityAt: paidAt },
+    },
+  );
+
+  // Split commission proportionally between the two pools it came out of; retention was never
+  // part of `payableNow` (it stays held), so it is recorded as-is on whichever row exists.
+  const commissionOnline = payableNow > 0 ? round2((commissionNow * fromHold) / payableNow) : 0;
+  await recordLedgerEntry({
+    projectId: project._id,
+    stageId: stage._id,
+    category: 'stage_payout',
+    direction: 'out',
+    method: 'online',
+    amount: fromHold,
+    commissionAmount: commissionOnline,
+    // Retention is NOT part of this movement — `payableNow` already excludes it, and it stays
+    // held until `releaseRetention()`. It is recorded there, once, not split across these rows.
+    payee: { entityType: 'contractor', entityId: project.contractorId },
+    reference: `${stage.releaseReference}_online`,
+    reason: `${project.projectNumber} — ${stage.name}`,
+    performedBy: performer,
+  });
+  await recordLedgerEntry({
+    projectId: project._id,
+    stageId: stage._id,
+    category: 'stage_payout',
+    direction: 'out',
+    method: 'cash',
+    amount: fromCash,
+    commissionAmount: round2(commissionNow - commissionOnline),
+    payee: { entityType: 'contractor', entityId: project.contractorId },
+    reference: `${stage.releaseReference}_cash`,
+    reason: `${project.projectNumber} — ${stage.name}`,
+    performedBy: performer,
+  });
+
+  notify({
+    ownerType: 'CONTRACTOR',
+    ownerId: project.contractorId,
+    source: 'PAYMENT_RELEASED',
+    title: 'Payment sent',
+    message: `₹${contractorNet.toLocaleString('en-IN')} for "${stage.name}" has been paid to you by our team`
+      + `${payoutMethod ? ` via ${payoutMethod}` : ''}${payoutReference ? ` (ref ${payoutReference})` : ''}.`,
+    link: `/contractor/projects/${project._id}`,
+    metadata: { projectId: String(project._id), stageId: String(stage._id), amount: contractorNet },
+  }).catch(() => {});
+
+  await recordAudit({
+    module: 'construction',
+    entityType: 'project_stage',
+    entityId: stage._id,
+    action: 'stage.payout_released',
+    after: {
+      projectNumber: project.projectNumber,
+      stage: stage.name,
+      paid: contractorNet,
+      commission: commissionNow,
+      retained: stage.retainedAmount,
+      fromHold,
+      fromCash,
+      payoutMethod,
+      payoutReference,
+    },
+    performedBy: performer,
+  });
+
+  const freshProject = await ConstructionProject.findById(project._id);
+  await advanceProject(freshProject);
+
+  return {
+    stage: (await ProjectStage.findById(stageId)).toObject(),
+    alreadyReleased: false,
+    paidAmount: contractorNet,
+  };
+};
+
 
 /** BRD C17 — send it back for more work, with a reason the contractor can act on. */
 export const rejectStage = async (stageId, { actorId, reqUser = null, reason }) => {

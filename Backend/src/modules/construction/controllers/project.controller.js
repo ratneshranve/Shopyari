@@ -44,6 +44,17 @@ export const getMyProjectMoneyController = wrap(async (req, res) => {
   return sendResponse(res, 200, 'Payment schedule', money);
 });
 
+/** The customer's own read of the single source of truth — every payment on their project. */
+export const getMyProjectLedgerController = wrap(async (req, res) => {
+  const { ConstructionProject } = await import('../models/constructionProject.model.js');
+  const { getProjectLedger } = await import('../services/paymentLedger.service.js');
+  const id = validateObjectId(req.params.id, 'project id');
+  const owns = await ConstructionProject.exists({ _id: id, customerId: req.user.userId });
+  if (!owns) throw new ValidationError('Project not found');
+  const entries = await getProjectLedger(id);
+  return sendResponse(res, 200, 'Payment ledger', { entries });
+});
+
 /** BRD C22 — put money in. Held, not transferred. */
 export const fundProjectController = wrap(async (req, res) => {
   const id = validateObjectId(req.params.id, 'project id');
@@ -60,7 +71,7 @@ export const fundProjectController = wrap(async (req, res) => {
   );
 });
 
-/** BRD C17 — approving is what releases the payment. */
+/** BRD C17 — approving accepts the work; the office then pays the contractor by hand. */
 export const approveStageController = wrap(async (req, res) => {
   const stageId = validateObjectId(req.params.stageId, 'stage id');
   const result = await stageService.approveStage(stageId, {
@@ -73,7 +84,7 @@ export const approveStageController = wrap(async (req, res) => {
   return sendResponse(
     res,
     200,
-    result.alreadyReleased ? 'This stage was already paid' : 'Stage approved and payment released',
+    result.alreadyReleased ? 'This stage was already paid' : 'Stage approved. Our team will now pay the contractor.',
     result,
   );
 });
@@ -154,40 +165,21 @@ export const getStageForContractorController = wrap(async (req, res) => {
 
 /** BRD W17 — earnings and settlements. */
 export const contractorEarningsController = wrap(async (req, res) => {
-  const { ConstructionProject } = await import('../models/constructionProject.model.js');
-  const { ProjectStage } = await import('../models/projectStage.model.js');
-  const { getWalletBalance } = await import('../../../core/payments/wallet.service.js');
-
-  const [projects, stages, wallet] = await Promise.all([
-    ConstructionProject.find({ contractorId: req.contractorId, isDeleted: { $ne: true } })
-      .select('projectNumber title agreedValue releasedAmount fundedAmount refundedAmount status retentionPercent')
-      .lean(),
-    ProjectStage.find({ contractorId: req.contractorId })
-      .select('projectId name amount releasedAmount status releasedAt targetDate')
-      .sort({ releasedAt: -1 })
-      .limit(100)
-      .lean(),
-    getWalletBalance('contractor', req.contractorId).catch(() => ({ balance: 0 })),
-  ]);
-
-  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-  const earned = round2(projects.reduce((s, p) => s + (p.releasedAmount || 0), 0));
-  // Money the customer has put in that has not reached the contractor yet —
-  // work still to do, plus retention on work already approved.
-  const stillHeld = round2(projects.reduce(
-    (s, p) => s + ((p.fundedAmount || 0) - (p.releasedAmount || 0) - (p.refundedAmount || 0)), 0,
-  ));
-  const awaitingApproval = round2(stages
-    .filter((s) => s.status === 'submitted_for_approval')
-    .reduce((s, x) => s + (x.amount || 0), 0));
-
+  const { getContractorEarnings } = await import('../services/earnings.service.js');
+  const e = await getContractorEarnings(req.contractorId);
   return sendResponse(res, 200, 'Earnings', {
-    walletBalance: round2(wallet.balance),
-    totalEarned: earned,
-    heldAgainstYourProjects: stillHeld,
-    awaitingApproval,
-    projects,
-    recentStages: stages,
+    ...e,
+    // The dashboard reads these three.
+    walletBalance: e.summary.walletBalance,
+    totalEarned: e.summary.totalEarned,
+    recentStages: e.paid.map((p) => ({
+      _id: p._id,
+      name: p.name,
+      releasedAt: p.paidAt,
+      payoutAmount: p.net,
+      releasedAmount: p.net,
+      amount: p.gross,
+    })),
   });
 });
 
@@ -229,6 +221,30 @@ export const adminCancelProjectController = wrap(async (req, res) => {
   return sendResponse(res, 200, 'Project cancelled and held money returned', { project });
 });
 
+/** The office marks a contractor payout as paid (transferred by hand, outside the app). */
+/** The office sets the customer's payment plan — advance first, then the other installments. */
+export const adminSetPaymentPlanController = wrap(async (req, res) => {
+  const id = validateObjectId(req.params.id, 'project id');
+  const schedule = await projectService.setPaymentPlan(id, req.body?.installments, req.user);
+  return sendResponse(res, 200, 'Payment plan saved', { paymentSchedule: schedule });
+});
+
+export const adminReleaseStagePayoutController = wrap(async (req, res) => {
+  const stageId = validateObjectId(req.params.stageId, 'stage id');
+  const result = await stageService.releaseStagePayout(stageId, {
+    reqUser: req.user,
+    method: String(req.body?.method || '').trim(),
+    reference: String(req.body?.reference || '').trim(),
+    note: String(req.body?.note || '').trim(),
+  });
+  return sendResponse(
+    res,
+    200,
+    result.alreadyReleased ? 'This stage was already paid' : 'Contractor payout recorded',
+    result,
+  );
+});
+
 /** BRD A7 — supervisor approval when the customer has gone quiet (Q13). */
 export const adminApproveStageController = wrap(async (req, res) => {
   const stageId = validateObjectId(req.params.stageId, 'stage id');
@@ -241,7 +257,7 @@ export const adminApproveStageController = wrap(async (req, res) => {
   return sendResponse(
     res,
     200,
-    result.alreadyReleased ? 'This stage was already paid' : 'Stage approved and payment released',
+    result.alreadyReleased ? 'This stage was already paid' : 'Stage approved. Our team will now pay the contractor.',
     result,
   );
 });
@@ -278,6 +294,14 @@ export const adminReconcileProjectController = wrap(async (req, res) => {
   return sendResponse(res, 200, result.inSync ? 'Money reconciles' : 'Drift detected', result);
 });
 
+/** The single source of truth for this project's money — every online and cash movement, in order. */
+export const adminGetProjectLedgerController = wrap(async (req, res) => {
+  const { getProjectLedger } = await import('../services/paymentLedger.service.js');
+  const id = validateObjectId(req.params.id, 'project id');
+  const entries = await getProjectLedger(id);
+  return sendResponse(res, 200, 'Payment ledger', { entries });
+});
+
 export const adminReleaseRetentionController = wrap(async (req, res) => {
   const id = validateObjectId(req.params.id, 'project id');
   const result = await handoverService.releaseRetention(id, {
@@ -305,25 +329,32 @@ export const requestCashPaymentController = wrap(async (req, res) => {
   return sendResponse(res, 201, result.message, result);
 });
 
-export const approveCashPaymentController = wrap(async (req, res) => {
-  const { approveCashPaymentByContractor } = await import('../services/cashPayment.service.js');
+export const cancelCashPaymentController = wrap(async (req, res) => {
+  const { cancelCashPaymentRequest } = await import('../services/cashPayment.service.js');
   const requestId = validateObjectId(req.params.requestId, 'request id');
-  const result = await approveCashPaymentByContractor(req.contractorId, requestId, req.user);
-  return sendResponse(res, 200, 'Cash payment approved successfully', result);
+  const result = await cancelCashPaymentRequest(req.user.userId, requestId);
+  return sendResponse(res, 200, 'Cash payment request cancelled', { request: result });
 });
 
-export const rejectCashPaymentController = wrap(async (req, res) => {
-  const { rejectCashPaymentByContractor } = await import('../services/cashPayment.service.js');
+/** The office confirms it received the customer's cash. */
+export const adminApproveCashPaymentController = wrap(async (req, res) => {
+  const { approveCashPaymentByAdmin } = await import('../services/cashPayment.service.js');
   const requestId = validateObjectId(req.params.requestId, 'request id');
-  const reason = String(req.body?.reason || '').trim();
-  const result = await rejectCashPaymentByContractor(req.contractorId, requestId, reason);
-  return sendResponse(res, 200, 'Cash payment request rejected', result);
+  const result = await approveCashPaymentByAdmin(requestId, {
+    reqUser: req.user,
+    receiptReference: String(req.body?.receiptReference || '').trim(),
+  });
+  return sendResponse(res, 200, 'Cash received and added to the project', result);
 });
 
-export const listContractorCashRequestsController = wrap(async (req, res) => {
-  const { listCashPaymentRequests } = await import('../services/cashPayment.service.js');
-  const requests = await listCashPaymentRequests({ contractorId: req.contractorId });
-  return sendResponse(res, 200, 'Contractor cash payment requests', { requests });
+export const adminRejectCashPaymentController = wrap(async (req, res) => {
+  const { rejectCashPaymentByAdmin } = await import('../services/cashPayment.service.js');
+  const requestId = validateObjectId(req.params.requestId, 'request id');
+  const result = await rejectCashPaymentByAdmin(requestId, {
+    reason: String(req.body?.reason || '').trim(),
+    reqUser: req.user,
+  });
+  return sendResponse(res, 200, 'Cash payment request rejected', { request: result });
 });
 
 export const listCustomerCashRequestsController = wrap(async (req, res) => {

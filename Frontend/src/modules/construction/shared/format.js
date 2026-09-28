@@ -60,7 +60,7 @@ export const STAGE_STATUS_LABEL = {
   pending: "Not started",
   in_progress: "Under way",
   submitted_for_approval: "Waiting for your approval",
-  approved: "Approved",
+  approved: "Approved · payout in progress",
   payment_released: "Paid",
   rejected: "Sent back",
   skipped: "Skipped",
@@ -70,6 +70,7 @@ export const STAGE_STATUS_LABEL = {
 export const STAGE_STATUS_LABEL_CONTRACTOR = {
   ...STAGE_STATUS_LABEL,
   submitted_for_approval: "Awaiting customer approval",
+  approved: "Approved · awaiting payout",
   rejected: "Changes requested",
 };
 

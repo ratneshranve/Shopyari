@@ -221,6 +221,10 @@ const constructionAdminApi = {
   cancelProject: async (id, reason) =>
     unwrap(await axiosInstance.post(`${BASE}/projects/${id}/cancel`, { reason }))?.project,
 
+  /** The customer's payment plan: advance first, then the other installments. */
+  setPaymentPlan: async (id, installments) =>
+    unwrap(await axiosInstance.put(`${BASE}/projects/${id}/payment-plan`, { installments }))?.paymentSchedule,
+
   /** BRD A7 — supervisor approval when the customer has gone quiet (Q13). */
   approveStage: async (stageId, note) =>
     unwrap(await axiosInstance.post(`${BASE}/stages/${stageId}/approve`, { note })),
@@ -228,6 +232,9 @@ const constructionAdminApi = {
   /** Recompute the money cache from the escrow ledger; the ledger is the truth. */
   reconcileProject: async (id, repair = false) =>
     unwrap(await axiosInstance.post(`${BASE}/projects/${id}/reconcile`, { repair })),
+  /** The single source of truth for this project's money — every online and cash movement. */
+  getProjectLedger: async (id) =>
+    unwrap(await axiosInstance.get(`${BASE}/projects/${id}/ledger`))?.entries || [],
   releaseRetention: async (id, force = false) =>
     unwrap(await axiosInstance.post(`${BASE}/projects/${id}/release-retention`, { force })),
 
@@ -273,6 +280,14 @@ const constructionAdminApi = {
     unwrap(await axiosInstance.get(`${BASE}/payment-control`, { params })),
   listCashPayments: async () =>
     unwrap(await axiosInstance.get('/construction/admin/cash-payments'))?.requests || [],
+  /** The office received the customer's cash — it now counts as held for the project. */
+  approveCashPayment: async (requestId, receiptReference = '') =>
+    unwrap(await axiosInstance.post(`/construction/admin/cash-payments/${requestId}/approve`, { receiptReference })),
+  rejectCashPayment: async (requestId, reason) =>
+    unwrap(await axiosInstance.post(`/construction/admin/cash-payments/${requestId}/reject`, { reason })),
+  /** Record that the contractor was paid by hand for an approved stage. */
+  releaseStagePayout: async (stageId, body) =>
+    unwrap(await axiosInstance.post(`/construction/admin/stages/${stageId}/payout`, body)),
 
   // ---------- A9 — reports ----------
   getPeriodReport: async (params = {}) =>
@@ -293,6 +308,14 @@ const constructionAdminApi = {
     unwrap(await axiosInstance.post(`${BASE}/projects/${projectId}/reassign`, {
       contractorId, reason,
     })),
+
+  // ---------- Contractor commission (per project type) ----------
+  getCommissionRules: async () => unwrap(await axiosInstance.get(`${BASE}/commission-rules`)),
+  setCommissionRules: async (body) => unwrap(await axiosInstance.put(`${BASE}/commission-rules`, body)),
+
+  // ---------- Dev settings ----------
+  getDevDataSummary: async () => unwrap(await axiosInstance.get(`${BASE}/dev/summary`)),
+  clearAllData: async (confirm) => unwrap(await axiosInstance.post(`${BASE}/dev/clear-data`, { confirm })),
 
   // ---------- Module settings ----------
   getSettings: async () => {

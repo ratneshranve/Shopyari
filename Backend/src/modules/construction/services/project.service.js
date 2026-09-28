@@ -22,6 +22,12 @@ import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { ConstructionService } from '../models/constructionService.model.js';
 import { FoodUser } from '../../../core/users/user.model.js';
 import { getSettings } from './settings.service.js';
+import { resolveCommissionRule } from './commission.service.js';
+import { notifyAdmins } from './notify.service.js';
+import { recordLedgerEntry, recomputeProjectTotals } from './paymentLedger.service.js';
+import {
+  buildSchedule, getPendingCashTotal, assertPayableNow, validateNewPlan,
+} from './paymentSchedule.service.js';
 import { logger } from '../../../utils/logger.js';
 
 const alive = { isDeleted: { $ne: true } };
@@ -69,7 +75,9 @@ export const createProjectFromPackageContract = async (packageRequestId) => {
 
   const settings = await getSettings();
   const money = settings.money || {};
-  const commission = settings.commission || {};
+  const segment = request.package?.segment || '';
+  // The commission for this kind of project, frozen onto the project from here on.
+  const commissionRule = resolveCommissionRule(settings, segment);
 
   const agreedValue = round2(request.contract.price);
   if (agreedValue <= 0) throw new ValidationError('The agreed value must be greater than zero');
@@ -84,11 +92,12 @@ export const createProjectFromPackageContract = async (packageRequestId) => {
       agreedValue,
       retentionPercent: Number(money.retentionPercent) || 0,
       defectLiabilityDays: Number(money.defectLiabilityDays) || 0,
+      segment,
       commission: {
-        model: commission.model || 'percentage',
-        value: Number(commission.value) || 0,
-        chargedAt: commission.chargedAt || 'per_stage',
-        chargedTo: commission.chargedTo || 'contractor',
+        model: commissionRule.model,
+        value: commissionRule.value,
+        chargedAt: 'per_stage',
+        chargedTo: 'contractor',
         collectedAmount: 0,
       },
       participants: [{
@@ -230,6 +239,8 @@ export const fundProject = async (customerId, projectId, amount) => {
       `Only ₹${outstanding.toLocaleString('en-IN')} is still needed to fund this project.`,
     );
   }
+  // Advance first, then each installment in turn.
+  await assertPayableNow(project, requested);
 
   const wallet = await getAvailableBalance(customerId);
   if (wallet.availableBalance < requested) {
@@ -256,6 +267,18 @@ export const fundProject = async (customerId, projectId, amount) => {
   if (!result.alreadyProcessed) {
     project.holdId = result.hold.id;
     project.fundedAmount = round2(project.fundedAmount + requested);
+
+    await recordLedgerEntry({
+      projectId: project._id,
+      category: 'funded',
+      direction: 'in',
+      method: 'online',
+      amount: requested,
+      reference: `project_fund_${project._id}_${fundedSoFar}_${requested}`,
+      reason: `Funding ${project.projectNumber}`,
+      source: { model: 'WalletHold', id: result.hold.id },
+    });
+
     if (project.status === 'awaiting_funding' && project.fundedAmount > 0) {
       touch(project, 'active', 'Project funded');
       project.startedAt = project.startedAt || new Date();
@@ -336,6 +359,8 @@ const decorateProject = async (project) => {
   }
 
   const held = round2(project.fundedAmount - project.releasedAmount - project.refundedAmount);
+  const pendingCash = await getPendingCashTotal(project._id);
+  const paymentSchedule = buildSchedule(project, stages, pendingCash);
   const approvedCount = stages.filter((s) =>
     ['approved', 'payment_released'].includes(s.status)).length;
 
@@ -344,6 +369,11 @@ const decorateProject = async (project) => {
       ...project,
       heldAmount: held,
       outstandingToFund: round2(project.agreedValue - project.fundedAmount),
+      paymentSchedule,
+      // What the contractor has actually been paid (released less commission).
+      contractorPaidAmount: round2(stages
+        .filter((s) => s.status === 'payment_released')
+        .reduce((sum, s) => sum + (Number(s.payoutAmount) > 0 ? Number(s.payoutAmount) : Number(s.releasedAmount) || 0), 0)),
       progressPercent: stages.length
         ? Math.round((approvedCount / stages.length) * 100)
         : 0,
@@ -421,6 +451,40 @@ const attachStageCounts = async (projects) => {
   });
 };
 
+/**
+ * The office sets a project's payment plan: an advance first, then the other installments.
+ * Amounts must add up to the agreed value; fully paid installments keep their amounts.
+ */
+export const setPaymentPlan = async (projectId, installments, reqUser = null) => {
+  const project = await ConstructionProject.findOne({ _id: projectId, ...alive });
+  if (!project) throw new ValidationError('Project not found');
+  if (['cancelled', 'closed'].includes(project.status)) {
+    throw new ValidationError('This project is closed');
+  }
+
+  const stages = await ProjectStage.find({ projectId }).sort({ sequence: 1 })
+    .select('name amount description').lean();
+  const cleaned = validateNewPlan(project, stages, installments);
+
+  const before = (project.paymentPlan || []).map((p) => ({ label: p.label, amount: p.amount }));
+  project.paymentPlan = cleaned;
+  project.lastActivityAt = new Date();
+  await project.save();
+
+  await recordAudit({
+    module: 'construction',
+    entityType: 'project',
+    entityId: project._id,
+    action: 'project.payment_plan_set',
+    before: { plan: before },
+    after: { plan: cleaned.map((c) => ({ label: c.label, amount: c.amount })) },
+    performedBy: extractPerformer(reqUser),
+  });
+
+  const pendingCash = await getPendingCashTotal(project._id);
+  return buildSchedule(project.toObject(), stages, pendingCash);
+};
+
 /** BRD C21 — the money breakdown, straight from the ledger. */
 export const getProjectMoney = async (projectId, { customerId, contractorId } = {}) => {
   const filter = { _id: projectId, ...alive };
@@ -458,39 +522,79 @@ export const getProjectMoney = async (projectId, { customerId, contractorId } = 
 export const reconcileProjectMoney = async (projectId, { repair = false } = {}) => {
   const project = await ConstructionProject.findOne({ _id: projectId, ...alive });
   if (!project) throw new ValidationError('Project not found');
+
+  // The construction payment ledger is the single source of truth for BOTH online and cash —
+  // this check catches drift the wallet-hold check below cannot, because cash never touches a
+  // wallet hold at all.
+  const ledgerTotals = await recomputeProjectTotals(project._id);
+  const ledgerDrift = {
+    funded: round2(ledgerTotals.fundedAmount - project.fundedAmount),
+    cashFunded: round2(ledgerTotals.cashFundedAmount - (project.cashFundedAmount || 0)),
+    released: round2(ledgerTotals.releasedAmount - project.releasedAmount),
+    cashReleased: round2(ledgerTotals.cashReleasedAmount - (project.cashReleasedAmount || 0)),
+    refunded: round2(ledgerTotals.refundedAmount - project.refundedAmount),
+    cashRefunded: round2(ledgerTotals.cashRefundedAmount - (project.cashRefundedAmount || 0)),
+  };
+  const ledgerInSync = Object.values(ledgerDrift).every((d) => d === 0);
+
   if (!project.holdId) {
-    return { projectId: String(projectId), inSync: project.fundedAmount === 0, noHold: true };
+    if (!ledgerInSync && repair) {
+      Object.assign(project, {
+        fundedAmount: ledgerTotals.fundedAmount,
+        cashFundedAmount: ledgerTotals.cashFundedAmount,
+        releasedAmount: ledgerTotals.releasedAmount,
+        cashReleasedAmount: ledgerTotals.cashReleasedAmount,
+        refundedAmount: ledgerTotals.refundedAmount,
+        cashRefundedAmount: ledgerTotals.cashRefundedAmount,
+      });
+      await project.save();
+    }
+    return {
+      projectId: String(projectId),
+      inSync: ledgerInSync,
+      ledgerDrift,
+      noHold: true,
+    };
   }
 
   const holdCheck = await reconcileHold(project.holdId, { repair });
   const hold = await getHoldById(project.holdId);
 
   const drift = {
-    funded: round2(hold.amountHeld - project.fundedAmount),
-    released: round2(hold.amountReleased - project.releasedAmount),
-    refunded: round2(hold.amountRefunded - project.refundedAmount),
+    // Cash the office collected never went through the wallet hold, so leave it out.
+    funded: round2(hold.amountHeld - (project.fundedAmount - (project.cashFundedAmount || 0))),
+    released: round2(hold.amountReleased - (project.releasedAmount - (project.cashReleasedAmount || 0))),
+    refunded: round2(hold.amountRefunded - (project.refundedAmount - (project.cashRefundedAmount || 0))),
   };
   const inSync = drift.funded === 0 && drift.released === 0 && drift.refunded === 0;
 
-  if (!inSync && repair) {
-    project.fundedAmount = hold.amountHeld;
-    project.releasedAmount = hold.amountReleased;
-    project.refundedAmount = hold.amountRefunded;
+  if ((!inSync || !ledgerInSync) && repair) {
+    // The unified ledger is authoritative for the cash side (the wallet hold has no view of
+    // it at all); the hold is authoritative for the online side, and the two should agree —
+    // `ledgerDrift.funded`/`released`/`refunded` being non-zero on top of a clean hold would
+    // mean the ledger itself missed a write, which is worth knowing rather than papering over.
+    project.fundedAmount = round2(hold.amountHeld + ledgerTotals.cashFundedAmount);
+    project.cashFundedAmount = ledgerTotals.cashFundedAmount;
+    project.releasedAmount = round2(hold.amountReleased + ledgerTotals.cashReleasedAmount);
+    project.cashReleasedAmount = ledgerTotals.cashReleasedAmount;
+    project.refundedAmount = round2(hold.amountRefunded + ledgerTotals.cashRefundedAmount);
+    project.cashRefundedAmount = ledgerTotals.cashRefundedAmount;
     await project.save();
-    logger.warn(`[construction] project ${project.projectNumber} money repaired from ledger`);
-  } else if (!inSync) {
+    logger.warn(`[construction] project ${project.projectNumber} money repaired from the wallet hold and payment ledger`);
+  } else if (!inSync || !ledgerInSync) {
     logger.error(
-      `[construction] project ${project.projectNumber} MONEY DRIFT ${JSON.stringify(drift)}`,
+      `[construction] project ${project.projectNumber} MONEY DRIFT hold=${JSON.stringify(drift)} ledger=${JSON.stringify(ledgerDrift)}`,
     );
   }
 
   return {
     projectId: String(projectId),
     projectNumber: project.projectNumber,
-    inSync: inSync && holdCheck.inSync,
+    inSync: inSync && holdCheck.inSync && ledgerInSync,
     drift,
+    ledgerDrift,
     holdReconciliation: holdCheck,
-    repaired: Boolean(!inSync && repair),
+    repaired: Boolean((!inSync || !ledgerInSync) && repair),
   };
 };
 
@@ -757,9 +861,19 @@ export const cancelProject = async (projectId, reason, reqUser = null) => {
     throw new ValidationError('This project is already closed');
   }
 
+  // An approved stage is money the contractor is owed but the office has not paid yet.
+  // Cancelling now would hand it back to the customer, so make the office pay first.
+  const unpaid = await ProjectStage.countDocuments({ projectId: project._id, status: 'approved' });
+  if (unpaid > 0) {
+    throw new ValidationError(
+      `${unpaid} approved stage${unpaid === 1 ? ' is' : 's are'} still waiting for the contractor payout. Pay ${unpaid === 1 ? 'it' : 'them'} first, then cancel.`,
+    );
+  }
+
   const performer = extractPerformer(reqUser);
   const held = round2(project.fundedAmount - project.releasedAmount - project.refundedAmount);
 
+  let returnedToWallet = 0;
   if (project.holdId && held > 0) {
     const result = await cancelHold({
       holdId: project.holdId,
@@ -767,7 +881,44 @@ export const cancelProject = async (projectId, reason, reqUser = null) => {
       reason: `Project cancelled: ${String(reason || '').trim()}`,
       performedBy: performer,
     });
-    project.refundedAmount = round2(project.refundedAmount + (result.returnedAmount || 0));
+    returnedToWallet = result.returnedAmount || 0;
+    project.refundedAmount = round2(project.refundedAmount + returnedToWallet);
+    await recordLedgerEntry({
+      projectId: project._id,
+      category: 'cancellation_refund',
+      direction: 'out',
+      method: 'online',
+      amount: returnedToWallet,
+      payee: { entityType: 'customer', entityId: project.customerId },
+      reference: `project_cancel_${project._id}_online`,
+      reason: `${project.projectNumber} cancelled — returned to the customer`,
+      performedBy: performer,
+    });
+  }
+
+  // Cash the office collected is not in any wallet, so the office hands it back itself.
+  const cashToReturn = round2(held - returnedToWallet);
+  if (cashToReturn > 0) {
+    project.refundedAmount = round2(project.refundedAmount + cashToReturn);
+    project.cashRefundedAmount = round2((project.cashRefundedAmount || 0) + cashToReturn);
+    await recordLedgerEntry({
+      projectId: project._id,
+      category: 'cancellation_refund',
+      direction: 'out',
+      method: 'cash',
+      amount: cashToReturn,
+      payee: { entityType: 'customer', entityId: project.customerId },
+      reference: `project_cancel_${project._id}_cash`,
+      reason: `${project.projectNumber} cancelled — cash to be returned to the customer`,
+      performedBy: performer,
+    });
+    notifyAdmins({
+      source: 'PROJECT_STATUS',
+      title: 'Cash refund due',
+      message: `${project.projectNumber} was cancelled. Return ₹${cashToReturn.toLocaleString('en-IN')} cash to the customer.`,
+      link: `/admin/construction/projects/${project._id}`,
+      metadata: { projectId: String(project._id), amount: cashToReturn },
+    }).catch(() => {});
   }
 
   project.cancelledReason = String(reason || '').trim();
@@ -784,7 +935,7 @@ export const cancelProject = async (projectId, reason, reqUser = null) => {
     entityType: 'project',
     entityId: project._id,
     action: 'project.cancelled',
-    after: { reason: project.cancelledReason, returnedToCustomer: held },
+    after: { reason: project.cancelledReason, returnedToCustomer: held, returnedToWallet, cashToReturn },
     performedBy: performer,
   });
   return project.toObject();

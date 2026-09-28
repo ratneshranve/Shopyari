@@ -4,8 +4,10 @@ import { extractPerformer } from '../../../core/utils/performer.js';
 import { releaseHold, getHoldById } from '../../../core/wallet/hold.service.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
+import { notifyAdmins } from './notify.service.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
-import { touchProject, round2 } from './project.service.js';
+import { touchProject, round2, reconcileProjectMoney } from './project.service.js';
+import { recordLedgerEntry } from './paymentLedger.service.js';
 import { logger } from '../../../utils/logger.js';
 
 const alive = { isDeleted: { $ne: true } };
@@ -124,21 +126,59 @@ export const releaseRetention = async (projectId, { reqUser = null, force = fals
   const retention = round2(project.fundedAmount - project.releasedAmount - project.refundedAmount);
   const performer = extractPerformer(reqUser);
 
-  if (retention > 0 && project.holdId) {
-    const release = await releaseHold({
-      holdId: project.holdId,
-      amount: retention,
-      reference: `project_retention_${project._id}`,
-      reason: `${project.projectNumber} — retention released`,
-      payee: { entityType: 'contractor', entityId: project.contractorId },
-      performedBy: performer,
-      category: 'retention_release',
-      payeeCategory: 'retention_release',
-      description: 'Retention released after the defect liability period',
-      meta: { projectId: String(project._id), projectNumber: project.projectNumber },
-    });
-    if (!release.alreadyProcessed) {
+  // Like stage payouts, retention is paid to the contractor by the office by hand. Here the
+  // money just leaves the project's holding (online part from the wallet hold, cash part from
+  // the confirmed cash pot) and the admin is told how much to pay.
+  let retentionPaidOut = 0;
+  if (retention > 0) {
+    let fromHold = 0;
+    if (project.holdId) {
+      const hold = await getHoldById(project.holdId);
+      fromHold = Math.min(retention, Math.max(0, Number(hold?.outstanding) || 0));
+    }
+    let alreadyProcessed = false;
+    if (fromHold > 0) {
+      const release = await releaseHold({
+        holdId: project.holdId,
+        amount: fromHold,
+        reference: `project_retention_${project._id}`,
+        reason: `${project.projectNumber} — retention released`,
+        payee: null,
+        performedBy: performer,
+        category: 'retention_release',
+        description: 'Retention released after the defect liability period',
+        meta: { projectId: String(project._id), projectNumber: project.projectNumber },
+      });
+      alreadyProcessed = Boolean(release.alreadyProcessed);
+    }
+    if (!alreadyProcessed) {
+      const fromCash = round2(retention - fromHold);
       project.releasedAmount = round2(project.releasedAmount + retention);
+      project.cashReleasedAmount = round2((project.cashReleasedAmount || 0) + fromCash);
+      retentionPaidOut = retention;
+
+      await recordLedgerEntry({
+        projectId: project._id,
+        category: 'retention_payout',
+        direction: 'out',
+        method: 'online',
+        amount: fromHold,
+        payee: { entityType: 'contractor', entityId: project.contractorId },
+        reference: `project_retention_${project._id}_online`,
+        reason: `${project.projectNumber} — retention released`,
+        performedBy: performer,
+      });
+      await recordLedgerEntry({
+        projectId: project._id,
+        category: 'retention_payout',
+        direction: 'out',
+        method: 'cash',
+        amount: fromCash,
+        payee: { entityType: 'contractor', entityId: project.contractorId },
+        reference: `project_retention_${project._id}_cash`,
+        reason: `${project.projectNumber} — retention released`,
+        performedBy: performer,
+      });
     }
   }
 
@@ -155,6 +195,16 @@ export const releaseRetention = async (projectId, { reqUser = null, force = fals
     after: { projectNumber: project.projectNumber, amount: retention },
     performedBy: performer,
   });
+
+  if (retentionPaidOut > 0) {
+    notifyAdmins({
+      source: 'PAYMENT_RELEASED',
+      title: 'Retention payout due',
+      message: `${project.projectNumber} is closed. Pay the contractor the ₹${retentionPaidOut.toLocaleString('en-IN')} retention held back.`,
+      link: `/admin/construction/projects/${project._id}`,
+      metadata: { projectId: String(project._id), amount: retentionPaidOut },
+    }).catch(() => {});
+  }
 
   return { project: project.toObject(), releasedAmount: retention };
 };
@@ -200,38 +250,24 @@ export const releaseDueRetentions = async () => {
 export const reconcileAllProjects = async ({ repair = false } = {}) => {
   const projects = await ConstructionProject.find({
     ...alive,
-    holdId: { $ne: null },
     status: { $nin: ['cancelled'] },
-  }).select('_id projectNumber agreedValue fundedAmount releasedAmount refundedAmount holdId').lean();
+  }).select('_id projectNumber').lean();
 
+  // Delegates to the single per-project check (`project.service.js#reconcileProjectMoney`),
+  // which now weighs the wallet hold (online) AND the unified construction payment ledger
+  // (online + cash) — a project with no wallet hold at all (fully cash-funded) used to be
+  // skipped here entirely and never checked.
   const drifted = [];
   for (const p of projects) {
     try {
-      const hold = await getHoldById(p.holdId);
-      if (!hold) continue;
-
-      const fundedDrift = round2(hold.amountHeld - p.fundedAmount);
-      const releasedDrift = round2(hold.amountReleased - p.releasedAmount);
-      const refundedDrift = round2(hold.amountRefunded - p.refundedAmount);
-
-      if (fundedDrift || releasedDrift || refundedDrift) {
+      const result = await reconcileProjectMoney(p._id, { repair });
+      if (!result.inSync) {
         drifted.push({
           projectId: String(p._id),
           projectNumber: p.projectNumber,
-          drift: { funded: fundedDrift, released: releasedDrift, refunded: refundedDrift },
+          drift: result.drift || {},
+          ledgerDrift: result.ledgerDrift || {},
         });
-        if (repair) {
-          await ConstructionProject.updateOne(
-            { _id: p._id },
-            {
-              $set: {
-                fundedAmount: hold.amountHeld,
-                releasedAmount: hold.amountReleased,
-                refundedAmount: hold.amountRefunded,
-              },
-            },
-          );
-        }
       }
     } catch (error) {
       logger.warn(`[construction] reconciliation failed for ${p.projectNumber}: ${error.message}`);

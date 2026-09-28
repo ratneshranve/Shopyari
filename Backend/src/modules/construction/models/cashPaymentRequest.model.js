@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import { actionPerformerSchema } from '../../../core/models/actionPerformer.schema.js';
 
 const CASH_PAYMENT_STATUSES = [
+  'pending_admin_approval',
+  // Legacy: raised before the office took over cash confirmation. Admin can still act on them.
   'pending_contractor_approval',
   'approved',
   'rejected',
@@ -61,9 +63,15 @@ const cashPaymentRequestSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: CASH_PAYMENT_STATUSES,
-      default: 'pending_contractor_approval',
+      default: 'pending_admin_approval',
       index: true,
     },
+
+    /** Cash is handed to the office; an admin confirms it was received. */
+    adminApprovedAt: { type: Date, default: null },
+    adminApprovedBy: { type: actionPerformerSchema, default: null },
+    /** Receipt / reference the admin noted when confirming (optional). */
+    receiptReference: { type: String, trim: true, default: '', maxlength: 120 },
 
     contractorApprovedAt: {
       type: Date,

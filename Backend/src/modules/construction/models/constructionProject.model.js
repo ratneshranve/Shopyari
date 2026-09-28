@@ -103,11 +103,38 @@ const constructionProjectSchema = new mongoose.Schema(
     fundedAmount: { type: Number, default: 0, min: 0 },
     releasedAmount: { type: Number, default: 0, min: 0 },
     refundedAmount: { type: Number, default: 0, min: 0 },
+    /**
+     * The part of `fundedAmount` the customer paid in CASH to the office (confirmed by an
+     * admin). It never went through the wallet hold, so reconciliation subtracts it before
+     * comparing against the hold ledger. `cashReleasedAmount` is the part of the payouts
+     * that came out of that cash pot rather than the hold.
+     */
+    cashFundedAmount: { type: Number, default: 0, min: 0 },
+    cashReleasedAmount: { type: Number, default: 0, min: 0 },
+    /** Cash the office handed back to the customer on cancellation. */
+    cashRefundedAmount: { type: Number, default: 0, min: 0 },
+
+    /**
+     * The customer's payment plan set by the office: an advance first, then the other
+     * installments. Amounts must sum to `agreedValue`. Empty means "use one installment per
+     * work stage" (see paymentSchedule.service.js). What has been paid is NOT stored here —
+     * it is worked out from `fundedAmount`.
+     */
+    paymentPlan: {
+      type: [{
+        label: { type: String, required: true, trim: true, maxlength: 120 },
+        amount: { type: Number, required: true, min: 0 },
+        note: { type: String, trim: true, default: '', maxlength: 300 },
+      }],
+      default: [],
+    },
 
     /** Snapshotted from settings at creation — see the note at the top. */
     retentionPercent: { type: Number, default: 0, min: 0, max: 25 },
     defectLiabilityDays: { type: Number, default: 0, min: 0 },
     retentionReleasedAt: { type: Date, default: null },
+    /** 'residential' | 'commercial' | 'budget_service' — copied from the package request. */
+    segment: { type: String, default: '', index: true },
     commission: {
       model: { type: String, default: 'percentage' },
       value: { type: Number, default: 0 },

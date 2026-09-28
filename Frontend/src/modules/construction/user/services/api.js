@@ -97,6 +97,9 @@ const constructionApi = {
   getProject: async (id) => unwrap(await axiosInstance.get(`/construction/projects/${id}`)),
   /** The payment schedule: what is held, what is paid, what is still to come. */
   getProjectMoney: async (id) => unwrap(await axiosInstance.get(`/construction/projects/${id}/money`)),
+  /** Every payment on this project, online or cash — the same record the office sees. */
+  getProjectLedger: async (id) =>
+    unwrap(await axiosInstance.get(`/construction/projects/${id}/ledger`))?.entries || [],
   /** BRD C22 — money moves into escrow, not to the contractor. */
   fundProject: async (id, amount) =>
     unwrap(await axiosInstance.post(`/construction/projects/${id}/fund`, { amount })),
@@ -104,21 +107,15 @@ const constructionApi = {
     unwrap(await axiosInstance.post(`/construction/projects/${id}/cash-fund`, body)),
   listCustomerCashRequests: async () =>
     unwrap(await axiosInstance.get('/construction/cash-requests'))?.requests || [],
-  listContractorCashRequests: async () =>
-    unwrap(await axiosInstance.get('/construction/contractor/cash-requests'))?.requests || [],
-  approveCashPayment: async (requestId) =>
-    unwrap(await axiosInstance.post(`/construction/contractor/cash-requests/${requestId}/approve`)),
-  rejectCashPayment: async (requestId, reason) =>
-    unwrap(await axiosInstance.post(`/construction/contractor/cash-requests/${requestId}/reject`, { reason })),
-  adminListCashPayments: async () =>
-    unwrap(await axiosInstance.get('/construction/admin/cash-payments'))?.requests || [],
+  cancelCashPayment: async (requestId) =>
+    unwrap(await axiosInstance.post(`/construction/cash-requests/${requestId}/cancel`)),
   confirmHandover: async (id, body) =>
     unwrap(await axiosInstance.post(`/construction/projects/${id}/handover`, body)),
 
   listPendingApprovals: async () =>
     unwrap(await axiosInstance.get('/construction/projects/pending-approvals'))?.stages || [],
   getStage: async (stageId) => unwrap(await axiosInstance.get(`/construction/stages/${stageId}`)),
-  /** BRD C17 — approving is what releases the payment. */
+  /** BRD C17 — approving accepts the work; the office then pays the contractor. */
   approveStage: async (stageId, note = '') =>
     unwrap(await axiosInstance.post(`/construction/stages/${stageId}/approve`, { note })),
   rejectStage: async (stageId, reason) =>

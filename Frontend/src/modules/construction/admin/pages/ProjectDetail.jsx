@@ -159,6 +159,13 @@ export default function AdminProjectDetail() {
             side="customer"
           />
 
+          <PaymentPlanEditor
+            project={project}
+            disabled={terminal}
+            onSaved={(message) => { setFlash(message); load(); }}
+            onError={setError}
+          />
+
           <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
             <h2 className="border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-900">
               Stages
@@ -224,6 +231,8 @@ export default function AdminProjectDetail() {
               </table>
             </div>
           </section>
+
+          <LedgerPanel projectId={id} />
 
           {recon && (
             <section
@@ -378,8 +387,8 @@ export default function AdminProjectDetail() {
       {dialog?.kind === "approveStage" && (
         <ReasonDialog
           title={`Approve "${dialog.stage.name}" on the customer's behalf`}
-          body={`This releases ${fullMoney(dialog.stage.amount)} (less retention) to the contractor and cannot be reversed. Use this only when the customer has not responded and you have checked the evidence.`}
-          confirmLabel="Approve and release"
+          body={`This approves the stage on the customer's behalf, so ${fullMoney(dialog.stage.amount)} (less retention) becomes due to the contractor. You then pay them from Payment control. Use this only when the customer has not responded and you have checked the evidence.`}
+          confirmLabel="Approve stage"
           optional
           placeholder="Why is a supervisor approving this? (recorded in the audit log)"
           busy={busy === "approveStage"}
@@ -389,7 +398,7 @@ export default function AdminProjectDetail() {
               const r = await constructionAdminApi.approveStage(dialog.stage._id, note);
               return r?.alreadyReleased
                 ? "That stage had already been paid."
-                : "Approved and payment released.";
+                : "Stage approved. Pay the contractor from Payment control.";
             })
           }
         />
@@ -660,5 +669,242 @@ function ReasonDialog({
         </div>
       </div>
     </div>
+  );
+}
+const INSTALLMENT_TONE = {
+  paid: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  confirming: "bg-amber-50 text-amber-700 ring-amber-200",
+  due: "bg-blue-50 text-blue-700 ring-blue-200",
+  upcoming: "bg-gray-100 text-gray-600 ring-gray-200",
+};
+const INSTALLMENT_LABEL = {
+  paid: "Paid",
+  confirming: "Cash awaiting confirmation",
+  due: "Due now",
+  upcoming: "Upcoming",
+};
+
+/**
+ * The customer's payment plan for this project: the ADVANCE first, then the other
+ * installments. The customer pays them in this order (cash or online). Amounts must add up
+ * to the agreed value; an installment that is already fully paid keeps its amount.
+ */
+const LEDGER_CATEGORY_LABEL = {
+  funded: "Payment received",
+  stage_payout: "Stage payout",
+  retention_payout: "Retention payout",
+  dispute_payout: "Dispute payout",
+  dispute_refund: "Dispute refund",
+  cancellation_refund: "Cancellation refund",
+};
+
+/**
+ * The single source of truth for this project's money — every online and cash movement, in
+ * one place, oldest first. Before this existed, online money lived in the wallet-hold ledger
+ * and cash money lived nowhere at all — just a handful of counters. This is what closes that
+ * gap: nothing else on the platform records a construction payment.
+ */
+function LedgerPanel({ projectId }) {
+  const [entries, setEntries] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    constructionAdminApi.getProjectLedger(projectId)
+      .then((rows) => { if (!cancelled) setEntries(rows); })
+      .catch((err) => { if (!cancelled) setError(err?.response?.data?.message || "Could not load the payment ledger"); });
+    return () => { cancelled = true; };
+  }, [projectId]);
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <h2 className="border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-900">
+        Payment ledger
+        <span className="ml-2 text-xs font-normal text-gray-400">
+          every online and cash movement, in order
+        </span>
+      </h2>
+      {error ? (
+        <p className="px-4 py-4 text-sm text-rose-600">{error}</p>
+      ) : !entries ? (
+        <div className="h-16 animate-pulse bg-gray-50" />
+      ) : entries.length === 0 ? (
+        <p className="px-4 py-6 text-center text-sm text-gray-500">Nothing has moved on this project yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">When</th>
+                <th className="px-4 py-2.5 font-medium">Event</th>
+                <th className="px-4 py-2.5 font-medium">Method</th>
+                <th className="px-4 py-2.5 font-medium">To / from</th>
+                <th className="px-4 py-2.5 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {entries.map((e) => (
+                <tr key={e._id}>
+                  <td className="px-4 py-3 text-xs text-gray-500">{dateTime(e.createdAt)}</td>
+                  <td className="px-4 py-3 text-gray-900">
+                    {LEDGER_CATEGORY_LABEL[e.category] || e.category}
+                    {e.reason ? <p className="text-xs text-gray-400">{e.reason}</p> : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      e.method === "cash" ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"
+                    }`}>
+                      {e.method === "cash" ? "Cash" : "Online"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-gray-500">
+                    {e.direction === "in" ? "Customer" : e.payee?.entityType === "contractor" ? "Contractor" : "Customer"}
+                  </td>
+                  <td className={`px-4 py-3 text-right font-medium ${e.direction === "in" ? "text-emerald-700" : "text-rose-700"}`}>
+                    {e.direction === "in" ? "+" : "−"}{fullMoney(e.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PaymentPlanEditor({ project, disabled, onSaved, onError }) {
+  const schedule = project.paymentSchedule;
+  const [rows, setRows] = useState([]);
+  const [saving, setSaving] = useState(false);
+
+  const signature = JSON.stringify((schedule?.installments || []).map((i) => [i.label, i.amount]));
+  useEffect(() => {
+    setRows((schedule?.installments || []).map((i) => ({
+      label: i.label,
+      amount: String(i.amount),
+      status: i.status,
+      locked: i.remaining <= 0.005 && i.pendingAmount <= 0.005,
+    })));
+  }, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!schedule) return null;
+
+  const agreed = Number(project.agreedValue) || 0;
+  const total = Math.round(rows.reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100;
+  const diff = Math.round((agreed - total) * 100) / 100;
+  const balanced = Math.abs(diff) < 0.005;
+  const valid = balanced && rows.length > 0 && rows.every((r) => r.label.trim() && Number(r.amount) > 0);
+
+  const update = (idx, patch) => setRows((rs) => rs.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+
+  const save = async () => {
+    setSaving(true);
+    onError("");
+    try {
+      await constructionAdminApi.setPaymentPlan(
+        project._id,
+        rows.map((r) => ({ label: r.label.trim(), amount: Number(r.amount) })),
+      );
+      onSaved("Payment plan saved. The customer sees it on their Payments tab.");
+    } catch (err) {
+      onError(err?.response?.data?.message || "Could not save the payment plan");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3">
+        <div>
+          <h2 className="text-sm font-semibold text-gray-900">Customer payment plan</h2>
+          <p className="mt-0.5 text-xs text-gray-500">
+            The first installment is the advance. The customer pays them in this order, online or
+            in cash. Total must equal the agreed value ({fullMoney(agreed)}).
+          </p>
+        </div>
+        {!schedule.isCustom && (
+          <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">
+            Default (one per stage)
+          </span>
+        )}
+      </div>
+
+      <ul className="divide-y divide-gray-100">
+        {rows.map((r, idx) => (
+          <li key={idx} className="flex flex-wrap items-center gap-2 px-4 py-3">
+            <span className="w-16 shrink-0 text-xs font-medium text-gray-500">
+              {idx === 0 ? "Advance" : `Installment ${idx + 1}`}
+            </span>
+            <input
+              value={r.label}
+              disabled={disabled || r.locked}
+              onChange={(e) => update(idx, { label: e.target.value })}
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm disabled:bg-gray-50"
+              placeholder="Name, e.g. Slab casting"
+            />
+            <div className="flex items-center gap-1">
+              <span className="text-sm text-gray-500">₹</span>
+              <input
+                type="number"
+                min="1"
+                value={r.amount}
+                disabled={disabled || r.locked}
+                onChange={(e) => update(idx, { amount: e.target.value })}
+                className="w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-right text-sm disabled:bg-gray-50"
+              />
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${INSTALLMENT_TONE[r.status] || INSTALLMENT_TONE.upcoming}`}
+            >
+              {INSTALLMENT_LABEL[r.status] || r.status}
+            </span>
+            {!disabled && !r.locked && rows.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setRows((rs) => rs.filter((_, i) => i !== idx))}
+                className="text-xs font-medium text-rose-600 hover:text-rose-500"
+              >
+                Remove
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3">
+        <div className="text-xs">
+          <span className="text-gray-500">Total {fullMoney(total)}</span>
+          <span className={`ml-2 font-medium ${balanced ? "text-emerald-700" : "text-rose-600"}`}>
+            {balanced
+              ? "✓ matches the agreed value"
+              : diff > 0
+                ? `${fullMoney(diff)} still to allocate`
+                : `${fullMoney(-diff)} over the agreed value`}
+          </span>
+        </div>
+        {!disabled && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setRows((rs) => [...rs, { label: "", amount: diff > 0 ? String(diff) : "", status: "upcoming", locked: false }])}
+              disabled={rows.length >= 20}
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-white disabled:opacity-50"
+            >
+              + Add installment
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={!valid || saving}
+              className="rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-gray-700 disabled:opacity-50"
+            >
+              {saving ? "Saving…" : "Save plan"}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

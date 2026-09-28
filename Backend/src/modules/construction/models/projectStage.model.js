@@ -86,6 +86,17 @@ const projectStageSchema = new mongoose.Schema(
     /** Idempotency key for the escrow release. Stable per stage, by design. */
     releaseReference: { type: String, trim: true, default: '' },
     releasedAmount: { type: Number, default: 0, min: 0 },
+    /**
+     * The office pays the contractor by hand (bank / UPI / cash) once a stage is approved.
+     * `releasedAt` is when the admin marked it paid; these say how and against which
+     * transaction, so the contractor and the books can trace it.
+     */
+    /** What the contractor was actually paid: released amount minus commission. */
+    payoutAmount: { type: Number, default: 0, min: 0 },
+    payoutMethod: { type: String, trim: true, default: '', maxlength: 40 },
+    payoutReference: { type: String, trim: true, default: '', maxlength: 120 },
+    payoutNote: { type: String, trim: true, default: '', maxlength: 500 },
+    paidBy: { type: actionPerformerSchema, default: null },
     commissionAmount: { type: Number, default: 0, min: 0 },
     /**
      * Retention withheld from THIS stage (BRD §13 step 7).

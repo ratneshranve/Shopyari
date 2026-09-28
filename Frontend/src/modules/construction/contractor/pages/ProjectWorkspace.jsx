@@ -172,7 +172,7 @@ export default function ProjectWorkspace() {
         money={{
           agreedValue: project.agreedValue,
           fundedAmount: project.fundedAmount,
-          releasedAmount: project.releasedAmount,
+          releasedAmount: project.contractorPaidAmount ?? project.releasedAmount,
           refundedAmount: project.refundedAmount,
           retentionHeld: project.retentionHeld,
           retentionDueAt: project.retentionDueAt,
@@ -333,15 +333,29 @@ function StageWorkPanel({ stage, project, isCurrent, blockedBy, onDone, onError 
 
       {stage.status === "submitted_for_approval" && (
         <p className="mt-4 rounded-xl bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-800">
-          Submitted {dateTime(stage.submittedAt)}. Waiting for the customer to approve — the
-          payment is released the moment they do.
+          Submitted {dateTime(stage.submittedAt)}. Waiting for the customer to approve — once
+          they do, our team pays you directly.
+        </p>
+      )}
+
+      {stage.status === "approved" && (
+        <p className="mt-4 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm leading-relaxed text-emerald-800">
+          The customer approved this stage. Our team will pay you
+          {Number(stage.amount) > 0
+            ? ` ${fullMoney((Number(stage.amount) || 0) - (Number(stage.retainedAmount) || 0))}`
+            : ""}{" "}
+          shortly.
         </p>
       )}
 
       {stage.status === "payment_released" && (
         <p className="mt-4 rounded-xl bg-emerald-50 px-3.5 py-3 text-sm leading-relaxed text-emerald-800">
-          {fullMoney(stage.releasedAmount)} was released to your wallet
-          {stage.releasedAt ? ` on ${shortDate(stage.releasedAt)}` : ""}.
+          {fullMoney(stage.payoutAmount || stage.releasedAmount)} was paid to you by our team
+          {stage.payoutMethod ? ` via ${stage.payoutMethod}` : ""}
+          {stage.releasedAt ? ` on ${shortDate(stage.releasedAt)}` : ""}
+          {stage.payoutReference ? ` (ref ${stage.payoutReference})` : ""}.
+          {Number(stage.commissionAmount) > 0 &&
+            ` Platform commission of ${fullMoney(stage.commissionAmount)} was deducted.`}
           {Number(stage.retainedAmount) > 0 &&
             ` ${fullMoney(stage.retainedAmount)} is held as retention until the defect liability period ends.`}
         </p>

@@ -283,7 +283,7 @@ export default function ContractorDashboard() {
                       </span>
                     </span>
                   </span>
-                  <span className="shrink-0 text-[13px] font-bold tabular-nums text-emerald-700">+{fullMoney(s.releasedAmount || s.amount)}</span>
+                  <span className="shrink-0 text-[13px] font-bold tabular-nums text-emerald-700">+{fullMoney(s.payoutAmount || s.releasedAmount || s.amount)}</span>
                 </li>
               ))}
             </ul>

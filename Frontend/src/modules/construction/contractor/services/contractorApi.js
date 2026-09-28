@@ -75,12 +75,6 @@ const contractorApi = {
     const meta = data?.meta || { total: rows.length, page: 1, totalPages: 1 };
     return { rows, meta };
   },
-  listContractorCashRequests: async () =>
-    unwrap(await axiosInstance.get(`${BASE}/cash-requests`))?.requests || [],
-  approveCashPayment: async (requestId) =>
-    unwrap(await axiosInstance.post(`${BASE}/cash-requests/${requestId}/approve`)),
-  rejectCashPayment: async (requestId, reason) =>
-    unwrap(await axiosInstance.post(`${BASE}/cash-requests/${requestId}/reject`, { reason })),
   getProject: async (id) => unwrap(await axiosInstance.get(`${BASE}/projects/${id}`)),
   getStage: async (stageId) => unwrap(await axiosInstance.get(`${BASE}/stages/${stageId}`)),
   /** BRD W15 — how far along, without asking for payment yet. */

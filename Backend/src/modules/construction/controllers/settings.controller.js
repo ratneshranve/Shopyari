@@ -2,6 +2,8 @@ import { sendResponse, sendError } from '../../../utils/response.js';
 import { asyncHandler } from '../../../utils/asyncHandler.js';
 import { ValidationError } from '../../../core/auth/errors.js';
 import * as settings from '../services/settings.service.js';
+import * as commission from '../services/commission.service.js';
+import * as devTools from '../services/devTools.service.js';
 import { validateUpdateSettingsDto } from '../validators/settings.validator.js';
 
 const handle = (error, res, next) => {
@@ -33,6 +35,42 @@ export const updateSettingsController = asyncHandler(async (req, res, next) => {
     const patch = validateUpdateSettingsDto(req.body);
     const doc = await settings.updateSettings(patch, req.user);
     return sendResponse(res, 200, 'Settings updated', { settings: doc });
+  } catch (error) {
+    return handle(error, res, next);
+  }
+});
+
+/** Contractor commission rules, one per kind of project. */
+export const getCommissionRulesController = asyncHandler(async (req, res, next) => {
+  try {
+    return sendResponse(res, 200, 'Commission rules', await commission.getCommissionRules());
+  } catch (error) {
+    return handle(error, res, next);
+  }
+});
+
+export const setCommissionRulesController = asyncHandler(async (req, res, next) => {
+  try {
+    const result = await commission.setCommissionRules(req.body || {}, req.user);
+    return sendResponse(res, 200, 'Commission rules saved', result);
+  } catch (error) {
+    return handle(error, res, next);
+  }
+});
+
+/** Dev settings — what would be cleared, and the clear itself. */
+export const devDataSummaryController = asyncHandler(async (req, res, next) => {
+  try {
+    return sendResponse(res, 200, 'Data summary', await devTools.getDevDataSummary());
+  } catch (error) {
+    return handle(error, res, next);
+  }
+});
+
+export const clearAllDataController = asyncHandler(async (req, res, next) => {
+  try {
+    const result = await devTools.clearOperationalData({ confirm: req.body?.confirm, reqUser: req.user });
+    return sendResponse(res, 200, 'Construction data cleared', result);
   } catch (error) {
     return handle(error, res, next);
   }

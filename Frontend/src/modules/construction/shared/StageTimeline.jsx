@@ -81,7 +81,7 @@ export default function StageTimeline({ stages = [], side = "customer", onSelect
 
               {stage.status === "payment_released" && stage.releasedAmount != null && (
                 <p className="mt-2 text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg inline-block">
-                  ✓ {fullMoney(stage.releasedAmount)} Released to Contractor
+                  ✓ {fullMoney(side === "contractor" ? (stage.payoutAmount || stage.releasedAmount) : stage.releasedAmount)} {side === "contractor" ? "Paid to you" : "Released to Contractor"}
                   {Number(stage.retainedAmount) > 0
                     ? ` · ${fullMoney(stage.retainedAmount)} in Retention`
                     : ""}
