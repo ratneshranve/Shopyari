@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpRight, BadgeCheck, Building2, CalendarClock, ChevronRight, ClipboardCheck, FileText, HardHat,
-  KeyRound, MapPin, Navigation, ShieldCheck, Sparkles, Star, TrendingUp, Wallet,
+  KeyRound, MapPin, Navigation, ShieldCheck, TrendingUp, Wallet,
 } from "lucide-react";
 import contractorApi from "../services/contractorApi";
 import ContractorShell from "../components/ContractorShell";
@@ -33,13 +33,6 @@ const VISIT_TODO = {
   assigned: { label: "Start journey", hint: "Tell the customer you are on the way", icon: Navigation, tone: "bg-orange-500", rank: 1 },
   on_the_way: { label: "Enter customer OTP", hint: "Confirm you have reached the site", icon: KeyRound, tone: "bg-blue-500", rank: 0 },
   arrived: { label: "Fill the site report", hint: "Measurements and photos for the office", icon: ClipboardCheck, tone: "bg-amber-500", rank: 2 },
-};
-
-const BAND = {
-  new: "New contractor",
-  building: "Building reputation",
-  good: "Good standing",
-  excellent: "Excellent",
 };
 
 /** Colour families for the stat cards: soft gradient tile, a solid icon chip, deep number. */
@@ -112,27 +105,27 @@ export default function ContractorDashboard() {
       <div className="space-y-6">
         {/* ------------------------------------------------------------ Hero */}
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950 p-5 text-white shadow-xl shadow-slate-900/20">
-          <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-orange-500/25 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-blue-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-orange-500/25 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-14 -left-10 h-36 w-36 rounded-full bg-blue-500/20 blur-3xl" />
 
           <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-slate-300">{greeting()},</p>
-              <p className="mt-0.5 truncate text-xl font-extrabold tracking-tight">
+              <p className="mt-0.5 truncate text-[26px] font-extrabold leading-tight tracking-tight">
                 {contractor?.ownerName || contractor?.businessName || "Contractor"}
               </p>
+              {contractor?.contractorCode ? (
+                <p className="mt-0.5 text-[11.5px] font-medium text-slate-400">Contractor · {contractor.contractorCode}</p>
+              ) : null}
             </div>
             <button
               type="button"
               onClick={() => navigate("/contractor/score")}
-              className="flex shrink-0 items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-left ring-1 ring-white/15 backdrop-blur transition hover:bg-white/15"
+              className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 ring-1 ring-white/15 backdrop-blur transition hover:bg-white/15"
             >
-              <ShieldCheck className="h-5 w-5 text-orange-300" />
-              <span>
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">Trust score</span>
-                <span className="block text-sm font-extrabold leading-tight tabular-nums">
-                  {score === null ? "…" : score?.band === "new" || score?.score == null ? "New" : `${score.score}/100`}
-                </span>
+              <ShieldCheck className="h-4 w-4 text-orange-300" />
+              <span className="text-[12px] font-extrabold tabular-nums">
+                {score === null ? "…" : score?.band === "new" || score?.score == null ? "New" : `${score.score}/100`}
               </span>
             </button>
           </div>
@@ -140,41 +133,16 @@ export default function ContractorDashboard() {
           <button
             type="button"
             onClick={() => navigate("/contractor/earnings")}
-            className="relative mt-5 block w-full text-left"
+            className="relative mt-4 block w-full text-left"
           >
             <span className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-slate-300">
               <Wallet className="h-3.5 w-3.5" /> Wallet balance
               <ArrowUpRight className="h-3.5 w-3.5 opacity-70" />
             </span>
-            <span className="mt-1 block text-[34px] font-extrabold leading-none tracking-tight tabular-nums">
+            <span className="mt-1 block text-[32px] font-extrabold leading-none tracking-tight tabular-nums">
               {earnings === null ? <span className="inline-block h-8 w-40 animate-pulse rounded-lg bg-white/15" /> : fullMoney(earnings?.walletBalance)}
             </span>
           </button>
-
-          <div className="relative mt-5 grid grid-cols-3 gap-2">
-            {[
-              ["Total earned", earnings?.totalEarned, TrendingUp],
-              ["Held in escrow", earnings?.heldAgainstYourProjects, HardHat],
-              ["To be approved", earnings?.awaitingApproval, Sparkles],
-            ].map(([label, value, Icon]) => (
-              <div key={label} className="rounded-2xl bg-white/[0.07] px-3 py-2.5 ring-1 ring-white/10">
-                <Icon className="h-3.5 w-3.5 text-orange-300" />
-                <p className="mt-1.5 text-[15px] font-bold tabular-nums">
-                  {earnings === null ? "…" : shortMoney(value || 0)}
-                </p>
-                <p className="text-[10.5px] font-medium text-slate-400">{label}</p>
-              </div>
-            ))}
-          </div>
-
-          {contractor?.rating > 0 ? (
-            <p className="relative mt-4 flex items-center gap-1.5 text-[12px] font-medium text-slate-300">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-              <span className="font-bold text-white">{Number(contractor.rating).toFixed(1)}</span>
-              {contractor.totalRatings ? `from ${contractor.totalRatings} review${contractor.totalRatings === 1 ? "" : "s"}` : "customer rating"}
-              {score?.band && BAND[score.band] ? ` · ${BAND[score.band]}` : ""}
-            </p>
-          ) : null}
         </section>
 
         {/* ------------------------------------------- What needs you right now */}
