@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import {
+  ChevronRight, FileText, HardHat, MessageSquare, ShieldAlert, Wallet,
+} from "lucide-react";
 import contractorApi from "../services/contractorApi";
 import ContractorShell from "../components/ContractorShell";
 import MoneyBar from "../../shared/MoneyBar";
@@ -30,7 +33,7 @@ import {
  * explain which stage is blocking.
  */
 export default function ProjectWorkspace() {
-  const { id } = useParams();
+  const { id, section } = useParams();
   const navigate = useNavigate();
 
   const [data, setData] = useState(null);
@@ -38,8 +41,11 @@ export default function ProjectWorkspace() {
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const [activeStageId, setActiveStageId] = useState(null);
-  const [tab, setTab] = useState("work");
   const [unread, setUnread] = useState(0);
+  const [missingDocs, setMissingDocs] = useState(0);
+  const [openDisputes, setOpenDisputes] = useState(0);
+
+  const goTo = (next) => navigate(next ? `/contractor/projects/${id}/${next}` : `/contractor/projects/${id}`);
 
   const load = useCallback(async () => {
     try {
@@ -62,7 +68,18 @@ export default function ProjectWorkspace() {
 
   useEffect(() => {
     contractorApi.unreadMessages(id).then(setUnread).catch(() => {});
-  }, [id, tab]);
+  }, [id, section]);
+
+  // Card badges: each loads and fails on its own, same as `unread` above — a
+  // contractor should still see the menu even if one of these counts fails.
+  useEffect(() => {
+    contractorApi.listProjectDocuments(id)
+      .then((r) => setMissingDocs((r?.missingTypes || []).length))
+      .catch(() => {});
+    contractorApi.listDisputes(id)
+      .then((rows) => setOpenDisputes((rows || []).filter((d) => ["open", "under_review"].includes(d.status)).length))
+      .catch(() => {});
+  }, [id, section]);
 
   const project = data?.project;
   const stages = useMemo(() => data?.stages || [], [data]);
@@ -79,7 +96,7 @@ export default function ProjectWorkspace() {
 
   if (loading) {
     return (
-      <ContractorShell title="Project">
+      <ContractorShell title="Project" onBack={() => navigate("/contractor/projects")}>
         <div className="space-y-3">
           <div className="h-24 animate-pulse rounded-2xl bg-gray-100" />
           <div className="h-40 animate-pulse rounded-2xl bg-gray-100" />
@@ -90,17 +107,10 @@ export default function ProjectWorkspace() {
 
   if (!project) {
     return (
-      <ContractorShell title="Project">
+      <ContractorShell title="Project" onBack={() => navigate("/contractor/projects")}>
         <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error || "Project not found"}
         </p>
-        <button
-          type="button"
-          onClick={() => navigate("/contractor/projects")}
-          className="mt-4 text-sm font-medium text-blue-700"
-        >
-          ← Back to projects
-        </button>
       </ContractorShell>
     );
   }
@@ -113,6 +123,7 @@ export default function ProjectWorkspace() {
         project.customerId?.name,
         project.customerId?.phone,
       ].filter(Boolean).join(" · ")}
+      onBack={() => (section ? goTo(null) : navigate("/contractor/projects"))}
       action={
         <span
           className={`rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${
@@ -123,13 +134,22 @@ export default function ProjectWorkspace() {
         </span>
       }
     >
-      <WorkspaceTabs active={tab} unread={unread} onChange={setTab} />
+      {!section && (
+        <ProjectMenu
+          project={project}
+          stages={stages}
+          unread={unread}
+          missingDocs={missingDocs}
+          openDisputes={openDisputes}
+          onOpen={goTo}
+        />
+      )}
 
-      {tab === "documents" && (
+      {section === "documents" && (
         <DocumentVault projectId={id} api={contractorApi} side="contractor" />
       )}
 
-      {tab === "messages" && (
+      {section === "messages" && (
         <MessageThread
           projectId={id}
           api={contractorApi}
@@ -138,7 +158,7 @@ export default function ProjectWorkspace() {
         />
       )}
 
-      {tab === "disputes" && (
+      {section === "disputes" && (
         <DisputePanel
           projectId={id}
           api={contractorApi}
@@ -147,7 +167,7 @@ export default function ProjectWorkspace() {
         />
       )}
 
-      {tab === "work" && (
+      {section === "work" && (
       <>
       {flash && (
         <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{flash}</p>
@@ -217,51 +237,108 @@ export default function ProjectWorkspace() {
 }
 
 /**
- * Workspace tabs (BRD W14-W16, C19, C20, Q15).
+ * The project's landing screen (BRD W14-W16, C19, C20, Q15) — a menu of the sections
+ * a contractor can go into, each its own URL rather than an in-page tab, so it can be
+ * bookmarked, shared, or reached with the browser's back button.
  *
- * "Work" leads, because a contractor opening a project is nearly always here to
- * record progress or claim a stage. Documents, the conversation and disputes are
- * things they come to when something has gone sideways.
+ * Payment has its own card even though it opens the same "Work" screen the money
+ * lives on today — a contractor looking for what's held against this project
+ * shouldn't have to guess that it is filed under "Work".
+ *
+ * Each card's red badge is a COUNT OF WHAT IS PENDING there, not just unread
+ * messages — money approved and waiting to be paid out, a stage sent back for
+ * fixes, a required document never uploaded, a dispute still open.
  */
-function WorkspaceTabs({ active, unread, onChange }) {
-  const TABS = [
-    ["work", "Work"],
-    ["documents", "Documents"],
-    ["messages", "Messages"],
-    ["disputes", "Disputes"],
+function ProjectMenu({ project, stages, unread, missingDocs, openDisputes, onOpen }) {
+  const held = Math.round((
+    (Number(project.fundedAmount) || 0)
+    - (Number(project.contractorPaidAmount ?? project.releasedAmount) || 0)
+    - (Number(project.refundedAmount) || 0)
+  ) * 100) / 100;
+  const doneCount = stages.filter((s) => ["approved", "payment_released"].includes(s.status)).length;
+  const awaitingPayout = stages.filter((s) => s.status === "approved").length;
+  const rejectedCount = stages.filter((s) => s.status === "rejected").length;
+
+  const CARDS = [
+    {
+      key: "payment",
+      to: "work",
+      label: "Payment",
+      icon: Wallet,
+      tone: "bg-amber-100 text-amber-600",
+      caption: awaitingPayout > 0
+        ? `${awaitingPayout} stage${awaitingPayout === 1 ? "" : "s"} awaiting payout`
+        : `${fullMoney(held)} held for you`,
+      pending: awaitingPayout,
+    },
+    {
+      key: "work",
+      to: "work",
+      label: "Work",
+      icon: HardHat,
+      tone: "bg-orange-100 text-orange-600",
+      caption: rejectedCount > 0
+        ? `${rejectedCount} sent back for fixes`
+        : stages.length ? `${doneCount} of ${stages.length} stages done` : "Stages and submissions",
+      pending: rejectedCount,
+    },
+    {
+      key: "documents",
+      to: "documents",
+      label: "Documents",
+      icon: FileText,
+      tone: "bg-blue-100 text-blue-600",
+      caption: missingDocs > 0 ? `${missingDocs} document${missingDocs === 1 ? "" : "s"} missing` : "Contracts and site files",
+      pending: missingDocs,
+    },
+    {
+      key: "messages",
+      to: "messages",
+      label: "Messages",
+      icon: MessageSquare,
+      tone: "bg-teal-100 text-teal-600",
+      caption: unread > 0 ? `${unread} unread` : "Talk with the customer",
+      pending: unread,
+    },
+    {
+      key: "disputes",
+      to: "disputes",
+      label: "Disputes",
+      icon: ShieldAlert,
+      tone: "bg-rose-100 text-rose-600",
+      caption: openDisputes > 0 ? `${openDisputes} open` : "Raise or track a dispute",
+      pending: openDisputes,
+    },
   ];
 
   return (
-    <div className="-mx-4 mb-4 border-b border-gray-200 bg-white px-2">
-      <div className="flex gap-0.5 overflow-x-auto">
-        {TABS.map(([value, label]) => {
-          const isActive = active === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onChange(value)}
-              aria-current={isActive ? "page" : undefined}
-              className={`relative shrink-0 px-3.5 py-2.5 text-xs font-bold transition-colors ${
-                isActive ? "text-orange-600" : "text-gray-500 hover:text-gray-800"
-              }`}
-            >
-              {label}
-              {value === "messages" && unread > 0 && (
-                <span className="ml-1.5 inline-flex min-w-[1.1rem] justify-center rounded-full bg-orange-500 px-1 text-[10px] leading-[1.1rem] text-white">
-                  {unread > 99 ? "99+" : unread}
-                </span>
-              )}
-              {isActive && (
-                <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-orange-500" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+    <div className="grid grid-cols-2 gap-3">
+      {CARDS.map(({ key, to, label, icon: Icon, tone, caption, pending }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onOpen(to)}
+          className="group relative flex flex-col items-start gap-2.5 rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md active:scale-[0.98]"
+        >
+          <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
+            <Icon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="text-sm font-bold text-gray-900">{label}</span>
+            <span className="mt-0.5 block truncate text-xs text-gray-500">{caption}</span>
+          </span>
+          {pending > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white shadow-sm ring-2 ring-white">
+              {pending > 99 ? "99+" : pending}
+            </span>
+          )}
+          <ChevronRight className="absolute bottom-3 right-3 h-4 w-4 text-gray-300 transition group-hover:text-orange-500" />
+        </button>
+      ))}
     </div>
   );
 }
+
 
 function StageWorkPanel({ stage, project, isCurrent, blockedBy, onDone, onError }) {
   const [notes, setNotes] = useState(stage.notes || "");

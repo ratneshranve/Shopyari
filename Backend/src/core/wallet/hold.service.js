@@ -9,7 +9,7 @@
  * money exists before starting.
  *
  * Three collections move together and must never drift:
- *   food_user_wallets.lockedAmount   how much of the customer's balance is claimed
+ *   user_wallets.lockedAmount        how much of the customer's balance is claimed
  *   wallet_holds                     per-commitment totals (a CACHE)
  *   wallet_hold_ledger               append-only source of truth
  *

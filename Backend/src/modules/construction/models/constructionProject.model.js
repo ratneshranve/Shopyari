@@ -188,6 +188,24 @@ const constructionProjectSchema = new mongoose.Schema(
     review: { type: String, trim: true, default: '', maxlength: 2000 },
     ratedAt: { type: Date, default: null },
 
+    /**
+     * The one online-funding attempt currently in flight, if any. Set when the
+     * server issues a Razorpay order for a specific amount, and used to gate the
+     * verify step: only a payment against THIS order (never one the browser made
+     * up) can fund this project, and it can be claimed ('pending' → 'paid') only
+     * once. Overwritten by the next attempt — an abandoned order is harmless.
+     */
+    pendingFund: {
+      type: {
+        gatewayOrderId: { type: String, default: '' },
+        amount: { type: Number, default: 0, min: 0 },
+        status: { type: String, enum: ['pending', 'paid'], default: 'pending' },
+        gatewayPaymentId: { type: String, default: '' },
+        createdAt: { type: Date, default: Date.now },
+      },
+      default: null,
+    },
+
     lastActivityAt: { type: Date, default: Date.now, index: true },
     isDeleted: { type: Boolean, default: false, index: true },
   },

@@ -140,6 +140,8 @@ import {
   getMyProjectMoneyController,
   getMyProjectLedgerController,
   fundProjectController,
+  createProjectFundOrderController,
+  verifyProjectFundPaymentController,
   approveStageController,
   rejectStageController,
   getStageForCustomerController,
@@ -828,6 +830,8 @@ router.get('/projects/:id', ...customerLiveAuth, getMyProjectController);
 router.get('/projects/:id/money', ...customerLiveAuth, getMyProjectMoneyController);
 router.get('/projects/:id/ledger', ...customerLiveAuth, getMyProjectLedgerController);
 router.post('/projects/:id/fund', ...customerLiveAuth, fundProjectController);
+router.post('/projects/:id/fund/order', ...customerLiveAuth, createProjectFundOrderController);
+router.post('/projects/:id/fund/verify', ...customerLiveAuth, verifyProjectFundPaymentController);
 router.post('/projects/:id/handover', ...customerLiveAuth, confirmHandoverController);
 
 router.get('/stages/:stageId', ...customerLiveAuth, getStageForCustomerController);

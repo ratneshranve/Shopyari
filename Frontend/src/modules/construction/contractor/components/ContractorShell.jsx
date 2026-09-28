@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Building2, CalendarClock, FileText, HardHat, Home, Menu } from "lucide-react";
+import { ArrowLeft, Building2, CalendarClock, FileText, HardHat, Home, Menu } from "lucide-react";
 import { getContractorUser } from "../utils/authContractor";
 import ContractorSidebar from "./ContractorSidebar";
 import ContractorNotifications from "./ContractorNotifications";
@@ -28,8 +28,12 @@ const TABS = [
  * Earnings and Trust score are deliberately NOT tabs. Neither is a stage of the
  * pipeline, and both are reached from the dashboard, which is where a
  * contractor goes looking for money anyway.
+ *
+ * `onBack` swaps the hamburger for a proper back arrow — for a page that is a
+ * step INTO something (a project's menu, a section inside it), not one of the
+ * five tabs a contractor jumps straight to. Omit it and the hamburger stays.
  */
-export default function ContractorShell({ title, subtitle, children, action }) {
+export default function ContractorShell({ title, subtitle, children, action, onBack }) {
   const navigate = useNavigate();
   const location = useLocation();
   const contractor = getContractorUser();
@@ -42,14 +46,25 @@ export default function ContractorShell({ title, subtitle, children, action }) {
       <header className="sticky top-0 z-10 border-b border-gray-100 bg-white/95 px-4 py-3.5 backdrop-blur">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
           {/* The bar below holds five destinations; everything else lives in here. */}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Open menu"
-            className="-ml-1.5 shrink-0 rounded-lg p-2 text-gray-600 hover:bg-gray-100"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              className="-ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition-transform hover:bg-gray-200 active:scale-95"
+            >
+              <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              className="-ml-1.5 shrink-0 rounded-lg p-2 text-gray-600 hover:bg-gray-100"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[17px] font-bold tracking-tight text-gray-900">{title}</h1>
             <p className="truncate text-xs text-gray-500">

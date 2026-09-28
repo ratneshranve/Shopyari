@@ -6,6 +6,11 @@ import {
   createHold, refundHold, cancelHold, getHoldById, listHoldLedger, reconcileHold,
   getAvailableBalance,
 } from '../../../core/wallet/hold.service.js';
+import { creditWallet } from '../../../core/payments/wallet.service.js';
+import { Payment } from '../../../core/payments/models/payment.model.js';
+import {
+  createRazorpayOrder, getRazorpayKeyId, isRazorpayConfigured, verifyPaymentSignature,
+} from '../../food/orders/helpers/razorpay.helper.js';
 import { ConstructionProject } from '../models/constructionProject.model.js';
 import { ProjectStage } from '../models/projectStage.model.js';
 import { StageSubmission } from '../models/stageSubmission.model.js';
@@ -213,25 +218,15 @@ const buildStages = async (project, proposedStages) => {
   return rows;
 };
 
-/**
- * BRD C22 / §13 steps 1–2 — the customer funds the project.
- *
- * Money does NOT move to the platform. It stays in the customer's own wallet
- * and is marked reserved, which is the distinction that may matter a great deal
- * to the legal position (BRD Q8).
- */
-export const fundProject = async (customerId, projectId, amount) => {
-  const project = await ConstructionProject.findOne({ _id: projectId, customerId, ...alive });
-  if (!project) throw new ValidationError('Project not found');
+/** Shared by every funding path: is this project even fundable, and for how much? */
+const validateFundable = async (project, amount) => {
   if (['cancelled', 'closed'].includes(project.status)) {
     throw new ValidationError('This project is closed');
   }
-
   const requested = round2(amount);
   if (!Number.isFinite(requested) || requested <= 0) {
     throw new ValidationError('Enter an amount greater than zero');
   }
-
   const outstanding = round2(project.agreedValue - project.fundedAmount);
   if (outstanding <= 0) throw new ValidationError('This project is already fully funded');
   if (requested > outstanding) {
@@ -241,18 +236,16 @@ export const fundProject = async (customerId, projectId, amount) => {
   }
   // Advance first, then each installment in turn.
   await assertPayableNow(project, requested);
+  return requested;
+};
 
-  const wallet = await getAvailableBalance(customerId);
-  if (wallet.availableBalance < requested) {
-    throw new ValidationError(
-      `You have ₹${wallet.availableBalance.toLocaleString('en-IN')} available. `
-      + 'Add money to your wallet first.',
-    );
-  }
-
-  // Each top-up is its own ledger entry, so partial funding over time is a
-  // readable history rather than a single mutating number.
-  const fundedSoFar = round2(project.fundedAmount);
+/**
+ * Lock `requested` against the project's escrow hold and mirror it into the ledger.
+ * The one tail shared by every way money reaches this project's hold — wallet balance
+ * today, an online Razorpay payment topping the wallet up first — so the status
+ * transition, stage unlock and audit trail never drift between the two.
+ */
+const applyFundingHold = async (project, { customerId, requested, reference, meta = {} }) => {
   const result = await createHold({
     userId: customerId,
     module: HOLD_MODULE,
@@ -260,8 +253,8 @@ export const fundProject = async (customerId, projectId, amount) => {
     refId: project._id,
     amount: requested,
     reason: `Funding ${project.projectNumber}`,
-    reference: `project_fund_${project._id}_${fundedSoFar}_${requested}`,
-    meta: { projectNumber: project.projectNumber },
+    reference,
+    meta: { projectNumber: project.projectNumber, ...meta },
   });
 
   if (!result.alreadyProcessed) {
@@ -274,7 +267,7 @@ export const fundProject = async (customerId, projectId, amount) => {
       direction: 'in',
       method: 'online',
       amount: requested,
-      reference: `project_fund_${project._id}_${fundedSoFar}_${requested}`,
+      reference,
       reason: `Funding ${project.projectNumber}`,
       source: { model: 'WalletHold', id: result.hold.id },
     });
@@ -301,6 +294,7 @@ export const fundProject = async (customerId, projectId, amount) => {
         fundedTotal: project.fundedAmount,
         agreedValue: project.agreedValue,
         holdId: String(result.hold.id),
+        ...meta,
       },
     });
   }
@@ -310,6 +304,198 @@ export const fundProject = async (customerId, projectId, amount) => {
     hold: result.hold,
     alreadyProcessed: Boolean(result.alreadyProcessed),
   };
+};
+
+/**
+ * BRD C22 / §13 steps 1–2 — the customer funds the project from their wallet balance.
+ *
+ * Money does NOT move to the platform. It stays in the customer's own wallet
+ * and is marked reserved, which is the distinction that may matter a great deal
+ * to the legal position (BRD Q8).
+ */
+export const fundProject = async (customerId, projectId, amount) => {
+  const project = await ConstructionProject.findOne({ _id: projectId, customerId, ...alive });
+  if (!project) throw new ValidationError('Project not found');
+
+  const requested = await validateFundable(project, amount);
+
+  const wallet = await getAvailableBalance(customerId);
+  if (wallet.availableBalance < requested) {
+    throw new ValidationError(
+      `You have ₹${wallet.availableBalance.toLocaleString('en-IN')} available. `
+      + 'Add money to your wallet first.',
+    );
+  }
+
+  // Each top-up is its own ledger entry, so partial funding over time is a
+  // readable history rather than a single mutating number.
+  const fundedSoFar = round2(project.fundedAmount);
+  return applyFundingHold(project, {
+    customerId,
+    requested,
+    reference: `project_fund_${project._id}_${fundedSoFar}_${requested}`,
+  });
+};
+
+/**
+ * Same funding, paid by Razorpay instead of an existing wallet balance — "Pay Online"
+ * always opens a real checkout rather than failing when the wallet is short.
+ *
+ * The payment still lands in the customer's own wallet first (via `creditWallet`,
+ * right before the hold locks it) so BRD Q8's "money stays in the customer's own
+ * wallet" holds exactly as it does for a wallet-funded payment — this only automates
+ * the top-up step behind one click instead of asking the customer to visit their
+ * wallet first.
+ */
+export const createProjectFundOrder = async (customerId, projectId, amount) => {
+  const project = await ConstructionProject.findOne({ _id: projectId, customerId, ...alive });
+  if (!project) throw new ValidationError('Project not found');
+  const requested = await validateFundable(project, amount);
+
+  if (!isRazorpayConfigured()) {
+    throw new ValidationError('Online payment is not available right now. Please try again later.');
+  }
+
+  const amountPaise = Math.round(requested * 100);
+  const order = await createRazorpayOrder(
+    amountPaise,
+    'INR',
+    `PRJFUND-${String(project._id).slice(-8)}-${Date.now().toString(36)}`,
+    { module: 'construction', type: 'project_fund', projectId: String(project._id) },
+  );
+
+  // Overwrites any earlier, abandoned attempt — one online payment in flight at a time
+  // is all the UI ever offers, and an unpaid Razorpay order left behind is harmless.
+  await ConstructionProject.updateOne(
+    { _id: project._id },
+    {
+      $set: {
+        pendingFund: {
+          gatewayOrderId: order.id,
+          amount: requested,
+          status: 'pending',
+          gatewayPaymentId: '',
+          createdAt: new Date(),
+        },
+      },
+    },
+  );
+
+  return {
+    razorpay: {
+      key: getRazorpayKeyId(),
+      orderId: order.id,
+      amount: amountPaise,
+      currency: 'INR',
+      name: 'Project payment',
+      description: `${project.title || project.projectNumber} — ${project.projectNumber}`,
+      notes: { projectId: String(project._id) },
+    },
+  };
+};
+
+/**
+ * Called by the browser right after Razorpay checkout succeeds. Verifies the
+ * signature, then claims the project's `pendingFund` slot with one atomic,
+ * conditional update — the same order can fund this project at most once, no
+ * matter how many times this is retried.
+ */
+export const verifyProjectFundPayment = async (customerId, projectId, { orderId, paymentId, signature } = {}) => {
+  const project = await ConstructionProject.findOne({ _id: projectId, customerId, ...alive });
+  if (!project) throw new ValidationError('Project not found');
+
+  const orderIdClean = String(orderId || '').trim();
+  const paymentIdClean = String(paymentId || '').trim();
+  if (!orderIdClean || !paymentIdClean) throw new ValidationError('Payment details are missing');
+
+  if (!project.pendingFund || project.pendingFund.gatewayOrderId !== orderIdClean) {
+    throw new ValidationError('That payment does not belong to this project');
+  }
+  if (project.pendingFund.status === 'paid') {
+    return { project: project.toObject(), alreadyProcessed: true };
+  }
+  if (!verifyPaymentSignature(orderIdClean, paymentIdClean, String(signature || '').trim())) {
+    throw new ValidationError('Payment verification failed');
+  }
+
+  const requested = round2(project.pendingFund.amount);
+  const claimed = await ConstructionProject.findOneAndUpdate(
+    { _id: project._id, 'pendingFund.gatewayOrderId': orderIdClean, 'pendingFund.status': 'pending' },
+    { $set: { 'pendingFund.status': 'paid', 'pendingFund.gatewayPaymentId': paymentIdClean } },
+    { new: true },
+  );
+  if (!claimed) {
+    // Another call (a retry) already claimed this exact order. Same outcome.
+    const settled = await ConstructionProject.findById(project._id);
+    return { project: settled.toObject(), alreadyProcessed: true };
+  }
+
+  // The office already has this money — it was captured by Razorpay the moment
+  // checkout succeeded. If the project's own rules no longer allow a hold for it
+  // (closed/cancelled since the order was created, or the schedule moved on), the
+  // credit below still lands safely in the customer's wallet rather than vanishing;
+  // this is loud so it gets a human's attention rather than drifting quietly.
+  try {
+    await validateFundable(claimed, requested);
+  } catch (err) {
+    logger.error(
+      `[construction] online payment ${paymentIdClean} for ${claimed.projectNumber} `
+      + `captured but could not be held: ${err.message}. Crediting wallet only.`,
+    );
+    await creditWallet({
+      entityType: 'user',
+      entityId: String(customerId),
+      amount: requested,
+      description: `Payment for ${claimed.projectNumber} (could not be applied — see support)`,
+      category: 'other',
+      metadata: {
+        type: 'construction_project_fund_unapplied', projectId: String(claimed._id), gatewayPaymentId: paymentIdClean,
+      },
+      module: 'construction',
+      countAsEarning: false,
+    });
+    return { project: claimed.toObject(), alreadyProcessed: false, heldBack: true };
+  }
+
+  await creditWallet({
+    entityType: 'user',
+    entityId: String(customerId),
+    amount: requested,
+    description: `Online payment for ${claimed.projectNumber}`,
+    category: 'other',
+    metadata: {
+      type: 'construction_project_fund', projectId: String(claimed._id), gatewayOrderId: orderIdClean, gatewayPaymentId: paymentIdClean,
+    },
+    module: 'construction',
+    countAsEarning: false,
+  });
+
+  // BRD Rule 2: one record of every payment. Logged loudly rather than thrown —
+  // the money has already moved; a missing report row must not undo that.
+  try {
+    await Payment.create({
+      refType: 'construction_project_fund',
+      refId: claimed._id,
+      userId: customerId,
+      amount: requested,
+      method: 'razorpay',
+      gateway: 'razorpay',
+      gatewayOrderId: orderIdClean,
+      gatewayPaymentId: paymentIdClean,
+      status: 'success',
+      module: 'construction',
+      metadata: { projectNumber: claimed.projectNumber },
+    });
+  } catch (error) {
+    logger.error(`[construction] payment record not written for project fund ${claimed._id}: ${error.message}`);
+  }
+
+  return applyFundingHold(claimed, {
+    customerId,
+    requested,
+    reference: `project_fund_online_${paymentIdClean}`,
+    meta: { via: 'razorpay', gatewayOrderId: orderIdClean, gatewayPaymentId: paymentIdClean },
+  });
 };
 
 /** BRD C14 / C21 — the customer's project dashboard. */

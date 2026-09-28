@@ -103,6 +103,12 @@ const constructionApi = {
   /** BRD C22 — money moves into escrow, not to the contractor. */
   fundProject: async (id, amount) =>
     unwrap(await axiosInstance.post(`/construction/projects/${id}/fund`, { amount })),
+  /** "Pay Online" — get the Razorpay order to open checkout with. */
+  createProjectFundOrder: async (id, amount) =>
+    unwrap(await axiosInstance.post(`/construction/projects/${id}/fund/order`, { amount })),
+  /** After Razorpay checkout: the server verifies the payment, then holds it for the project. */
+  verifyProjectFundPayment: async (id, body) =>
+    unwrap(await axiosInstance.post(`/construction/projects/${id}/fund/verify`, body)),
   requestCashPayment: async (id, body) =>
     unwrap(await axiosInstance.post(`/construction/projects/${id}/cash-fund`, body)),
   listCustomerCashRequests: async () =>
