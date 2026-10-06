@@ -1,10 +1,50 @@
 import React, { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bike, CarTaxiFront, HardHat, Package, ShoppingBasket, UtensilsCrossed, Wrench } from "lucide-react";
+import { CarTaxiFront, ClipboardCheck, HardHat, Package, ShieldCheck, ShoppingBasket, UtensilsCrossed, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEnabledModules } from "@/modules/common/hooks/useEnabledModules";
 
+// Tab order matches the service picker. Bike rental is hidden; Security System and AMC
+// have no admin section yet, so they have no tab.
 const ADMIN_MODULES = [
+  {
+    key: "construction",
+    moduleKey: "construction",
+    label: "Construction",
+    shortLabel: "Build",
+    path: "/admin/construction",
+    icon: HardHat,
+    active: (pathname) => pathname.startsWith("/admin/construction"),
+  },
+  {
+    key: "security",
+    moduleKey: "security",
+    label: "Security System",
+    shortLabel: "Security",
+    path: "/admin/security",
+    icon: ShieldCheck,
+    active: (pathname) => pathname.startsWith("/admin/security"),
+    comingSoon: true,
+  },
+  {
+    key: "serviceProvider",
+    moduleKey: "serviceProvider",
+    label: "Home Service",
+    shortLabel: "Home",
+    path: "/admin/service-provider",
+    icon: Wrench,
+    active: (pathname) => pathname.startsWith("/admin/service-provider"),
+  },
+  {
+    key: "amc",
+    moduleKey: "amc",
+    label: "AMC",
+    shortLabel: "AMC",
+    path: "/admin/amc",
+    icon: ClipboardCheck,
+    active: (pathname) => pathname.startsWith("/admin/amc"),
+    comingSoon: true,
+  },
   {
     key: "food",
     moduleKey: "food",
@@ -24,15 +64,6 @@ const ADMIN_MODULES = [
     active: (pathname) => pathname.startsWith("/admin/quick-commerce"),
   },
   {
-    key: "porter",
-    moduleKey: "porter",
-    label: "Porter",
-    shortLabel: "Porter",
-    path: "/admin/porter",
-    icon: Package,
-    active: (pathname) => pathname.startsWith("/admin/porter"),
-  },
-  {
     key: "taxi",
     moduleKey: "taxi",
     label: "Taxi",
@@ -42,33 +73,13 @@ const ADMIN_MODULES = [
     active: (pathname) => pathname.startsWith("/admin/taxi"),
   },
   {
-    key: "bikeRent",
-    moduleKey: "bikeRent",
-    label: "Bike Rent",
-    shortLabel: "Bike",
-    path: "/admin/bike-rent",
-    icon: Bike,
-    active: (pathname) => pathname.startsWith("/admin/bike-rent"),
-  },
-  // Service Provider is live but was never listed here, so its admin section
-  // had no way in from the switcher.
-  {
-    key: "serviceProvider",
-    moduleKey: "serviceProvider",
-    label: "Services",
-    shortLabel: "Services",
-    path: "/admin/service-provider",
-    icon: Wrench,
-    active: (pathname) => pathname.startsWith("/admin/service-provider"),
-  },
-  {
-    key: "construction",
-    moduleKey: "construction",
-    label: "Construction",
-    shortLabel: "Build",
-    path: "/admin/construction",
-    icon: HardHat,
-    active: (pathname) => pathname.startsWith("/admin/construction"),
+    key: "porter",
+    moduleKey: "porter",
+    label: "Porter",
+    shortLabel: "Porter",
+    path: "/admin/porter",
+    icon: Package,
+    active: (pathname) => pathname.startsWith("/admin/porter"),
   },
 ];
 
@@ -114,9 +125,11 @@ export default function AdminModuleSwitcher({ className = "", variant = "light" 
             role="tab"
             aria-selected={isActive}
             title={module.label}
-            onClick={() => navigate(module.path)}
+            disabled={module.comingSoon}
+            onClick={() => !module.comingSoon && navigate(module.path)}
             className={cn(
               "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-2 text-[10px] font-black uppercase tracking-wide transition-all",
+              module.comingSoon && "cursor-not-allowed opacity-50",
               isDark
                 ? isActive
                   ? "bg-white text-slate-950 shadow-md shadow-black/20"

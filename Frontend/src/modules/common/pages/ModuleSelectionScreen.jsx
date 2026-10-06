@@ -26,6 +26,7 @@ const FONT = "'Poppins', sans-serif";
  * colour, so the windows and cut-outs in the drawing match the box exactly.
  * `labelColor` is a deeper shade of the accent for small text, where the accent alone is too pale.
  */
+// Order here is the order on screen. `comingSoon` cards are shown but not clickable yet.
 const ALL_MODULE_DEFINITIONS = [
   {
     id: "construction",
@@ -38,9 +39,41 @@ const ALL_MODULE_DEFINITIONS = [
     labelColor: "#B9440A",
   },
   {
+    id: "security",
+    moduleKey: "security",
+    title: "Security System",
+    tagline: "Guards, cameras and alarms",
+    path: "/security",
+    accent: "#3B4A5A",
+    tint: "#DCE1E7",
+    labelColor: "#2B3744",
+    comingSoon: true,
+  },
+  {
+    id: "serviceProvider",
+    moduleKey: "serviceProvider",
+    title: "Home Service",
+    tagline: "Repairs and cleaning",
+    path: "/services",
+    accent: "#1F7A7A",
+    tint: "#D0E8E7",
+    labelColor: "#186363",
+  },
+  {
+    id: "amc",
+    moduleKey: "amc",
+    title: "AMC",
+    tagline: "Annual maintenance and property care",
+    path: "/amc",
+    accent: "#7A8B2E",
+    tint: "#E3E9C9",
+    labelColor: "#5E6E1F",
+    comingSoon: true,
+  },
+  {
     id: "food",
     moduleKey: "food",
-    title: "Food delivery",
+    title: "Food",
     tagline: "Meals from local restaurants",
     path: "/food/user",
     accent: "#C4432B",
@@ -50,22 +83,12 @@ const ALL_MODULE_DEFINITIONS = [
   {
     id: "quickCommerce",
     moduleKey: "quickCommerce",
-    title: "Quick commerce",
+    title: "Quick",
     tagline: "Groceries in minutes",
     path: "/quick",
     accent: "#2F7D5B",
     tint: "#D7EBDF",
     labelColor: "#22694A",
-  },
-  {
-    id: "porter",
-    moduleKey: "porter",
-    title: "Courier",
-    tagline: "Send parcels across town",
-    path: "/porter",
-    accent: "#2C5F8A",
-    tint: "#D6E3EF",
-    labelColor: "#244F73",
   },
   {
     id: "taxi",
@@ -78,24 +101,14 @@ const ALL_MODULE_DEFINITIONS = [
     labelColor: "#7A5A05",
   },
   {
-    id: "bikeRent",
-    moduleKey: "bikeRent",
-    title: "Bike rental",
-    tagline: "Self-drive, by the hour",
-    path: "/bike-rent",
-    accent: "#6B4C9A",
-    tint: "#E4DCF0",
-    labelColor: "#563A82",
-  },
-  {
-    id: "serviceProvider",
-    moduleKey: "serviceProvider",
-    title: "Home services",
-    tagline: "Repairs and cleaning",
-    path: "/services",
-    accent: "#1F7A7A",
-    tint: "#D0E8E7",
-    labelColor: "#186363",
+    id: "porter",
+    moduleKey: "porter",
+    title: "Porter",
+    tagline: "Send parcels across town",
+    path: "/porter",
+    accent: "#2C5F8A",
+    tint: "#D6E3EF",
+    labelColor: "#244F73",
   },
 ];
 
@@ -190,7 +203,7 @@ export default function ModuleSelectionScreen() {
               </button>
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="mt-6 grid auto-rows-fr grid-cols-2 gap-3">
               {filteredModules.map((item, idx) => (
                 <motion.button
                   key={item.id}
@@ -199,7 +212,12 @@ export default function ModuleSelectionScreen() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.04 * idx, duration: 0.3 }}
                   onClick={() => handleSelectModule(item)}
-                  className="group flex aspect-square flex-col justify-between rounded-2xl p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
+                  disabled={item.comingSoon}
+                  className={`group flex aspect-square min-h-0 min-w-0 flex-col justify-between overflow-hidden rounded-2xl p-4 text-left transition duration-200 ${
+                    item.comingSoon
+                      ? "cursor-not-allowed opacity-70"
+                      : "hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
+                  }`}
                   style={{ backgroundColor: item.tint, border: `1px solid ${item.accent}33` }}
                 >
                   <ModulePictogram moduleKey={item.moduleKey} accent={item.accent} ink={INK} paper={item.tint} size={64} />
@@ -213,8 +231,14 @@ export default function ModuleSelectionScreen() {
                       className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold"
                       style={{ color: item.labelColor }}
                     >
-                      Open
-                      <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+                      {item.comingSoon ? (
+                        "Coming soon"
+                      ) : (
+                        <>
+                          Open
+                          <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+                        </>
+                      )}
                     </span>
                   </span>
                 </motion.button>

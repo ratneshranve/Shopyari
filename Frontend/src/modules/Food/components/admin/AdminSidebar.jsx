@@ -987,7 +987,43 @@ export default function AdminSidebar({
     return null;
   };
 
+  // Tab order matches the service picker. Bike rental is hidden. Security and AMC have no admin
+  // section yet, so their tabs are shown but cannot be opened.
   const moduleTabs = [
+    {
+      key: "construction",
+      label: "Construction",
+      enabled: enabledModules.construction,
+      visible: canAccessConstructionModule,
+      active: isConstructionAdmin,
+      onClick: () => switchAdminModule("construction"),
+    },
+    {
+      key: "security",
+      label: "Security",
+      enabled: true,
+      visible: true,
+      active: false,
+      comingSoon: true,
+      onClick: () => {},
+    },
+    {
+      key: "serviceProvider",
+      label: "Home Service",
+      enabled: enabledModules.serviceProvider,
+      visible: canAccessServiceProviderModule,
+      active: isServiceProviderAdmin,
+      onClick: () => switchAdminModule("serviceProvider"),
+    },
+    {
+      key: "amc",
+      label: "AMC",
+      enabled: true,
+      visible: true,
+      active: false,
+      comingSoon: true,
+      onClick: () => {},
+    },
     {
       key: "food",
       label: "Food",
@@ -1012,14 +1048,6 @@ export default function AdminSidebar({
       onClick: () => switchAdminModule("quick"),
     },
     {
-      key: "porter",
-      label: "Porter",
-      enabled: enabledModules.porter,
-      visible: canAccessPorterModule,
-      active: isPorterAdmin,
-      onClick: () => switchAdminModule("porter"),
-    },
-    {
       key: "taxi",
       label: "Taxi",
       enabled: enabledModules.taxi,
@@ -1028,28 +1056,12 @@ export default function AdminSidebar({
       onClick: () => switchAdminModule("taxi"),
     },
     {
-      key: "bikeRent",
-      label: "Bike",
-      enabled: enabledModules.bikeRent,
-      visible: canAccessBikeRentModule,
-      active: isBikeRentAdmin,
-      onClick: () => switchAdminModule("bikeRent"),
-    },
-    {
-      key: "serviceProvider",
-      label: "Services",
-      enabled: enabledModules.serviceProvider,
-      visible: canAccessServiceProviderModule,
-      active: isServiceProviderAdmin,
-      onClick: () => switchAdminModule("serviceProvider"),
-    },
-    {
-      key: "construction",
-      label: "Construction",
-      enabled: enabledModules.construction,
-      visible: canAccessConstructionModule,
-      active: isConstructionAdmin,
-      onClick: () => switchAdminModule("construction"),
+      key: "porter",
+      label: "Porter",
+      enabled: enabledModules.porter,
+      visible: canAccessPorterModule,
+      active: isPorterAdmin,
+      onClick: () => switchAdminModule("porter"),
     },
   ];
 
@@ -1271,15 +1283,18 @@ export default function AdminSidebar({
                       type="button"
                       role="tab"
                       aria-selected={tab.active}
-                      title={tab.label}
+                      title={tab.comingSoon ? `${tab.label} (coming soon)` : tab.label}
+                      disabled={tab.comingSoon}
                       onClick={tab.onClick}
                       className={cn(
                         "min-w-0 h-5 min-h-0 rounded-md px-0.5 py-0 text-[8px] font-bold uppercase leading-none transition-all whitespace-normal",
                         // A long label such as "Construction" needs tighter spacing to fit its third of the row.
                         tab.label.length > 8 ? "tracking-tighter" : "tracking-wide",
-                        tab.active
-                          ? cn("text-white shadow-[0_3px_8px_rgba(0,0,0,0.25)]", moduleTabColors[tab.key] || "bg-gray-600")
-                          : "text-gray-300 hover:text-white hover:bg-white/10",
+                        tab.comingSoon
+                          ? "cursor-not-allowed text-gray-600"
+                          : tab.active
+                            ? cn("text-white shadow-[0_3px_8px_rgba(0,0,0,0.25)]", moduleTabColors[tab.key] || "bg-gray-600")
+                            : "text-gray-300 hover:text-white hover:bg-white/10",
                       )}
                     >
                       {tab.label}

@@ -102,18 +102,29 @@ function Taxi({ accent, ink, paper, ...rest }) {
   );
 }
 
-/** A scooter. */
-function Bike({ accent, ink, paper, ...rest }) {
+/** A shield with a lock in it. */
+function Security({ accent, ink, paper, ...rest }) {
   return (
     <Svg {...rest}>
-      <circle cx="15" cy="47" r="9" fill="none" stroke={ink} strokeWidth="4" />
-      <circle cx="50" cy="47" r="9" fill="none" stroke={ink} strokeWidth="4" />
-      <circle cx="15" cy="47" r="2.4" fill={ink} />
-      <circle cx="50" cy="47" r="2.4" fill={ink} />
-      <path d="M15 47h20l11-25" stroke={accent} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <rect x="9" y="28" width="22" height="7" rx="3.5" fill={accent} />
-      <path d="M46 22h9" stroke={ink} strokeWidth="4" strokeLinecap="round" />
-      <path d="M46 22l4 25" stroke={ink} strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M32 6L54 14v16c0 13-9 23-22 28C19 53 10 43 10 30V14z" fill={accent} />
+      <path d="M32 6L54 14v16c0 13-9 23-22 28z" fill={ink} fillOpacity="0.18" />
+      <path d="M25 30v-5a7 7 0 0 1 14 0v5" stroke={ink} strokeWidth="3.2" fill="none" strokeLinecap="round" />
+      <rect x="22" y="30" width="20" height="15" rx="2.5" fill={ink} />
+      <circle cx="32" cy="36.5" r="2.2" fill={paper} />
+    </Svg>
+  );
+}
+
+/** A house with a wrench and a tick: scheduled upkeep. */
+function Amc({ accent, ink, paper, ...rest }) {
+  return (
+    <Svg {...rest}>
+      <path d="M6 30L32 9l26 21v25H6z" fill={accent} />
+      <rect x="26" y="40" width="12" height="15" fill={paper} />
+      <path d="M18 34l4 4 8-9" stroke={ink} strokeWidth="3.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M44 36l-6 6" stroke={ink} strokeWidth="5" strokeLinecap="round" />
+      <circle cx="46" cy="32" r="4.2" fill={ink} />
+      <path d="M48 28l3-3" stroke={ink} strokeWidth="3" strokeLinecap="round" />
     </Svg>
   );
 }
@@ -139,7 +150,8 @@ const PICTOGRAMS = {
   quickCommerce: Quick,
   porter: Porter,
   taxi: Taxi,
-  bikeRent: Bike,
+  security: Security,
+  amc: Amc,
   serviceProvider: Services,
 };
 
