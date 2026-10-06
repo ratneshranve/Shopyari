@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   ShoppingBag, ClipboardList, UtensilsCrossed, Package, Tag,
-  Store, Clock, Truck, Wallet, Star, ChefHat, MessageSquare,
+  Store, Clock, Wallet, Star, ChefHat,
   LifeBuoy, CalendarCheck, Zap, MapPin, BarChart2, ArrowDownToLine,
   Gift, TrendingUp, ChevronRight, AlertCircle, CheckCircle2,
   XCircle, Loader2, RefreshCw,
@@ -12,36 +12,69 @@ import RestaurantPageShell from "@food/components/restaurant/RestaurantPageShell
 
 const BASE = "/food/restaurant"
 
-/* ─── Quick access tiles ─────────────────────────────────── */
-const QUICK_TILES = [
-  { label: "Live Orders",     icon: ShoppingBag,    path: "live-orders",     color: "#FF6A00", bg: "#FFF3EB" },
-  { label: "All Orders",      icon: ClipboardList,  path: "orders/all",      color: "#6366F1", bg: "#EEEFFF" },
-  { label: "Menu",            icon: UtensilsCrossed,path: "menu-categories", color: "#10B981", bg: "#ECFDF5" },
-  { label: "Inventory",       icon: Package,        path: "inventory",       color: "#3B82F6", bg: "#EFF6FF" },
-  { label: "Coupons",         icon: Tag,            path: "create-coupons",  color: "#F59E0B", bg: "#FFFBEB" },
-  { label: "Outlet Info",     icon: Store,          path: "outlet-info",     color: "#8B5CF6", bg: "#F5F3FF" },
-  { label: "Timings",         icon: Clock,          path: "outlet-timings",  color: "#EC4899", bg: "#FDF2F8" },
-  { label: "Delivery",        icon: Truck,          path: "delivery-settings",color: "#0EA5E9", bg: "#F0F9FF" },
-  { label: "Finance",         icon: Wallet,         path: "hub-finance",     color: "#14B8A6", bg: "#F0FDFA" },
-  { label: "Ratings",         icon: Star,           path: "ratings-reviews", color: "#EAB308", bg: "#FEFCE8" },
-  { label: "Reservations",    icon: CalendarCheck,  path: "reservations",    color: "#6D28D9", bg: "#F5F3FF" },
-  { label: "Rush Hour",       icon: Zap,            path: "rush-hour",       color: "#F97316", bg: "#FFF7ED" },
-  { label: "Zone Setup",      icon: MapPin,         path: "zone-setup",      color: "#0F766E", bg: "#F0FDFA" },
-  { label: "Refer & Earn",    icon: Gift,           path: "refer-earn",      color: "#DB2777", bg: "#FDF2F8" },
-  { label: "Dish Ratings",    icon: ChefHat,        path: "dish-ratings",    color: "#9333EA", bg: "#FAF5FF" },
-  { label: "Support",         icon: LifeBuoy,       path: "help-centre/support", color: "#475569", bg: "#F8FAFC" },
+/* ─── Quick access, grouped to match the sidebar's own sections ────
+   Each group carries ONE signature color, shared by every icon inside it —
+   colorful and lively, but systematic (color = category) rather than each
+   tile getting its own random hue. */
+const QUICK_GROUPS = [
+  {
+    label: "Operations",
+    color: "#FF6A00",
+    items: [
+      { label: "Live Orders", icon: ShoppingBag, path: "live-orders", badgeKey: "pending" },
+      { label: "All Orders", icon: ClipboardList, path: "orders/all" },
+      { label: "Reservations", icon: CalendarCheck, path: "reservations" },
+      { label: "Rush Hour", icon: Zap, path: "rush-hour" },
+    ],
+  },
+  {
+    label: "Menu & catalog",
+    color: "#10B981",
+    items: [
+      { label: "Menu", icon: UtensilsCrossed, path: "menu-categories" },
+      { label: "Inventory", icon: Package, path: "inventory" },
+      { label: "Coupons", icon: Tag, path: "create-coupons" },
+    ],
+  },
+  {
+    label: "Outlet",
+    color: "#3B82F6",
+    items: [
+      { label: "Outlet Info", icon: Store, path: "outlet-info" },
+      { label: "Timings", icon: Clock, path: "outlet-timings" },
+      { label: "Zone Setup", icon: MapPin, path: "zone-setup" },
+    ],
+  },
+  {
+    label: "Finance & growth",
+    color: "#8B5CF6",
+    items: [
+      { label: "Finance Hub", icon: Wallet, path: "hub-finance" },
+      { label: "Withdrawals", icon: ArrowDownToLine, path: "withdrawal-history" },
+      { label: "Refer & Earn", icon: Gift, path: "refer-earn" },
+    ],
+  },
+  {
+    label: "Feedback",
+    color: "#EC4899",
+    items: [
+      { label: "Ratings", icon: Star, path: "ratings-reviews" },
+      { label: "Dish Ratings", icon: ChefHat, path: "dish-ratings" },
+      { label: "Support", icon: LifeBuoy, path: "help-centre/support" },
+    ],
+  },
 ]
 
 /* ─── Order status chips ─────────────────────────────────── */
 const STATUS_CONFIG = {
-  pending:          { label: "Pending",       color: "text-amber-600",  bg: "bg-amber-50 dark:bg-amber-900/20",  border: "border-amber-200 dark:border-amber-800/40" },
-  confirmed:        { label: "Confirmed",     color: "text-blue-600",   bg: "bg-blue-50 dark:bg-blue-900/20",    border: "border-blue-200 dark:border-blue-800/40" },
-  preparing:        { label: "Preparing",     color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-900/20",border: "border-orange-200 dark:border-orange-800/40" },
-  ready:            { label: "Ready",         color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-900/20",border: "border-purple-200 dark:border-purple-800/40" },
-  out_for_delivery: { label: "Out",           color: "text-cyan-600",   bg: "bg-cyan-50 dark:bg-cyan-900/20",    border: "border-cyan-200 dark:border-cyan-800/40" },
-  delivered:        { label: "Delivered",     color: "text-green-600",  bg: "bg-green-50 dark:bg-green-900/20",  border: "border-green-200 dark:border-green-800/40" },
-  completed:        { label: "Completed",     color: "text-green-600",  bg: "bg-green-50 dark:bg-green-900/20",  border: "border-green-200 dark:border-green-800/40" },
-  cancelled:        { label: "Cancelled",     color: "text-red-600",    bg: "bg-red-50 dark:bg-red-900/20",      border: "border-red-200 dark:border-red-800/40" },
+  pending: { label: "Pending", color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-900/20", border: "border-amber-200 dark:border-amber-800/40" },
+  confirmed: { label: "Confirmed", color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-900/20", border: "border-blue-200 dark:border-blue-800/40" },
+  preparing: { label: "Preparing", color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-900/20", border: "border-orange-200 dark:border-orange-800/40" },
+  ready: { label: "Ready", color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-900/20", border: "border-purple-200 dark:border-purple-800/40" },
+  out_for_delivery: { label: "Out", color: "text-cyan-600", bg: "bg-cyan-50 dark:bg-cyan-900/20", border: "border-cyan-200 dark:border-cyan-800/40" },
+  delivered: { label: "Delivered", color: "text-green-600", bg: "bg-green-50 dark:bg-green-900/20", border: "border-green-200 dark:border-green-800/40" },
+  completed: { label: "Completed", color: "text-green-600", bg: "bg-green-50 dark:bg-green-900/20", border: "border-green-200 dark:border-green-800/40" },
+  cancelled: { label: "Cancelled", color: "text-red-600", bg: "bg-red-50 dark:bg-red-900/20", border: "border-red-200 dark:border-red-800/40" },
 }
 
 function getGreeting() {
@@ -96,10 +129,10 @@ function getOrderNetRevenue(order) {
   // Fallback when pricing is incomplete but ledger payout exists
   const explicit = Number(
     order?.payout ??
-      order?.restaurantEarning ??
-      order?.restaurantShare ??
-      pricing?.restaurantShare ??
-      0,
+    order?.restaurantEarning ??
+    order?.restaurantShare ??
+    pricing?.restaurantShare ??
+    0,
   )
   return Number.isFinite(explicit) && explicit > 0 ? explicit : 0
 }
@@ -110,24 +143,48 @@ function getMonthRange(reference = new Date()) {
   return { start, end }
 }
 
-/* ─── Stat card ──────────────────────────────────────────── */
-function StatCard({ label, value, sub, icon: Icon, color, loading }) {
+/* ─── Stat card — hero card in solid brand orange, the other three each
+   get a full soft-color wash in their own signature color (not just a
+   tinted icon chip), so the row reads as genuinely colorful at a glance. ── */
+function StatCard({ label, value, sub, icon: Icon, loading, tone = "default", tint = "#FF6A00" }) {
+  const isHero = tone === "hero"
   return (
-    <div className="bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 p-4 flex items-start gap-3">
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: color + "18" }}>
-        <Icon className="w-5 h-5" style={{ color }} strokeWidth={2} />
+    <div
+      className={`relative overflow-hidden rounded-2xl border p-4 flex flex-col gap-3 transition-shadow duration-200 ${isHero
+          ? "bg-[#FF6A00] border-[#FF6A00] shadow-[0_14px_28px_-14px_rgba(255,106,0,0.5)]"
+          : "dark:border-gray-800 hover:shadow-[0_14px_26px_-14px_rgba(16,24,40,0.22)]"
+        }`}
+      style={!isHero ? { background: `linear-gradient(165deg, ${tint}20, ${tint}09)`, borderColor: `${tint}38` } : undefined}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className={`text-[10.5px] font-bold uppercase tracking-[0.12em] truncate ${isHero ? "text-white/75" : "text-gray-500 dark:text-gray-400"
+            }`}
+        >
+          {label}
+        </span>
+        <span
+          className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm"
+          style={{ background: isHero ? "rgba(255,255,255,0.15)" : tint }}
+        >
+          <Icon className="w-4 h-4 text-white" strokeWidth={2} />
+        </span>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-gray-400 dark:text-gray-500 mb-1 truncate">{label}</p>
-        {loading ? (
-          <div className="h-6 w-16 bg-gray-100 dark:bg-gray-800 rounded animate-pulse" />
-        ) : (
-          <p className="text-xl font-bold text-gray-900 dark:text-white leading-tight">{value}</p>
-        )}
-        {sub && !loading && (
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 truncate">{sub}</p>
-        )}
-      </div>
+      {loading ? (
+        <div className={`h-7 w-20 rounded-md animate-pulse ${isHero ? "bg-white/20" : "bg-white/50 dark:bg-gray-800"}`} />
+      ) : (
+        <p
+          className={`text-[22px] font-bold leading-none tracking-tight tabular-nums ${isHero ? "text-white" : "text-gray-900 dark:text-white"
+            }`}
+        >
+          {value}
+        </p>
+      )}
+      {sub && !loading && (
+        <p className={`text-[11px] font-medium truncate ${isHero ? "text-white/70" : "text-gray-500 dark:text-gray-400"}`}>
+          {sub}
+        </p>
+      )}
     </div>
   )
 }
@@ -144,15 +201,15 @@ function OrderRow({ order, onClick }) {
       onClick={onClick}
       className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors text-left"
     >
-      <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300 flex-shrink-0">
+      <div className="w-8 h-8 rounded-full bg-[#FF6A00]/10 flex items-center justify-center text-xs font-bold text-[#FF6A00] flex-shrink-0">
         {name.charAt(0).toUpperCase()}
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{name}</p>
-        <p className="text-xs text-gray-400 dark:text-gray-500">#{id} · {fmtDate(order.createdAt)}</p>
+        <p className="text-xs text-gray-400 dark:text-gray-500 tabular-nums">#{id} · {fmtDate(order.createdAt)}</p>
       </div>
       <div className="flex flex-col items-end gap-1 flex-shrink-0">
-        <p className="text-sm font-bold text-gray-900 dark:text-white">{fmtCurrency(amount)}</p>
+        <p className="text-sm font-bold text-gray-900 dark:text-white tabular-nums">{fmtCurrency(amount)}</p>
         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${cfg.bg} ${cfg.color} ${cfg.border}`}>
           {cfg.label}
         </span>
@@ -207,10 +264,10 @@ export default function Dashboard() {
           try {
             localStorage.setItem("restaurant_online_status", JSON.stringify(isOnline))
             window.dispatchEvent(new CustomEvent("restaurantStatusChanged", { detail: { isOnline } }))
-          } catch {}
+          } catch { }
         }
       }
-    } catch {}
+    } catch { }
 
     setStatsLoading(true)
     setOrdersLoading(true)
@@ -280,7 +337,7 @@ export default function Dashboard() {
         monthLabel,
       })
       setRecentOrders(recentData.slice(0, 8))
-    } catch {} finally {
+    } catch { } finally {
       setStatsLoading(false)
       setOrdersLoading(false)
       if (showRefresh) setRefreshing(false)
@@ -294,16 +351,21 @@ export default function Dashboard() {
 
   return (
     <RestaurantPageShell hideHeader maxWidth="6xl" contentClassName="!py-0 !px-0">
-      <div className="bg-white dark:bg-[#111] border-b border-gray-100 dark:border-gray-800 px-4 sm:px-6 lg:px-8 pt-5 pb-6">
+      <div className="bg-white dark:bg-[#111] border-b border-gray-100 dark:border-gray-800 px-4 sm:px-6 lg:px-8 pt-6 pb-7">
         <div className="max-w-6xl mx-auto">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-medium text-gray-400 dark:text-gray-500 mb-1">{today}</p>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-tight">
-                {getGreeting()} 👋
+              <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-[0.14em] mb-1.5">
+                {today}
+              </p>
+              <h1 className="text-2xl sm:text-[28px] font-bold text-gray-900 dark:text-white leading-none tracking-tight">
+                {getGreeting()}
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 truncate max-w-xs">
-                {restaurantName}
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1.5 flex items-center gap-1.5 min-w-0">
+                <Store className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" strokeWidth={1.8} />
+                <span className="truncate max-w-[200px] sm:max-w-xs font-medium text-gray-600 dark:text-gray-300">
+                  {restaurantName}
+                </span>
               </p>
             </div>
 
@@ -311,11 +373,10 @@ export default function Dashboard() {
               {/* Status pill */}
               <button
                 onClick={() => navigate(`${BASE}/status`)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                  status === "Online"
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${status === "Online"
                     ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800/40"
                     : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700"
-                }`}
+                  }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${status === "Online" ? "bg-green-500 animate-pulse" : "bg-gray-400"}`} />
                 {status}
@@ -332,16 +393,11 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Stat cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+          {/* Stat cards — one hero metric, three supporting ones, one accent color */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
             <StatCard
-              label="Monthly Orders" icon={ShoppingBag} color="#FF6A00"
-              value={stats.monthlyOrders ?? "—"}
-              sub={stats.monthLabel || "This month"}
-              loading={statsLoading}
-            />
-            <StatCard
-              label="Monthly Revenue" icon={TrendingUp} color="#10B981"
+              tone="hero"
+              label="Revenue" icon={TrendingUp}
               value={
                 stats.monthlyRevenue !== null && stats.monthlyRevenue !== undefined
                   ? fmtRevenue(stats.monthlyRevenue)
@@ -351,13 +407,19 @@ export default function Dashboard() {
               loading={statsLoading}
             />
             <StatCard
-              label="Pending" icon={AlertCircle} color="#F59E0B"
+              label="Orders" icon={ShoppingBag} tint="#3B82F6"
+              value={stats.monthlyOrders ?? "—"}
+              sub={stats.monthLabel || "This month"}
+              loading={statsLoading}
+            />
+            <StatCard
+              label="Pending" icon={AlertCircle} tint="#F59E0B"
               value={stats.pending ?? "—"}
               sub="Need action"
               loading={statsLoading}
             />
             <StatCard
-              label="Completed" icon={CheckCircle2} color="#6366F1"
+              label="Completed" icon={CheckCircle2} tint="#10B981"
               value={stats.completed ?? "—"}
               sub={stats.monthLabel ? `Delivered · ${stats.monthLabel}` : "Delivered this month"}
               loading={statsLoading}
@@ -366,38 +428,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-7">
 
-        {/* ── Quick Access ───────────────────────────────────── */}
-        <section>
-          <h2 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 uppercase tracking-widest">
-            Quick access
-          </h2>
-          <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2 sm:gap-3">
-            {QUICK_TILES.map((tile) => {
-              const Icon = tile.icon
-              return (
-                <button
-                  key={tile.path}
-                  onClick={() => navigate(`${BASE}/${tile.path}`)}
-                  className="flex flex-col items-center gap-2 p-3 bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-gray-200 dark:hover:border-gray-700 hover:shadow-sm active:scale-95 transition-all duration-150"
-                >
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                    style={{ background: tile.bg }}
-                  >
-                    <Icon className="w-5 h-5" style={{ color: tile.color }} strokeWidth={2} />
-                  </div>
-                  <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-400 text-center leading-tight">
-                    {tile.label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-
-        {/* ── Two-col layout for desktop ─────────────────────── */}
+        {/* ── Two-col layout for desktop — recent orders leads the page ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           {/* Recent orders — takes 2 cols */}
@@ -441,16 +474,14 @@ export default function Dashboard() {
 
             {/* Go live CTA */}
             <div
-              className={`rounded-2xl p-4 border ${
-                status === "Online"
+              className={`rounded-2xl p-4 border ${status === "Online"
                   ? "bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800/30"
                   : "bg-[#FF6A00]/5 dark:bg-[#FF6A00]/10 border-[#FF6A00]/20"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3 mb-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                  status === "Online" ? "bg-green-100 dark:bg-green-900/30" : "bg-[#FF6A00]/10"
-                }`}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${status === "Online" ? "bg-green-100 dark:bg-green-900/30" : "bg-[#FF6A00]/10"
+                  }`}>
                   {status === "Online"
                     ? <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />
                     : <XCircle className="w-5 h-5 text-[#FF6A00]" />
@@ -458,7 +489,7 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-gray-900 dark:text-white">
-                    {status === "Online" ? "You're live!" : "You're offline"}
+                    {status === "Online" ? "You're live" : "You're offline"}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
                     {status === "Online" ? "Accepting new orders" : "Not accepting orders"}
@@ -467,11 +498,10 @@ export default function Dashboard() {
               </div>
               <button
                 onClick={() => navigate(`${BASE}/status`)}
-                className={`w-full h-9 rounded-xl text-sm font-semibold transition-colors ${
-                  status === "Online"
+                className={`w-full h-9 rounded-xl text-sm font-semibold transition-colors ${status === "Online"
                     ? "bg-green-600 hover:bg-green-700 text-white"
                     : "bg-[#FF6A00] hover:bg-[#e05e00] text-white"
-                }`}
+                  }`}
               >
                 {status === "Online" ? "Manage status" : "Go online"}
               </button>
@@ -479,15 +509,15 @@ export default function Dashboard() {
 
             {/* Quick navigation links */}
             <div className="bg-white dark:bg-[#111] rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
-              <p className="text-xs font-bold text-gray-400 dark:text-gray-600 uppercase tracking-widest px-4 pt-4 pb-2">
+              <p className="text-[11px] font-bold text-gray-400 dark:text-gray-600 uppercase tracking-[0.14em] px-4 pt-4 pb-2">
                 Quick links
               </p>
               {[
-                { label: "Live Orders",     icon: ShoppingBag,    path: "live-orders",          badge: stats.pending },
-                { label: "Outlet Timings",  icon: Clock,          path: "outlet-timings" },
-                { label: "Rush Hour",       icon: Zap,            path: "rush-hour" },
-                { label: "Withdrawal",      icon: ArrowDownToLine,path: "withdrawal-history" },
-                { label: "Refer & Earn",    icon: Gift,           path: "refer-earn" },
+                { label: "Live Orders", icon: ShoppingBag, path: "live-orders", badge: stats.pending },
+                { label: "Outlet Timings", icon: Clock, path: "outlet-timings" },
+                { label: "Rush Hour", icon: Zap, path: "rush-hour" },
+                { label: "Withdrawal", icon: ArrowDownToLine, path: "withdrawal-history" },
+                { label: "Refer & Earn", icon: Gift, path: "refer-earn" },
               ].map(({ label, icon: Icon, path, badge }) => (
                 <button
                   key={path}
@@ -518,9 +548,9 @@ export default function Dashboard() {
                 </button>
               </div>
               {[
-                { label: "Finance Details",    icon: BarChart2,       path: "finance-details" },
-                { label: "Download Report",    icon: ArrowDownToLine, path: "download-report" },
-                { label: "Bank Details",       icon: Store,           path: "update-bank-details" },
+                { label: "Finance Details", icon: BarChart2, path: "finance-details" },
+                { label: "Download Report", icon: ArrowDownToLine, path: "download-report" },
+                { label: "Bank Details", icon: Store, path: "update-bank-details" },
               ].map(({ label, icon: Icon, path }) => (
                 <button
                   key={path}
@@ -535,6 +565,51 @@ export default function Dashboard() {
             </div>
           </section>
         </div>
+
+        {/* ── Quick Access — grouped like the sidebar, one color per group ── */}
+        <section>
+          <h2 className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-[0.14em] mb-4">
+            Quick access
+          </h2>
+          <div className="space-y-5">
+            {QUICK_GROUPS.map((group) => (
+              <div key={group.label}>
+                <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-600 mb-2 px-0.5">
+                  {group.label}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {group.items.map((tile) => {
+                    const Icon = tile.icon
+                    const badgeValue = tile.badgeKey ? stats[tile.badgeKey] : null
+                    return (
+                      <button
+                        key={tile.path}
+                        onClick={() => navigate(`${BASE}/${tile.path}`)}
+                        className="group flex flex-col items-center gap-2 p-3 w-[78px] flex-shrink-0 bg-white dark:bg-[#111] rounded-2xl border dark:border-gray-800 hover:shadow-[0_10px_20px_-12px_rgba(16,24,40,0.18)] active:scale-95 transition-all duration-150"
+                        style={{ borderColor: `${group.color}26` }}
+                      >
+                        <span
+                          className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                          style={{ background: `${group.color}17` }}
+                        >
+                          <Icon className="w-[18px] h-[18px]" style={{ color: group.color }} strokeWidth={1.8} />
+                          {badgeValue > 0 && (
+                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white dark:border-[#111]">
+                              {badgeValue > 9 ? "9+" : badgeValue}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-400 text-center leading-tight">
+                          {tile.label}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </RestaurantPageShell>
   )

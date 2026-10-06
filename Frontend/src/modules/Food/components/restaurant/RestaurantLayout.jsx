@@ -468,23 +468,26 @@ export default function RestaurantLayout() {
           className="flex-1 flex flex-col h-screen min-h-0 overflow-hidden transition-[margin] duration-200"
           style={{ marginLeft: isDesktop ? sidebarW : 0 }}
         >
-          {/* ── Header ── */}
-          <header className="flex-shrink-0 z-30 bg-white dark:bg-[#111] border-b border-gray-100 dark:border-gray-800 h-14 flex items-center px-4 gap-3">
+          {/* ── Header — vivid brand gradient, glass controls on top ── */}
+          <header
+            className="relative overflow-hidden flex-shrink-0 z-30 h-14 flex items-center px-4 gap-3"
+            style={{ background: "linear-gradient(120deg, #FF7A1A 0%, #FF3D71 55%, #7C3AED 100%)" }}
+          >
             {/* Mobile hamburger */}
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 flex-shrink-0"
+              className="relative lg:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm text-white hover:bg-white/25 transition-colors flex-shrink-0"
             >
               <Menu className="w-4.5 h-4.5" style={{ width: 18, height: 18 }} />
             </button>
 
             {/* Restaurant info */}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-gray-900 dark:text-white truncate leading-tight">
+            <div className="relative flex-1 min-w-0">
+              <p className="text-sm font-bold text-white truncate leading-tight">
                 {restaurantName}
               </p>
               {restaurantData?.location?.city && (
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 truncate leading-tight flex items-center gap-1">
+                <p className="text-[11px] text-white/70 truncate leading-tight flex items-center gap-1">
                   <MapPin className="w-3 h-3 flex-shrink-0" />
                   {restaurantData.location.city}
                 </p>
@@ -494,31 +497,31 @@ export default function RestaurantLayout() {
             {/* Status pill */}
             <button
               onClick={() => navigate(`${BASE}/status`)}
-              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors flex-shrink-0 ${
+              className={`relative hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border backdrop-blur-sm transition-colors flex-shrink-0 ${
                 status === "Online"
-                  ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800/40"
-                  : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-700"
+                  ? "bg-green-400/20 text-white border-green-300/40"
+                  : "bg-white/15 text-white/90 border-white/25"
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${status === "Online" ? "bg-green-500" : "bg-gray-400"}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${status === "Online" ? "bg-green-300" : "bg-white/50"}`} />
               {status}
             </button>
 
             {/* Notifications */}
             <button
               onClick={() => navigate(`${BASE}/notifications`)}
-              className="relative w-9 h-9 flex items-center justify-center rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0"
+              className="relative w-9 h-9 flex items-center justify-center rounded-xl text-white hover:bg-white/15 transition-colors flex-shrink-0"
             >
               <Bell className="w-[18px] h-[18px]" strokeWidth={1.8} />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF6A00] border-2 border-white dark:border-[#111]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-white border-2 border-transparent" />
               )}
             </button>
 
             {/* Settings / Profile avatar */}
             <button
               onClick={() => navigate(`${BASE}/profile`)}
-              className="w-9 h-9 rounded-xl bg-[#FF6A00]/10 flex items-center justify-center text-[#FF6A00] hover:bg-[#FF6A00]/20 transition-colors flex-shrink-0"
+              className="relative w-9 h-9 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/25 transition-colors flex-shrink-0"
             >
               <User className="w-[18px] h-[18px]" strokeWidth={2} />
             </button>
