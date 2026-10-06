@@ -12,16 +12,15 @@ function handleServiceTabChange(navigate, tab) {
   if (tab === "quick") navigate("/quick");
   else if (tab === "porter") navigate("/porter");
   else if (tab === "taxi") navigate("/taxi");
-  else if (tab === "bike") navigate("/bike-rent");
   else navigate("/food/user");
 }
 
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
 /**
- * Same page-shell pattern Bike Rent uses (see bikeRent/user/components/ui/index.jsx) —
+ * Same page-shell pattern the other service modules use —
  * reuses Food's own HomeHeader/useLocation/useLocationSelector directly instead of a
- * bespoke look, so /services feels like the same app as Food/Taxi/Bike Rent.
+ * bespoke look, so /services feels like the same app as Food/Taxi.
  */
 import AppMobileFrame from "@/modules/common/components/AppMobileFrame";
 
@@ -88,7 +87,7 @@ export function ServiceProviderPageShell({
 }
 
 /** Simple back+title bar for inner funnel screens (category → service → book), matching
- *  Bike Rent's own BikeRentPageHeader look exactly. */
+ *  look exactly. */
 export function ServiceProviderPageHeader({ title, subtitle, onBack, backTo, right, className }) {
   const navigate = useNavigate();
   const handleBack = () => {

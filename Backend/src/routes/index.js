@@ -38,7 +38,6 @@ import onboardingFeeRoutes from "../modules/common/routes/onboardingFee.routes.j
 import driverOnboardingAdminRoutes from "../modules/common/routes/driverOnboardingAdmin.routes.js";
 import porterRoutes from "../modules/porter/routes/porter.routes.js";
 import taxiRoutes from "../modules/taxi/routes/taxi.routes.js";
-import bikeRentRoutes from "../modules/bike-rent/routes/bikeRent.routes.js";
 import serviceProviderRoutes from "../modules/service-provider/routes/serviceProvider.routes.js";
 import constructionRoutes from "../modules/construction/routes/construction.routes.js";
 import locationRoutes from "../core/location/location.routes.js";
@@ -166,7 +165,6 @@ router.use("/fcm-tokens", fcmRoutes);
 router.use("/v1/quick-commerce", quickCommerceRoutes);
 router.use("/v1/porter", porterRoutes);
 router.use("/v1/taxi", taxiRoutes);
-router.use("/v1/bike-rent", bikeRentRoutes);
 router.use("/v1/service-provider", serviceProviderRoutes);
 router.use("/v1/construction", constructionRoutes);
 router.use("/v1/seller", sellerRoutes);

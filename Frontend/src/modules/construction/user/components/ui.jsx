@@ -49,7 +49,6 @@ function handleServiceTabChange(navigate, tab) {
   if (tab === "quick") navigate("/quick");
   else if (tab === "porter") navigate("/porter");
   else if (tab === "taxi") navigate("/taxi");
-  else if (tab === "bike") navigate("/bike-rent");
   else if (tab === "services") navigate("/services");
   else if (tab === "construction") navigate("/construction");
   else navigate("/food/user");

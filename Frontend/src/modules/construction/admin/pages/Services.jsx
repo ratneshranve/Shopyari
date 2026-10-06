@@ -20,7 +20,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import MediaUploadField from "@/modules/bikeRent/shared/components/MediaUploadField";
+import MediaUploadField from "@/shared/components/MediaUploadField";
 import constructionAdminApi from "../services/adminApi";
 import ChipListEditor from "../components/ChipListEditor";
 import {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertCircle, Loader2, MapPin, Pencil, Wrench, X } from "lucide-react";
-import MediaUploadField from "@/modules/bikeRent/shared/components/MediaUploadField";
+import MediaUploadField from "@/shared/components/MediaUploadField";
 import ServiceProviderLayout from "../components/ServiceProviderLayout";
 import serviceProviderApi from "../services/providerApi";
 

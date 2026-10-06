@@ -78,9 +78,6 @@ const resolveBackPath = ({ pathname, search, state }) => {
       return "/profile?from=porter"
     }
     const from = String(searchParams.get('from') || '').toLowerCase()
-    if (from === 'bike-rent' || from === 'bike' || from === 'bike_rent') {
-      return "/bike-rent"
-    }
     if (from === 'taxi') {
       return "/taxi"
     }
@@ -97,9 +94,6 @@ const resolveBackPath = ({ pathname, search, state }) => {
 
   {
     const from = String(searchParams.get('from') || '').toLowerCase()
-    if (from === 'bike-rent' || from === 'bike' || from === 'bike_rent') {
-      return "/bike-rent"
-    }
     if (from === 'taxi') {
       return "/taxi"
     }

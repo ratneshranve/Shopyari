@@ -27,7 +27,6 @@ const ROLES = {
   DELIVERY_PARTNER: "DELIVERY_PARTNER",
   ADMIN: "ADMIN",
   SELLER: "SELLER",
-  BIKE_VENDOR: "BIKE_VENDOR",
   CONTRACTOR: "CONTRACTOR",
   SERVICE_PROVIDER: "SERVICE_PROVIDER",
 };
@@ -1032,13 +1031,6 @@ export const getProfile = async (userId, role) => {
       break;
     }
 
-    case ROLES.BIKE_VENDOR: {
-      const { getBikeVendorProfile } = await import(
-        "../../modules/bike-rent/services/bikeVendor.service.js"
-      );
-      profile = await getBikeVendorProfile(id);
-      break;
-    }
     case ROLES.CONTRACTOR: {
       const { getContractorProfile } = await import(
         "../../modules/construction/services/contractorAuth.service.js"
@@ -1081,7 +1073,6 @@ const ADMIN_SERVICES_ALLOWED = [
   "quickCommerce",
   "porter",
   "taxi",
-  "bikeRent",
   "serviceProvider",
   "construction",
 ];

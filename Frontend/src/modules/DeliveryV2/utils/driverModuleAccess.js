@@ -17,7 +17,6 @@ export const DRIVER_MODULE_LABELS = {
   porter: "Porter",
   parcel: "Parcel",
   taxi: "Taxi",
-  "bike-rent": "Bike Rent",
 };
 
 /** Short labels for the feed module switcher (Admin-style). */
@@ -27,7 +26,6 @@ export const DRIVER_MODULE_SHORT_LABELS = {
   porter: "Porter",
   parcel: "Parcel",
   taxi: "Taxi",
-  "bike-rent": "Bike",
 };
 
 export const DRIVER_SWITCHER_MODULE_ORDER = [
@@ -35,7 +33,6 @@ export const DRIVER_SWITCHER_MODULE_ORDER = [
   "quick-commerce",
   "porter",
   "taxi",
-  "bike-rent",
 ];
 
 export const normalizeDriverModuleKey = (raw) => {
@@ -45,9 +42,6 @@ export const normalizeDriverModuleKey = (raw) => {
     .replace(/_/g, "-");
   if (key === "quick" || key === "quickcommerce" || key === "quick-commerce") {
     return "quick-commerce";
-  }
-  if (key === "bikerent" || key === "bike" || key === "bike-rent") {
-    return "bike-rent";
   }
   return key;
 };

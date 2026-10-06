@@ -131,7 +131,6 @@ function getModuleFromConfig(config) {
 
 const ACCESS_TOKEN_ALIASES = {
   seller: ["auth_seller"],
-  bike_vendor: ["auth_bike_vendor"],
 };
 
 function getAccessToken(config) {

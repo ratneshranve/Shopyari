@@ -54,7 +54,7 @@ export async function uploadSingleMediaFile(file, folder, allowVideo = false) {
  * Already-remote items are left unchanged. Throws on first failure.
  */
 export async function uploadDeferredMediaItems(items = [], {
-  folder = "bike-rent",
+  folder = "media",
   allowVideo = false,
   onProgress,
 } = {}) {
@@ -168,7 +168,7 @@ export default function MediaUploadField({
   label,
   value = "",
   onChange,
-  folder = "bike-rent",
+  folder = "media",
   accept = "image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf",
   multiple = false,
   disabled = false,

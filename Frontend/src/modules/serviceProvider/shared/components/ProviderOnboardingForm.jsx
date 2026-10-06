@@ -13,7 +13,7 @@ import {
   User,
   Wrench,
 } from "lucide-react";
-import MediaUploadField from "@/modules/bikeRent/shared/components/MediaUploadField";
+import MediaUploadField from "@/shared/components/MediaUploadField";
 
 const STEPS = [
   { id: 1, label: "Basic Info", icon: User },

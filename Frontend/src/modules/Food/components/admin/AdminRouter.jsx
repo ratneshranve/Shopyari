@@ -24,9 +24,6 @@ const PorterAdminRoutes = lazy(
 const TaxiAdminRoutes = lazy(
   () => import("@/modules/taxi/admin/routes/index"),
 );
-const BikeRentAdminRoutes = lazy(
-  () => import("@/modules/bikeRent/admin/routes/index"),
-);
 const ServiceProviderAdminRoutes = lazy(
   () => import("@/modules/serviceProvider/admin/routes/index"),
 );
@@ -452,9 +449,6 @@ export default function AdminRouter() {
 
           {/* Taxi Admin Routes */}
           <Route path="taxi/*" element={<TaxiAdminRoutes />} />
-
-          {/* Bike Rent Admin Routes */}
-          <Route path="bike-rent/*" element={<BikeRentAdminRoutes />} />
 
           {/* Service Provider Admin Routes */}
           <Route path="service-provider/*" element={<ServiceProviderAdminRoutes />} />

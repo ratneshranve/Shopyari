@@ -39,7 +39,6 @@ function normalizeModuleFromPath(pathname = window.location.pathname) {
   if (pathname.includes("/delivery")) return "delivery";
   if (pathname.includes("/admin")) return "admin";
   if (pathname.includes("/seller")) return "seller";
-  if (pathname.includes("/bike-rent/vendor")) return "bike_vendor";
   // Contractors run inside the same app but authenticate separately (BRD Q19),
   // so their pushes have to resolve against their own token, not the customer's.
   // Without this line a contractor falls through to "user" and registration is
@@ -51,7 +50,6 @@ function normalizeModuleFromPath(pathname = window.location.pathname) {
 function getModuleAccessToken(moduleName) {
   const candidates = [`${moduleName}_accessToken`];
   if (moduleName === "seller") candidates.push("auth_seller");
-  if (moduleName === "bike_vendor") candidates.push("auth_bike_vendor");
   if (moduleName === "contractor") candidates.push("auth_contractor");
   for (const key of candidates) {
     const token = localStorage.getItem(key);
@@ -486,7 +484,7 @@ async function saveTokenByModule(moduleName, token, platform = "web") {
     await deliveryAPI.saveFcmToken(token, platform);
     return;
   }
-  if (moduleName === "seller" || moduleName === "bike_vendor") {
+  if (moduleName === "seller") {
     await saveOwnerFcmToken(moduleName, token, platform);
     return;
   }

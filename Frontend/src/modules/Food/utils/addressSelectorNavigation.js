@@ -8,7 +8,6 @@ export const ADDRESS_SELECTOR_CONTEXT_KEY = "addressSelectorContext";
 
 export const ADDRESS_SELECTOR_MODULES = {
   FOOD: "food",
-  BIKE_RENT: "bike-rent",
   TAXI: "taxi",
   PORTER: "porter",
   QUICK: "quick",
@@ -18,7 +17,6 @@ export const ADDRESS_SELECTOR_MODULES = {
 
 const MODULE_HOME = {
   [ADDRESS_SELECTOR_MODULES.FOOD]: "/food/user",
-  [ADDRESS_SELECTOR_MODULES.BIKE_RENT]: "/bike-rent",
   [ADDRESS_SELECTOR_MODULES.TAXI]: "/taxi",
   [ADDRESS_SELECTOR_MODULES.PORTER]: "/porter",
   [ADDRESS_SELECTOR_MODULES.QUICK]: "/quick",
@@ -28,10 +26,6 @@ const MODULE_HOME = {
 
 const MODULE_ALIASES = {
   food: ADDRESS_SELECTOR_MODULES.FOOD,
-  "bike-rent": ADDRESS_SELECTOR_MODULES.BIKE_RENT,
-  bike_rent: ADDRESS_SELECTOR_MODULES.BIKE_RENT,
-  bike: ADDRESS_SELECTOR_MODULES.BIKE_RENT,
-  bikerent: ADDRESS_SELECTOR_MODULES.BIKE_RENT,
   taxi: ADDRESS_SELECTOR_MODULES.TAXI,
   porter: ADDRESS_SELECTOR_MODULES.PORTER,
   quick: ADDRESS_SELECTOR_MODULES.QUICK,
@@ -55,7 +49,6 @@ export function detectAddressSelectorModuleFromPath(pathname = "") {
   const path = String(pathname || "");
   if (path.startsWith("/construction")) return ADDRESS_SELECTOR_MODULES.CONSTRUCTION;
   if (path.startsWith("/services") || path.startsWith("/service-provider")) return ADDRESS_SELECTOR_MODULES.SERVICES;
-  if (path.startsWith("/bike-rent")) return ADDRESS_SELECTOR_MODULES.BIKE_RENT;
   if (path.startsWith("/taxi")) return ADDRESS_SELECTOR_MODULES.TAXI;
   if (path.startsWith("/porter")) return ADDRESS_SELECTOR_MODULES.PORTER;
   if (path.startsWith("/quick")) return ADDRESS_SELECTOR_MODULES.QUICK;
@@ -73,7 +66,6 @@ export function detectAddressSelectorModuleFromPath(pathname = "") {
     if (lastPath) {
       if (lastPath.startsWith("/construction")) return ADDRESS_SELECTOR_MODULES.CONSTRUCTION;
       if (lastPath.startsWith("/services")) return ADDRESS_SELECTOR_MODULES.SERVICES;
-      if (lastPath.startsWith("/bike-rent")) return ADDRESS_SELECTOR_MODULES.BIKE_RENT;
       if (lastPath.startsWith("/taxi")) return ADDRESS_SELECTOR_MODULES.TAXI;
       if (lastPath.startsWith("/porter")) return ADDRESS_SELECTOR_MODULES.PORTER;
       if (lastPath.startsWith("/quick")) return ADDRESS_SELECTOR_MODULES.QUICK;
@@ -106,7 +98,6 @@ function pathBelongsToModule(path, moduleKey) {
   if (module === ADDRESS_SELECTOR_MODULES.SERVICES) {
     return pathname.startsWith("/services") || pathname.startsWith("/service-provider");
   }
-  if (module === ADDRESS_SELECTOR_MODULES.BIKE_RENT) return pathname.startsWith("/bike-rent");
   if (module === ADDRESS_SELECTOR_MODULES.TAXI) return pathname.startsWith("/taxi");
   if (module === ADDRESS_SELECTOR_MODULES.PORTER) return pathname.startsWith("/porter");
   if (module === ADDRESS_SELECTOR_MODULES.QUICK) {

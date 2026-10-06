@@ -27,7 +27,6 @@ const AuthApp = lazy(() => import('../modules/auth/routes'))
 const QuickCommerceApp = lazy(() => import('../modules/quickCommerce/routes'))
 const PorterApp = lazy(() => import('../modules/porter/routes'))
 const TaxiApp = lazy(() => import('../modules/taxi/routes'))
-const BikeRentApp = lazy(() => import('../modules/bikeRent/routes'))
 const ServiceProviderApp = lazy(() => import('../modules/serviceProvider/routes'))
 const ServiceProviderUserHome = lazy(() => import('../modules/serviceProvider/user/pages/Home'))
 const ServiceProviderCategoryServicesPage = lazy(() => import('../modules/serviceProvider/user/pages/CategoryServices'))
@@ -198,9 +197,7 @@ const AppRoutes = () => {
       route === '/porter' ||
       route.startsWith('/porter/') ||
       route === '/taxi' ||
-      route.startsWith('/taxi/') ||
-      route === '/bike-rent' ||
-      route.startsWith('/bike-rent/')
+      route.startsWith('/taxi/')
     ) {
       localStorage.setItem(NATIVE_LAST_ROUTE_KEY, route)
     }
@@ -274,16 +271,6 @@ const AppRoutes = () => {
             path="/taxi"
             element={
               <ModuleAccessGuard moduleKey="taxi">
-                <SharedFoodHomeRoute />
-              </ModuleAccessGuard>
-            }
-          />
-
-          {/* Bike Rent landing keeps the shared food layout (embedded Bike Rent home via tab) */}
-          <Route
-            path="/bike-rent"
-            element={
-              <ModuleAccessGuard moduleKey="bikeRent">
                 <SharedFoodHomeRoute />
               </ModuleAccessGuard>
             }
@@ -545,20 +532,6 @@ const AppRoutes = () => {
               <ModuleAccessGuard moduleKey="taxi">
                 <Suspense fallback={<PageLoader />}>
                   <TaxiApp />
-                </Suspense>
-              </ModuleAccessGuard>
-            }
-          />
-
-          {/* Bike Rent storefront — share Food layout for location + consistent chrome */}
-          <Route
-            path="/bike-rent/*"
-            element={
-              <ModuleAccessGuard moduleKey="bikeRent">
-                <Suspense fallback={<PageLoader />}>
-                  <FoodUserLayout>
-                    <BikeRentApp />
-                  </FoodUserLayout>
                 </Suspense>
               </ModuleAccessGuard>
             }

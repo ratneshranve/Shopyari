@@ -15,7 +15,6 @@ import DesktopNavbar from "./DesktopNavbar"
 import QuickBottomNav from "@/modules/quickCommerce/user/components/layout/BottomNav"
 import PorterBottomNav from "@/modules/porter/user/components/layout/BottomNav"
 import TaxiBottomNav from "@/modules/taxi/user/components/layout/BottomNav"
-import BikeRentBottomNav from "@/modules/bikeRent/user/components/layout/BottomNav"
 import { useUserNotifications } from "../../hooks/useUserNotifications"
 import { buildAddressSelectorNavigation } from "@food/utils/addressSelectorNavigation"
 import FloatingServiceSwitcher from "@/modules/common/components/FloatingServiceSwitcher"
@@ -154,24 +153,17 @@ export default function UserLayout({ children }) {
     normalizedPath === "/profile" &&
     profileSource === "taxi"
 
-  const isSharedBikeRentProfile =
-    normalizedPath === "/profile" &&
-    (profileSource === "bike-rent" || profileSource === "bikeRent")
-
   const isSharedFoodProfile =
     normalizedPath === "/profile" &&
     profileSource !== "quick" &&
     profileSource !== "porter" &&
-    profileSource !== "taxi" &&
-    profileSource !== "bike-rent" &&
-    profileSource !== "bikeRent"
+    profileSource !== "taxi"
 
   const isProfileRoot =
     normalizedPath === "/user/profile" ||
     isSharedFoodProfile
 
   const isTaxiHome = normalizedPath === "/taxi"
-  const isBikeRentHome = normalizedPath === "/bike-rent"
 
   const showBottomNav = normalizedPath === "/" ||
     normalizedPath === "/user" ||
@@ -188,9 +180,7 @@ export default function UserLayout({ children }) {
     !isSharedQuickProfile &&
     !isSharedPorterProfile &&
     !isSharedTaxiProfile &&
-    !isSharedBikeRentProfile &&
-    !isTaxiHome &&
-    !isBikeRentHome
+    !isTaxiHome
 
   return (
     <CartProvider>
@@ -202,9 +192,7 @@ export default function UserLayout({ children }) {
                 <div className="w-full min-w-0 flex-1 flex flex-col justify-between">
                   <div className="w-full min-w-0">
                     {!isTaxiHome &&
-                    !isBikeRentHome &&
-                    !isSharedTaxiProfile &&
-                    !isSharedBikeRentProfile ? (
+                    !isSharedTaxiProfile ? (
                       <LocationPrompt />
                     ) : null}
                     <main>
@@ -217,7 +205,6 @@ export default function UserLayout({ children }) {
                     {isSharedQuickProfile && <QuickBottomNav />}
                     {isSharedPorterProfile && <PorterBottomNav />}
                     {isSharedTaxiProfile && <TaxiBottomNav />}
-                    {isSharedBikeRentProfile && <BikeRentBottomNav />}
                   </div>
                 </div>
                 <FloatingServiceSwitcher />

@@ -22,8 +22,6 @@ import {
   isModuleWalletTransaction,
   walletModuleTitle,
   walletSourceModuleForApi,
-  formatBikeRentTransactionTitle,
-  formatBikeRentTransactionSubtitle,
 } from "./walletModule"
 
 const TRANSACTION_TYPES = {
@@ -142,7 +140,6 @@ export default function Wallet() {
   const goBack = useAppBackNavigation()
   const [searchParams] = useSearchParams()
   const moduleKey = resolveWalletFrom(searchParams.get("from"))
-  const isBikeModule = moduleKey === "bike"
   const moduleLabel = walletModuleTitle(moduleKey)
 
   const [selectedFilter, setSelectedFilter] = useState(TRANSACTION_TYPES.ALL)
@@ -215,55 +212,36 @@ export default function Wallet() {
     if (selectedFilter === TRANSACTION_TYPES.ALL) return moduleTransactions
     return moduleTransactions.filter((transaction) => {
       if (selectedFilter === TRANSACTION_TYPES.ADDITIONS) {
-        // Bike credits are stored as refunds in the shared ledger.
-        if (isBikeModule) {
-          return transaction.type === "addition" || transaction.type === "refund"
-        }
         return transaction.type === "addition"
       }
       if (selectedFilter === TRANSACTION_TYPES.DEDUCTIONS) return transaction.type === "deduction"
       if (selectedFilter === TRANSACTION_TYPES.REFUNDS) return transaction.type === "refund"
       return true
     })
-  }, [selectedFilter, moduleTransactions, isBikeModule])
+  }, [selectedFilter, moduleTransactions])
 
   const isReferralTransaction = (transaction) =>
     transaction?.metadata?.source === "referral_signup" ||
     String(transaction.description || "").toLowerCase().startsWith("referral reward")
 
   const getTitle = (transaction) => {
-    if (isBikeModule) return formatBikeRentTransactionTitle(transaction)
     return transaction.description || "Wallet transaction"
   }
 
   const getSubtitle = (transaction) => {
-    if (isBikeModule) return formatBikeRentTransactionSubtitle(transaction)
     return null
   }
 
-  const filterChips = useMemo(() => {
-    if (isBikeModule) {
-      return [
-        { id: TRANSACTION_TYPES.ALL, label: "All" },
-        { id: TRANSACTION_TYPES.ADDITIONS, label: "Credits" },
-        { id: TRANSACTION_TYPES.DEDUCTIONS, label: "Debits" },
-        { id: TRANSACTION_TYPES.REFUNDS, label: "Refunds" },
-      ]
-    }
-    return [
-      { id: TRANSACTION_TYPES.ALL, label: "All" },
-      { id: TRANSACTION_TYPES.ADDITIONS, label: "Added" },
-      { id: TRANSACTION_TYPES.DEDUCTIONS, label: "Spent" },
-      { id: TRANSACTION_TYPES.REFUNDS, label: "Refunds" },
-    ]
-  }, [isBikeModule])
+  const filterChips = [
+    { id: TRANSACTION_TYPES.ALL, label: "All" },
+    { id: TRANSACTION_TYPES.ADDITIONS, label: "Added" },
+    { id: TRANSACTION_TYPES.DEDUCTIONS, label: "Spent" },
+    { id: TRANSACTION_TYPES.REFUNDS, label: "Refunds" },
+  ]
 
   const emptyCopy = (() => {
     if (selectedFilter !== TRANSACTION_TYPES.ALL) {
       return "No transactions match this filter."
-    }
-    if (isBikeModule) {
-      return "Bike rental payments, late charges, and deposit refunds will show up here."
     }
     if (moduleKey) {
       return `${moduleLabel} wallet activity will show up here.`

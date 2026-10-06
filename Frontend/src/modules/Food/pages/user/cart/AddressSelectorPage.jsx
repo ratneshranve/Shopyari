@@ -580,7 +580,7 @@ export default function AddressSelectorPage() {
           // Don't redirect if they are explicitly in the "Add Address" form
         } else {
           toast.success("Location updated", { id: "geo" })
-          // Redirect back to the originating module (bike-rent / food / etc.)
+          // Redirect back to the originating module (food / etc.)
           setTimeout(() => {
             navigateBackToOrigin({ replace: true })
           }, 800)

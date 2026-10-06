@@ -15,7 +15,6 @@ const AUTH_CONTEXT_KEY_BY_MODULE = {
   delivery: 'auth_delivery',
   customer: 'auth_customer',
   user: 'auth_customer',
-  bike_vendor: 'auth_bike_vendor',
   service_provider: 'auth_service_provider',
   contractor: 'auth_contractor',
 };
@@ -60,11 +59,6 @@ const pickDeliveryToken = () =>
   localStorage.getItem('delivery_accessToken') ||
   null;
 
-const pickBikeVendorToken = () =>
-  localStorage.getItem('auth_bike_vendor') ||
-  localStorage.getItem('bike_vendor_accessToken') ||
-  null;
-
 const pickServiceProviderToken = () =>
   localStorage.getItem('auth_service_provider') ||
   localStorage.getItem('service_provider_accessToken') ||
@@ -104,10 +98,6 @@ const getRequestModuleFromUrl = (url = '') => {
     return 'delivery';
   }
 
-  if (normalized.startsWith('/bike-rent/vendor')) {
-    return 'bike_vendor';
-  }
-
   // Do NOT classify `/service-provider` from the URL.
   // Customer + provider APIs share that prefix; page path is the only safe check.
 
@@ -133,7 +123,6 @@ const getCurrentModuleFromPath = (path = '') => {
   if (path.startsWith('/seller')) return 'seller';
   if (path.startsWith('/admin')) return 'admin';
   if (path.startsWith('/delivery') || path.startsWith('/food/delivery')) return 'delivery';
-  if (path.startsWith('/bike-rent/vendor')) return 'bike_vendor';
   if (path.startsWith('/service-provider')) return 'service_provider';
   if (path.startsWith('/contractor')) return 'contractor';
   return 'customer';
@@ -166,13 +155,6 @@ const MODULE_STORAGE_KEYS = {
     'delivery_refreshToken',
     'token',
   ],
-  bike_vendor: [
-    'auth_bike_vendor',
-    'bike_vendor_accessToken',
-    'bike_vendor_refreshToken',
-    'bike_vendor_authenticated',
-    'bike_vendor_user',
-  ],
   contractor: [
     'auth_contractor',
     'contractor_accessToken',
@@ -202,7 +184,6 @@ const SESSION_TOKEN_KEYS = [
   'auth_admin',
   'auth_delivery',
   'auth_customer',
-  'auth_bike_vendor',
   'auth_service_provider',
   'user_accessToken',
   'accessToken',
@@ -291,8 +272,6 @@ axiosInstance.interceptors.request.use(
     // 1. Prefer the module that owns the current page.
     if (pagePath.startsWith('/seller')) {
       token = pickSellerToken();
-    } else if (pagePath.startsWith('/bike-rent/vendor')) {
-      token = pickBikeVendorToken();
     } else if (pagePath.startsWith('/service-provider')) {
       token = pickServiceProviderToken();
     } else if (pagePath.startsWith('/contractor')) {
@@ -317,7 +296,6 @@ axiosInstance.interceptors.request.use(
       else if (requestModule === 'seller') token = pickSellerToken();
       else if (requestModule === 'delivery') token = pickDeliveryToken();
       else if (requestModule === 'customer') token = pickCustomerToken();
-      else if (requestModule === 'bike_vendor') token = pickBikeVendorToken();
     }
 
     // 3. Final default: on a general page with still no token, try customer token.
@@ -326,7 +304,6 @@ axiosInstance.interceptors.request.use(
       !pagePath.startsWith('/admin') &&
       !pagePath.startsWith('/seller') &&
       !pagePath.startsWith('/delivery') &&
-      !pagePath.startsWith('/bike-rent/vendor') &&
       !pagePath.startsWith('/service-provider') &&
       !pagePath.startsWith('/contractor')
     ) {

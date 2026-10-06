@@ -4,7 +4,7 @@ import { CarTaxiFront, ClipboardCheck, HardHat, Package, ShieldCheck, ShoppingBa
 import { cn } from "@/lib/utils";
 import { useEnabledModules } from "@/modules/common/hooks/useEnabledModules";
 
-// Tab order matches the service picker. Bike rental is hidden; Security System and AMC
+// Tab order matches the service picker. Security System and AMC
 // have no admin section yet, so they have no tab.
 const ADMIN_MODULES = [
   {

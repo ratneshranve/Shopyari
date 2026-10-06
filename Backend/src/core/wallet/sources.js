@@ -6,7 +6,6 @@ export const WALLET_SOURCES = Object.freeze({
     FOOD: 'FOOD',
     TAXI: 'TAXI',
     PORTER: 'PORTER',
-    BIKE_RENTAL: 'BIKE_RENTAL',
     QUICK_COMMERCE: 'QUICK_COMMERCE',
     CONSTRUCTION: 'CONSTRUCTION',
     PROMOTION: 'PROMOTION',
@@ -32,16 +31,6 @@ export function normalizeWalletSource(raw) {
     const key = String(raw || '').trim().toUpperCase();
     if (WALLET_SOURCES[key]) return WALLET_SOURCES[key];
     const lower = String(raw || '').trim().toLowerCase();
-    if (
-        lower.startsWith('bike_rent')
-        || lower.startsWith('bike-rent')
-        || lower.includes('bike_rent')
-        || lower.includes('bike-rent')
-        || lower.includes('bike rental')
-        || lower === 'bike'
-    ) {
-        return WALLET_SOURCES.BIKE_RENTAL;
-    }
     if (lower.includes('construction') || lower.includes('contractor')) {
         return WALLET_SOURCES.CONSTRUCTION;
     }
@@ -101,7 +90,6 @@ export function sourceLabel(source) {
         [WALLET_SOURCES.FOOD]: 'Food',
         [WALLET_SOURCES.TAXI]: 'Taxi',
         [WALLET_SOURCES.PORTER]: 'Porter',
-        [WALLET_SOURCES.BIKE_RENTAL]: 'Bike Rental',
         [WALLET_SOURCES.QUICK_COMMERCE]: 'Quick Commerce',
         [WALLET_SOURCES.PROMOTION]: 'Promotion',
         [WALLET_SOURCES.CASHBACK]: 'Cashback',

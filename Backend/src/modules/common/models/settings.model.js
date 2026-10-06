@@ -126,7 +126,6 @@ const globalSettingsSchema = new mongoose.Schema(
       quickCommerce: { type: Boolean, default: true },
       porter: { type: Boolean, default: true },
       taxi: { type: Boolean, default: true },
-      bikeRent: { type: Boolean, default: true },
       serviceProvider: { type: Boolean, default: true },
       /**
        * Construction ships OFF and stays off until the module passes acceptance.

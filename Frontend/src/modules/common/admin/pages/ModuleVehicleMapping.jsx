@@ -8,7 +8,6 @@ import {
   UtensilsCrossed,
   Zap,
   CarTaxiFront,
-  Bike,
   LayoutGrid,
   RotateCcw,
   Plus,
@@ -44,11 +43,6 @@ const MODULE_META = {
     icon: CarTaxiFront,
     iconClass: "bg-amber-50 text-amber-600",
     accentClass: "border-amber-200 bg-amber-50 text-amber-700",
-  },
-  bikeRent: {
-    icon: Bike,
-    iconClass: "bg-teal-50 text-teal-600",
-    accentClass: "border-teal-200 bg-teal-50 text-teal-700",
   },
 };
 

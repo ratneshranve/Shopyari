@@ -27,7 +27,6 @@ const MODULE_BADGE_STYLES = {
   porter: "bg-emerald-50 text-emerald-700",
   parcel: "bg-teal-50 text-teal-700",
   taxi: "bg-orange-50 text-[#FF6A00]",
-  "bike-rent": "bg-violet-50 text-violet-700",
 };
 
 function resolveTripModule(trip = {}) {

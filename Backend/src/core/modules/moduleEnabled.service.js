@@ -11,7 +11,6 @@ const DEFAULT_MODULES = {
   quickCommerce: true,
   porter: true,
   taxi: true,
-  bikeRent: true,
   serviceProvider: true,
 };
 

@@ -6,7 +6,6 @@ import { quickAdminSidebarMenu } from "@food/utils/quickAdminSidebarMenu";
 import { commonAdminSidebarMenu } from "@food/utils/commonAdminSidebarMenu";
 import { porterAdminSidebarMenu } from "@/modules/porter/admin/utils/porterAdminSidebarMenu";
 import { taxiAdminSidebarMenu } from "@/modules/taxi/admin/utils/taxiAdminSidebarMenu";
-import { bikeRentAdminSidebarMenu } from "@/modules/bikeRent/admin/utils/bikeRentAdminSidebarMenu";
 import { serviceProviderAdminSidebarMenu } from "@/modules/serviceProvider/admin/utils/serviceProviderAdminSidebarMenu";
 import { constructionAdminSidebarMenu } from "@/modules/construction/admin/utils/constructionAdminSidebarMenu";
 import {
@@ -63,7 +62,6 @@ import {
   Smartphone,
   Monitor,
   Briefcase,
-  Bike,
   Ticket,
   UserPlus,
   FolderPlus,
@@ -102,7 +100,6 @@ const DEFAULT_ENABLED_MODULES = {
   quickCommerce: true,
   porter: true,
   taxi: true,
-  bikeRent: true,
   serviceProvider: true,
 };
 
@@ -161,7 +158,6 @@ const iconMap = {
 
   X,
   LayoutGrid,
-  Bike,
   Ticket,
   UserPlus,
   FolderPlus,
@@ -392,7 +388,6 @@ export default function AdminSidebar({
   const isCommonAdmin = location.pathname.startsWith("/admin/global-settings");
   const isPorterAdmin = location.pathname.startsWith("/admin/porter");
   const isTaxiAdmin = location.pathname.startsWith("/admin/taxi");
-  const isBikeRentAdmin = location.pathname.startsWith("/admin/bike-rent");
   const isServiceProviderAdmin = location.pathname.startsWith("/admin/service-provider");
   const isConstructionAdmin = location.pathname.startsWith("/admin/construction");
 
@@ -450,9 +445,6 @@ export default function AdminSidebar({
     } else if (isTaxiAdmin) {
       menu = taxiAdminSidebarMenu;
       rootKey = "taxi";
-    } else if (isBikeRentAdmin) {
-      menu = bikeRentAdminSidebarMenu;
-      rootKey = "bikeRent";
     } else if (isServiceProviderAdmin) {
       menu = serviceProviderAdminSidebarMenu;
       rootKey = "serviceProvider";
@@ -469,7 +461,6 @@ export default function AdminSidebar({
     if (isQuickAdmin && !enabledModules.quickCommerce) return [];
     if (isPorterAdmin && !enabledModules.porter) return [];
     if (isTaxiAdmin && !enabledModules.taxi) return [];
-    if (isBikeRentAdmin && !enabledModules.bikeRent) return [];
     if (isServiceProviderAdmin && !enabledModules.serviceProvider) return [];
     if (isConstructionAdmin && !enabledModules.construction) return [];
 
@@ -478,7 +469,6 @@ export default function AdminSidebar({
       !isCommonAdmin &&
       !isPorterAdmin &&
       !isTaxiAdmin &&
-      !isBikeRentAdmin &&
       !isServiceProviderAdmin &&
       !isConstructionAdmin &&
       !enabledModules.food
@@ -529,7 +519,6 @@ export default function AdminSidebar({
     isCommonAdmin,
     isPorterAdmin,
     isTaxiAdmin,
-    isBikeRentAdmin,
     isServiceProviderAdmin,
     isConstructionAdmin,
     enabledModules,
@@ -561,8 +550,6 @@ export default function AdminSidebar({
     user?.role === "ADMIN" || hasAnyRootAccess(resolvedPermissions, "porter");
   const canAccessTaxiModule =
     user?.role === "ADMIN" || hasAnyRootAccess(resolvedPermissions, "taxi");
-  const canAccessBikeRentModule =
-    user?.role === "ADMIN" || hasAnyRootAccess(resolvedPermissions, "bikeRent");
   const canAccessServiceProviderModule =
     user?.role === "ADMIN" || hasAnyRootAccess(resolvedPermissions, "serviceProvider");
   const canAccessConstructionModule =
@@ -608,16 +595,6 @@ export default function AdminSidebar({
               resolvedPermissions,
               "taxi",
             ) || "/admin/taxi";
-      navigate(targetPath);
-    } else if (target === "bikeRent") {
-      const targetPath =
-        user?.role === "ADMIN"
-          ? "/admin/bike-rent"
-          : getFirstAccessibleAdminPath(
-              bikeRentAdminSidebarMenu,
-              resolvedPermissions,
-              "bikeRent",
-            ) || "/admin/bike-rent";
       navigate(targetPath);
     } else if (target === "serviceProvider") {
       const targetPath =
@@ -987,8 +964,8 @@ export default function AdminSidebar({
     return null;
   };
 
-  // Tab order matches the service picker. Bike rental is hidden. Security and AMC have no admin
-  // section yet, so their tabs are shown but cannot be opened.
+  // Tab order matches the service picker. Security and AMC have no admin section yet,
+  // so their tabs are shown but cannot be opened.
   const moduleTabs = [
     {
       key: "construction",
@@ -1034,7 +1011,6 @@ export default function AdminSidebar({
         !isCommonAdmin &&
         !isPorterAdmin &&
         !isTaxiAdmin &&
-        !isBikeRentAdmin &&
         !isServiceProviderAdmin &&
         !isConstructionAdmin,
       onClick: () => switchAdminModule("food"),
@@ -1074,7 +1050,6 @@ export default function AdminSidebar({
     quick: "bg-green-500 shadow-green-500/30",
     porter: "bg-[#3B82F6] shadow-[#3B82F6]/30",
     taxi: "bg-red-500 shadow-red-500/30",
-    bikeRent: "bg-teal-500 shadow-teal-500/30",
     serviceProvider: "bg-violet-500 shadow-violet-500/30",
     construction: "bg-amber-500 shadow-amber-500/30",
   };

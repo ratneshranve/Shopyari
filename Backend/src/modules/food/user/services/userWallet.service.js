@@ -87,19 +87,6 @@ export const getUserWallet = async (userId, { source = null } = {}) => {
             const meta = t.metadata || {};
             const fromMeta = normalizeWalletSource(meta.source || meta.module || meta.service);
             if (fromMeta === want) return true;
-            // Legacy bike-rent rows may only be identifiable via description / order prefixes.
-            if (want === WALLET_SOURCES.BIKE_RENTAL) {
-                const hay = [
-                    t.description,
-                    t.reason,
-                    meta.orderId,
-                    meta.kind,
-                    meta.referenceId,
-                ]
-                    .map((part) => String(part || '').toLowerCase())
-                    .join(' ');
-                return /bike.?rent|deposit-refund:|cancel-deposit:|cancel-rental:|no-show-refund:/.test(hay);
-            }
             return false;
         });
     }
@@ -200,7 +187,7 @@ export const verifyWalletTopupPayment = async (userId, payload) => {
 
     const openingBalance = roundMoney(wallet.balance);
     const closingBalance = roundMoney(openingBalance + amount);
-    // Tag with initiating module when provided (e.g. BIKE_RENTAL), else TOPUP.
+    // Tag with initiating module when provided, else TOPUP.
     const ledgerSource = initiatedFrom === WALLET_SOURCES.TOPUP
         ? WALLET_SOURCES.TOPUP
         : initiatedFrom;

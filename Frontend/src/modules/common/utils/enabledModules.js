@@ -3,7 +3,6 @@ export const DEFAULT_ENABLED_MODULES = {
   quickCommerce: true,
   porter: true,
   taxi: true,
-  bikeRent: true,
   serviceProvider: true,
   // Ships OFF — construction stays hidden until the module passes acceptance.
   construction: false,
@@ -16,7 +15,6 @@ export const MODULE_LABELS = {
   quickCommerce: "Quick Commerce",
   porter: "Porter / Logistics",
   taxi: "Taxi",
-  bikeRent: "Bike Rent",
   serviceProvider: "Service Provider",
   construction: "Construction",
 };
@@ -26,7 +24,6 @@ export const MODULE_LANDING_PATHS = {
   quickCommerce: "/quick",
   porter: "/porter",
   taxi: "/taxi",
-  bikeRent: "/bike-rent",
   serviceProvider: "/services",
   construction: "/construction",
 };
@@ -36,7 +33,6 @@ export const TAB_TO_MODULE_KEY = {
   quick: "quickCommerce",
   porter: "porter",
   taxi: "taxi",
-  bike: "bikeRent",
   services: "serviceProvider",
   construction: "construction",
 };
@@ -46,7 +42,6 @@ export const MODULE_KEY_TO_TAB = {
   quickCommerce: "quick",
   porter: "porter",
   taxi: "taxi",
-  bikeRent: "bike",
   // serviceProvider was missing here, so resolveTabFromPath fell back to "food"
   // for every /services route and the wrong home tab lit up.
   serviceProvider: "services",
@@ -76,7 +71,6 @@ export const resolveModuleKeyFromPath = (pathname = "") => {
   if (path === "/quick" || path.startsWith("/quick/")) return "quickCommerce";
   if (path === "/porter" || path.startsWith("/porter/")) return "porter";
   if (path === "/taxi" || path.startsWith("/taxi/")) return "taxi";
-  if (path === "/bike-rent" || path.startsWith("/bike-rent/")) return "bikeRent";
   if (path === "/services" || path.startsWith("/services/")) return "serviceProvider";
   if (path === "/construction" || path.startsWith("/construction/")) return "construction";
   if (
@@ -140,7 +134,6 @@ export const getVisibleHomeTabs = (modules) => {
     { id: "food", moduleKey: "food" },
     { id: "porter", moduleKey: "porter" },
     { id: "taxi", moduleKey: "taxi" },
-    { id: "bike", moduleKey: "bikeRent" },
     { id: "services", moduleKey: "serviceProvider" },
     { id: "construction", moduleKey: "construction" },
   ];

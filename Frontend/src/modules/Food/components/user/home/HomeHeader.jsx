@@ -22,7 +22,6 @@ import {
   ShoppingBag,
   Truck,
   CarTaxiFront,
-  Bike,
   Wrench,
   HardHat,
   LayoutGrid,
@@ -61,11 +60,6 @@ const tabs = [
     id: "taxi",
     name: "Taxi",
     icon: CarTaxiFront,
-  },
-  {
-    id: "bike",
-    name: "Bike Rent",
-    icon: Bike,
   },
   {
     id: "services",
@@ -181,10 +175,10 @@ export default function HomeHeader({
   quickThemeColor,
   onQuickTabIntent,
   bannerComponent,
-  /** When true, render only the shared service switcher tabs (reuse on Bike Rent pages). */
+  /** When true, render only the shared service switcher tabs. */
   tabsOnly = false,
   /** Optional formatted balance string (e.g. "₹1,234") shown next to the wallet icon —
-   *  opt-in so modules that don't pass it (Food/Taxi/Bike/Porter/Quick) render exactly
+   *  opt-in so modules that don't pass it (Food/Taxi/Porter/Quick) render exactly
    *  as before. */
   walletBalance,
 }) {
@@ -202,8 +196,6 @@ export default function HomeHeader({
               ? "porter"
               : tab.id === "taxi"
                 ? "taxi"
-                : tab.id === "bike"
-                  ? "bikeRent"
                   : tab.id === "services"
                     ? "serviceProvider"
                     : tab.id === "construction"
@@ -241,19 +233,18 @@ export default function HomeHeader({
 
   const isPorter = activeTab === "porter";
   const isTaxi = activeTab === "taxi";
-  const isBike = activeTab === "bike";
   const isServices = activeTab === "services";
   const isConstruction = activeTab === "construction";
-  // Porter/Taxi/Bike/Services/Construction reuse Food's light header chrome (white bg, orange/amber accent).
+  // Porter/Taxi/Services/Construction reuse Food's light header chrome (white bg, orange/amber accent).
   const theme = activeTab === "quick"
     ? quickTheme(FIXED_QUICK_THEME_COLOR)
     : isConstruction
       ? { accent: "#F59E0B" }
-      : isPorter || isTaxi || isBike || isServices
+      : isPorter || isTaxi || isServices
         ? { accent: "#FF6A00" }
         : foodTheme(vegMode);
   const isFood = activeTab === "food";
-  const isLightChrome = isFood || isPorter || isTaxi || isBike || isServices || isConstruction;
+  const isLightChrome = isFood || isPorter || isTaxi || isServices || isConstruction;
   const isDarkTheme = !isLightChrome && isColorDark(theme.accent);
   const textColorClass = isLightChrome ? "text-gray-900" : (isDarkTheme ? "text-white" : "text-gray-900");
   const subtextColorClass = isLightChrome ? "text-gray-500" : (isDarkTheme ? "text-white/80" : "text-gray-600");
@@ -266,9 +257,7 @@ export default function HomeHeader({
         ? "/food/user/wallet?from=porter"
         : activeTab === "taxi"
           ? "/food/user/wallet?from=taxi"
-          : activeTab === "bike"
-            ? "/food/user/wallet?from=bike-rent"
-            : activeTab === "services"
+          : activeTab === "services"
               ? "/food/user/wallet?from=services"
               : activeTab === "construction"
                 ? "/food/user/wallet?from=construction"

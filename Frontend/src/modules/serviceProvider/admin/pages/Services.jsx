@@ -6,7 +6,7 @@ import Button from "@/shared/components/ui/Button";
 import Input from "@/shared/components/ui/Input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import MediaUploadField from "@/modules/bikeRent/shared/components/MediaUploadField";
+import MediaUploadField from "@/shared/components/MediaUploadField";
 import serviceProviderAdminApi from "../services/adminApi";
 import { SP_ADMIN_PAGE_CLASS, SP_ADMIN_SELECT_CLASS } from "../utils/adminTheme";
 

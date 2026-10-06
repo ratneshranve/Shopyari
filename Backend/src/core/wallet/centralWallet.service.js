@@ -242,18 +242,6 @@ export async function getWalletTransactions(userId, {
         const want = normalizeWalletSource(source);
         rows = rows.filter((row) => {
             if (row.source === want) return true;
-            if (want === WALLET_SOURCES.BIKE_RENTAL) {
-                const hay = [
-                    row.reason,
-                    row.referenceId,
-                    row.metadata?.orderId,
-                    row.metadata?.kind,
-                    row.metadata?.reasonCode,
-                ]
-                    .map((part) => String(part || '').toLowerCase())
-                    .join(' ');
-                return /bike.?rent|deposit-refund:|cancel-deposit:|cancel-rental:|no-show-refund:/.test(hay);
-            }
             return false;
         });
     }

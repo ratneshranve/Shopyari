@@ -4,7 +4,7 @@ import { ServiceZone } from '../models/serviceZone.model.js';
 import { ServiceProviderZone } from '../models/serviceProviderZone.model.js';
 import { ServiceZoneAssignment } from '../models/serviceZoneAssignment.model.js';
 import { ProviderServiceZone } from '../models/providerServiceZone.model.js';
-import { isPointInPolygon, polygonArea } from '../../bike-rent/utils/geo.util.js';
+import { isPointInPolygon, polygonArea } from '../../../core/utils/geo.util.js';
 
 const activeZoneFilter = { isDeleted: { $ne: true }, status: 'active' };
 

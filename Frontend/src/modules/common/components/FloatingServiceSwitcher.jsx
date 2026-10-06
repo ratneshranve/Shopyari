@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   Truck,
   CarTaxiFront,
-  Bike,
   Wrench,
   HardHat,
   X,
@@ -77,16 +76,6 @@ const MODULE_ITEMS = [
     badge: "Best Fares",
   },
   {
-    id: "bikeRent",
-    moduleKey: "bikeRent",
-    title: "Bike Rental",
-    tagline: "Self-Drive Bikes",
-    path: "/bike-rent",
-    icon: Bike,
-    iconBg: "bg-gradient-to-br from-purple-600 to-violet-600 text-white shadow-purple-600/20",
-    badge: "Hourly",
-  },
-  {
     id: "serviceProvider",
     moduleKey: "serviceProvider",
     title: "Home Services",
@@ -115,7 +104,6 @@ const SERVICE_HOME_PATHS = new Set([
   "/quick",
   "/porter",
   "/taxi",
-  "/bike-rent",
   "/services",
   "/construction",
 ]);

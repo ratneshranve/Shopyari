@@ -27,11 +27,6 @@ const RESETTABLE_OPERATIONAL_COLLECTIONS = [
   "service_provider_bookings",
   "taxi_rides",
   "taxi_ride_events",
-  "bike_bookings",
-  "bike_rent_finance_transactions",
-  "bike_rent_settlements",
-  "bike_rent_settlement_adjustments",
-  "bike_rent_transaction_tax_breakdowns",
   "porter_trips",
   // Paid site-visit bookings (what contractors see under /contractor/package-requests).
   "construction_package_requests",

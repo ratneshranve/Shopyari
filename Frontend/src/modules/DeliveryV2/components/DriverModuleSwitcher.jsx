@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Bike,
   CarTaxiFront,
   Package,
   ShoppingBasket,
@@ -28,7 +27,6 @@ const MODULE_ICONS = {
   porter: Truck,
   parcel: Package,
   taxi: CarTaxiFront,
-  "bike-rent": Bike,
 };
 
 const withAlpha = (hex, alpha) => {

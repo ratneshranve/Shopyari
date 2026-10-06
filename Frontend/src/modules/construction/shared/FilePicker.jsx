@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FileText, ImagePlus, Loader2, Upload, X } from "lucide-react";
-import { uploadSingleMediaFile } from "@/modules/bikeRent/shared/components/MediaUploadField";
+import { uploadSingleMediaFile } from "@/shared/components/MediaUploadField";
 
 const message = (error, fallback) =>
   error?.response?.data?.message || error?.message || fallback;

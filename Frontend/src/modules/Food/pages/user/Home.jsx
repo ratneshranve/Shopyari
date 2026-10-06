@@ -129,7 +129,6 @@ const OrderTrackingCard = lazy(() => import("@food/components/user/OrderTracking
 const QuickCommerceHomePage = lazy(() => import("../../../quickCommerce/user/pages/Home"));
 const PorterHomePage = lazy(() => import("../../../porter/user/pages/Home"));
 const TaxiHomePage = lazy(() => import("../../../taxi/user/pages/Home"));
-const BikeRentHomePage = lazy(() => import("../../../bikeRent/user/pages/Home"));
 
 // Animated placeholder for search - moved outside component to prevent recreation
 const placeholders = [
@@ -383,7 +382,6 @@ export default function Home() {
       if (nextTab === "quick") navigate("/quick", { replace: true });
       else if (nextTab === "porter") navigate("/porter", { replace: true });
       else if (nextTab === "taxi") navigate("/taxi", { replace: true });
-      else if (nextTab === "bike") navigate("/bike-rent", { replace: true });
       else navigate("/food/user", { replace: true });
     }
   }, [
@@ -403,7 +401,6 @@ export default function Home() {
     if (tab === "quick") navigate("/quick");
     else if (tab === "porter") navigate("/porter");
     else if (tab === "taxi") navigate("/taxi");
-    else if (tab === "bike") navigate("/bike-rent");
     else navigate("/food/user");
   };
 
@@ -447,7 +444,7 @@ export default function Home() {
           ? "bg-[#F4F7FC]"
           : "bg-white dark:bg-[#0a0a0a]"
       } ${
-        activeTab === "taxi" || activeTab === "bike" || activeTab === "porter" ? "pb-0" : "pb-16"
+        activeTab === "taxi" || activeTab === "porter" ? "pb-0" : "pb-16"
       }`}
     >
       <div
@@ -508,8 +505,8 @@ export default function Home() {
         )}
       </div>
 
-      {/* Desktop/tablet: keep the shared service switcher visible on Bike Rent / Porter */}
-      {state.isBootstrapped && (activeTab === "bike" || activeTab === "porter") ? (
+      {/* Desktop/tablet: keep the shared service switcher visible on Porter */}
+      {state.isBootstrapped && activeTab === "porter" ? (
         <div className={`hidden md:block relative z-[50] ${activeTab === "porter" ? "bg-transparent" : ""}`}>
           <HomeHeader
             activeTab={activeTab}
@@ -635,19 +632,6 @@ export default function Home() {
               <TaxiHomePage embedded />
             </Suspense>
           </motion.div>
-        ) : activeTab === "bike" ? (
-          <motion.div
-            key="bike-rent-content"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-            className="bg-transparent"
-          >
-            <Suspense fallback={<div className="h-screen w-full bg-slate-50 dark:bg-[#0a0a0a]" />}>
-              <BikeRentHomePage embedded />
-            </Suspense>
-          </motion.div>
         ) : (
           <motion.div
             key="porter-content"
@@ -711,10 +695,10 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      {hasFoodCartItems && activeTab !== "taxi" && activeTab !== "bike" && activeTab !== "porter" && (
+      {hasFoodCartItems && activeTab !== "taxi" && activeTab !== "porter" && (
         <Suspense fallback={null}><MiniCart /></Suspense>
       )}
-      {activeTab !== "taxi" && activeTab !== "bike" && activeTab !== "porter" ? (
+      {activeTab !== "taxi" && activeTab !== "porter" ? (
         <Suspense fallback={null}><OrderTrackingCard hasBottomNav /></Suspense>
       ) : null}
     </div>

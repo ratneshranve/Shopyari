@@ -9,8 +9,6 @@ export const FEED_SERVICE_LABELS = {
   quick: "Quick Commerce",
   "quick-commerce": "Quick Commerce",
   taxi: "Taxi",
-  "bike-rent": "Bike Rent",
-  bikeRent: "Bike Rent",
   porter: "Porter",
   parcel: "Parcel",
 };
@@ -74,7 +72,6 @@ export const getFeedServiceKey = (order = {}) => {
     .trim()
     .toLowerCase();
   if (raw === "quick" || raw === "quickcommerce") return "quick-commerce";
-  if (raw.includes("bike")) return "bike-rent";
   if (raw.includes("taxi")) return "taxi";
   if (raw.includes("porter")) return "porter";
   if (raw.includes("parcel")) return "parcel";

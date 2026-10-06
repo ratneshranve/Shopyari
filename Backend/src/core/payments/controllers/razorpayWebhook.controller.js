@@ -162,28 +162,6 @@ export const handleRazorpayWebhook = async (req, res) => {
                 return res.status(200).json({ status: 'ok' });
             }
 
-            // CASE A-4: Bike Rent booking payment — reconciles a booking stuck in
-            // payment_pending if the client never called the app's own verify endpoint
-            // (closed tab, crashed app, dropped network) after Razorpay captured the payment.
-            if (effectiveNotes.module === 'bike-rent' && effectiveNotes.type === 'rental_payment') {
-                try {
-                    const { reconcileRazorpayPaymentFromWebhook } = await import(
-                        '../../../modules/bike-rent/services/bookingEngine.service.js'
-                    );
-                    const result = await reconcileRazorpayPaymentFromWebhook({
-                        bookingId: effectiveNotes.bookingId,
-                        orderId: rzOrderId,
-                        paymentId: rzPaymentId,
-                    });
-                    if (result) {
-                        logger.info(`Webhook [payment.captured]: Reconciled Bike Rent booking ${effectiveNotes.bookingId}`);
-                    }
-                } catch (bikeRentErr) {
-                    logger.error(`Webhook Bike Rent Payment Error: ${bikeRentErr.message}`);
-                }
-                return res.status(200).json({ status: 'ok' });
-            }
-
             // CASE A-5: Construction package visiting fee — reconciles a booking that is still
             // awaiting payment if the customer paid but never came back to the app's own verify
             // step (closed tab, dropped network). Idempotent with that step: whichever arrives

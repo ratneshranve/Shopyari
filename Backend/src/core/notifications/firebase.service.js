@@ -6,7 +6,6 @@ import { FoodRestaurant } from '../../modules/food/restaurant/models/restaurant.
 import { Driver } from '../models/driver.model.js';
 import { FoodAdmin } from '../admin/admin.model.js';
 import { Seller } from '../../modules/quick-commerce/seller/models/seller.model.js';
-import { BikeVendor } from '../../modules/bike-rent/models/bikeVendor.model.js';
 import { ContractorProfile } from '../../modules/construction/models/contractorProfile.model.js';
 import { ServiceProviderProfile } from '../../modules/service-provider/models/serviceProviderProfile.model.js';
 import { config } from '../../config/env.js';
@@ -23,8 +22,6 @@ const OWNER_MODELS = {
     ADMIN: FoodAdmin,
     SELLER: Seller,
     QUICK_SELLER: Seller,
-    BIKE_VENDOR: BikeVendor,
-    VENDOR: BikeVendor,
     // Both of these carry `fcmTokens` on their profile and are targeted by
     // `notifyOwnerSafely`, but were missing here — so every push to a contractor
     // or a service provider failed at the model lookup and was swallowed by the
@@ -44,8 +41,6 @@ const OWNER_APP_PREFIXES = {
     ADMIN: '🛡️ [Admin]',
     SELLER: '🛒 [Seller]',
     QUICK_SELLER: '🛒 [Seller]',
-    BIKE_VENDOR: '🚲 [Vendor]',
-    VENDOR: '🚲 [Vendor]',
     CONTRACTOR: '🏗️ [Contractor]',
     SERVICE_PROVIDER: '🔧 [Provider]',
 };

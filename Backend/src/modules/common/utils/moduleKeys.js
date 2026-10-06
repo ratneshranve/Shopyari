@@ -8,7 +8,6 @@ export const SETTINGS_TO_DRIVER = {
   quickCommerce: "quick-commerce",
   porter: "porter",
   taxi: "taxi",
-  bikeRent: "bike-rent",
   parcel: "parcel",
 };
 
@@ -17,7 +16,6 @@ export const DRIVER_TO_SETTINGS = {
   "quick-commerce": "quickCommerce",
   porter: "porter",
   taxi: "taxi",
-  "bike-rent": "bikeRent",
   parcel: "parcel",
 };
 
@@ -27,7 +25,6 @@ export const DRIVER_MODULE_KEYS = [
   "porter",
   "parcel",
   "taxi",
-  "bike-rent",
 ];
 
 /**
@@ -55,8 +52,6 @@ export const MODULE_PERMISSION_ROOTS = {
   quickCommerce: "quick",
   porter: "porter",
   taxi: "taxi",
-  bikeRent: "bikeRent",
-  "bike-rent": "bikeRent",
   parcel: "porter",
   serviceProvider: "serviceProvider",
   construction: "construction",

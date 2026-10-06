@@ -55,9 +55,7 @@ function resolveNativeInitialRoute() {
     path === '/porter' ||
     path.startsWith('/porter/') ||
     path === '/taxi' ||
-    path.startsWith('/taxi/') ||
-    path === '/bike-rent' ||
-    path.startsWith('/bike-rent/')
+    path.startsWith('/taxi/')
 
   if (isCustomerModulePath(pathname)) return pathname
 

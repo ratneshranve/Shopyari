@@ -10,10 +10,8 @@ const FLASH_KEY = 'auth_flash_message';
 export const MODULE_LOGIN_PATHS = {
   admin: '/admin/login',
   seller: '/seller/auth',
-  bike_vendor: '/bike-rent/vendor/login',
   delivery: '/food/delivery/login',
   restaurant: '/food/restaurant/login',
-  bike_vendor: '/bike-rent/vendor/login',
   service_provider: '/service-provider/login',
   user: '/user/auth/login',
   customer: '/user/auth/login',
@@ -24,10 +22,8 @@ export const MODULE_LOGIN_PATHS = {
 export function getModuleFromPathname(pathname) {
   if (pathname.startsWith('/admin')) return 'admin';
   if (pathname.startsWith('/seller')) return 'seller';
-  if (pathname.startsWith('/bike-rent/vendor')) return 'bike_vendor';
   if (pathname.startsWith('/food/delivery') || pathname.startsWith('/delivery')) return 'delivery';
   if (pathname.startsWith('/food/restaurant') || pathname.startsWith('/restaurant')) return 'restaurant';
-  if (pathname.startsWith('/bike-rent/vendor')) return 'bike_vendor';
   if (pathname.startsWith('/service-provider')) return 'service_provider';
   return 'user';
 }

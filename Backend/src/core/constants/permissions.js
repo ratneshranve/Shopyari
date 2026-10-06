@@ -37,19 +37,6 @@ export const MODULE_PERMISSION_CATALOG = {
   // Backfilled: both modules are live but were never registered here, so no
   // employee role could be granted access to them and `checkPermission` had
   // nothing to match against.
-  bikeRent: {
-    root: 'bikeRent',
-    keys: [
-      'bikeRent::zones',
-      'bikeRent::hubs',
-      'bikeRent::bikes',
-      'bikeRent::pricing',
-      'bikeRent::bookings',
-      'bikeRent::vendors',
-      'bikeRent::coupons',
-      'bikeRent::settlements',
-    ],
-  },
   serviceProvider: {
     root: 'serviceProvider',
     keys: [

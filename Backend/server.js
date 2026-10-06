@@ -22,9 +22,7 @@ let server = null;
 let expireOffersInterval = null;
 let fssaiExpiryInterval = null;
 let outboxSweepInterval = null;
-let bikeRentBookingSweepInterval = null;
 let quickSellerPendingExpireInterval = null;
-let bikeRentSettlementSweepInterval = null;
 let serviceProviderDispatchSweepInterval = null;
 
 const gracefulShutdown = async (signal) => {
@@ -41,9 +39,7 @@ const gracefulShutdown = async (signal) => {
             if (expireOffersInterval) clearInterval(expireOffersInterval);
             if (fssaiExpiryInterval) clearInterval(fssaiExpiryInterval);
             if (outboxSweepInterval) clearInterval(outboxSweepInterval);
-            if (bikeRentBookingSweepInterval) clearInterval(bikeRentBookingSweepInterval);
             if (quickSellerPendingExpireInterval) clearInterval(quickSellerPendingExpireInterval);
-            if (bikeRentSettlementSweepInterval) clearInterval(bikeRentSettlementSweepInterval);
             if (serviceProviderDispatchSweepInterval) clearInterval(serviceProviderDispatchSweepInterval);
             logger.info('Graceful shutdown complete');
             process.exit(0);
@@ -133,20 +129,6 @@ const startServer = async () => {
         };
         outboxSweepInterval = setInterval(runOutboxSweep, 5000);
 
-        // Bike Rent: expire unpaid bookings + mark no-shows past pickup window
-        const runBikeRentBookingSweep = async () => {
-            try {
-                const { runBookingMaintenanceSweep } = await import(
-                    './src/modules/bike-rent/services/bookingEngine.service.js'
-                );
-                await runBookingMaintenanceSweep();
-            } catch (err) {
-                logger.error(`Bike Rent booking sweep error: ${err.message}`);
-            }
-        };
-        runBikeRentBookingSweep();
-        bikeRentBookingSweepInterval = setInterval(runBikeRentBookingSweep, 60 * 1000);
-
         // Quick Commerce: auto-cancel seller-pending orders after accept window expires
         const runQuickSellerPendingExpire = async () => {
             try {
@@ -160,26 +142,6 @@ const startServer = async () => {
         };
         runQuickSellerPendingExpire();
         quickSellerPendingExpireInterval = setInterval(runQuickSellerPendingExpire, 15 * 1000);
-        // Bike Rent: auto-generate monthly vendor settlements once the configured day arrives.
-        // Idempotent per vendor+period, so running this daily (or even more often) is safe.
-        const runBikeRentSettlementSweep = async () => {
-            try {
-                const { getSettings } = await import('./src/modules/bike-rent/services/settings.service.js');
-                const { runMonthlySettlementIfDue } = await import(
-                    './src/modules/bike-rent/services/monthlySettlementService.js'
-                );
-                const settings = await getSettings();
-                const result = await runMonthlySettlementIfDue(settings.settlementDayOfMonth);
-                if (result.ran && result.results.length) {
-                    logger.info(`Bike Rent monthly settlement: generated ${result.results.length} vendor settlement(s) for ${result.period}`);
-                }
-            } catch (err) {
-                logger.error(`Bike Rent settlement sweep error: ${err.message}`);
-            }
-        };
-        runBikeRentSettlementSweep();
-        bikeRentSettlementSweepInterval = setInterval(runBikeRentSettlementSweep, 24 * 60 * 60 * 1000);
-
         // Start Taxi ride dispatch automated resend cron
         startRideDispatchCron();
         // Start Porter trip dispatch automated resend cron (same attempt/radius rules)
@@ -206,7 +168,7 @@ const startServer = async () => {
 
         // Service Provider: advance/expire stalled dispatch offers (a provider who never
         // accepts/rejects within the configured window) — same interval-sweep shape as
-        // the Bike Rent booking sweep above, ticking faster since offer windows are short.
+        // the interval sweeps above, ticking faster since offer windows are short.
         const runServiceProviderDispatchSweep = async () => {
             try {
                 const { sweepStalledRequests } = await import(

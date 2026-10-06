@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 /**
- * ESLint flat config (ESLint 9) — Bike Rent + Service Provider modules only.
+ * ESLint flat config (ESLint 9) — Service Provider module only.
  */
 export default [
   {
@@ -35,7 +35,6 @@ export default [
   },
   {
     files: [
-      'src/modules/bikeRent/**/*.{js,jsx}',
       'src/modules/serviceProvider/**/*.{js,jsx}',
     ],
     languageOptions: {

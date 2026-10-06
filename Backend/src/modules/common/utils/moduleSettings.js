@@ -5,7 +5,6 @@ export const MODULE_LABELS = {
   quickCommerce: "Quick Commerce",
   porter: "Porter / Logistics",
   taxi: "Taxi",
-  bikeRent: "Bike Rent",
 };
 
 export function getAllowedModuleKeys(GlobalSettingsModel) {

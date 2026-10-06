@@ -28,7 +28,7 @@ const ensurePlacesLibrary = async () => {
 
 /**
  * Reusable Google-Maps polygon draw/edit field for admin "service area" zone forms.
- * Generic across modules — no bike-rent (or any module) business logic baked in.
+ * Generic across modules — no module-specific business logic baked in.
  *
  * Props:
  *  - coordinates: [{latitude, longitude}] — controlled current polygon value
