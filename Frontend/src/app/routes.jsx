@@ -247,11 +247,14 @@ const AppRoutes = () => {
             }
           />
 
+          {/* Quick storefront landing goes directly to the quick app (own header), not the embedded food home */}
           <Route
             path="/quick"
             element={
               <ModuleAccessGuard moduleKey="quickCommerce">
-                <SharedFoodHomeRoute />
+                <Suspense fallback={<PageLoader />}>
+                  <QuickCommerceApp />
+                </Suspense>
               </ModuleAccessGuard>
             }
           />

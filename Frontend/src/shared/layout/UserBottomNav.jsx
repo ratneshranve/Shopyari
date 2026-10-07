@@ -6,6 +6,8 @@ import { Link } from "react-router-dom";
  * Outer cream stadium + nested peach capsule on the active tab.
  */
 export default function UserBottomNav({ items = [], ariaLabel = "Navigation" }) {
+  // 5+ tabs don't fit the default 4.5rem capsules on small phones — shrink only then.
+  const capsuleSizing = items.length > 4 ? "w-full min-w-0 px-1" : "min-w-[4.5rem] px-3.5";
   return (
     <nav
       className="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[500] px-5 pb-4"
@@ -26,7 +28,7 @@ export default function UserBottomNav({ items = [], ariaLabel = "Navigation" }) 
               className="flex h-full min-w-0 flex-1 items-center justify-center"
             >
               <span
-                className={`flex h-full min-w-[4.5rem] flex-col items-center justify-center gap-[3px] rounded-full px-3.5 ${
+                className={`flex h-full ${capsuleSizing} flex-col items-center justify-center gap-[3px] rounded-full ${
                   active ? "bg-[#FFD9BE]" : "bg-transparent"
                 }`}
               >

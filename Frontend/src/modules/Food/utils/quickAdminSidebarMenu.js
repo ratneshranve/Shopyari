@@ -65,7 +65,7 @@ export const quickAdminSidebarMenu = [
       { type: "link", label: "Customers", permissionKey: "customers", path: "/admin/quick-commerce/customers", icon: "Users" },
       {
         type: "expandable",
-        label: "Delivery Partners",
+        label: "Deliveryman Management",
         permissionKey: "drivers",
         icon: "Bike",
         subItems: [
@@ -73,6 +73,8 @@ export const quickAdminSidebarMenu = [
           { label: "Drivers", path: "/admin/quick-commerce/drivers", permissionKey: "list" },
         ],
       },
+      // Same permission key as before ("billing") — backend fee/payout APIs check quick::core_management::billing.
+      { type: "link", label: "Delivery Boy Payout & Fees", permissionKey: "billing", path: "/admin/quick-commerce/billing", icon: "IndianRupee" },
       { type: "link", label: "FAQs", permissionKey: "faqs", path: "/admin/quick-commerce/faqs", icon: "MessageSquare" },
       {
         type: "expandable",
@@ -89,7 +91,6 @@ export const quickAdminSidebarMenu = [
           { label: "Returned", path: "/admin/quick-commerce/orders/returned", permissionKey: "returned" },
         ],
       },
-      { type: "link", label: "Fees & Charges", permissionKey: "billing", path: "/admin/quick-commerce/billing", icon: "IndianRupee " },
     ],
   },
 ]

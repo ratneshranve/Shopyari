@@ -220,10 +220,10 @@ const ProductCard = React.memo(function ProductCard({
       )}
       onClick={handleProductClick}
     >
-      <div className="flex flex-col h-full w-full rounded-2xl overflow-hidden transition-all duration-300 bg-white border border-slate-200/80 shadow-2xs hover:shadow-md">
+      <div className="flex flex-col h-full w-full rounded-xl overflow-hidden transition-all duration-500 product-card-container premium-wave-shimmer bg-[#FFF5F5] dark:bg-slate-800 border border-red-100/50 dark:border-white/10 shadow-sm hover:shadow-md">
 
         {/* Image Section */}
-        <div className="relative overflow-hidden w-full h-[88px] sm:h-[105px] p-1.5 bg-slate-50/50">
+        <div className="relative overflow-hidden w-full h-[90px] md:h-[110px] p-1 md:p-2">
           {badgeText && (
             <div className="absolute top-0.5 left-0.5 z-10">
               <ScallopedBadge text={badgeText} />
@@ -263,21 +263,21 @@ const ProductCard = React.memo(function ProductCard({
             )}
           </AnimatePresence>
 
-          <div className="w-full h-full rounded-md overflow-hidden bg-white flex items-center justify-center transition-transform duration-500 group-hover:scale-110">
+          <div className="w-full h-full rounded-md overflow-hidden bg-white dark:bg-slate-800/50 flex items-center justify-center transition-transform duration-500 group-hover:scale-110">
             <img
               ref={imageRef}
               src={resolvedImage}
               srcSet={srcSet}
               sizes={IMG_SIZES}
               alt={product.name}
-              className="w-full h-full object-contain mix-blend-multiply p-0.5 md:p-1"
+              className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal p-0.5 md:p-1"
               loading="lazy"
             />
           </div>
         </div>
 
         {/* Content Section */}
-        <div className="flex flex-col flex-1 p-2 space-y-0.5 bg-white relative product-content-area transition-all duration-300">
+        <div className="flex flex-col flex-1 px-1.5 py-1 space-y-0.5 bg-[#FFF5F5] dark:bg-slate-800 border-t border-red-100/30 dark:border-white/5 relative product-content-area transition-all duration-300">
           <div className="space-y-0">
             <div className="flex items-center gap-1 text-[7.5px] md:text-[8px] text-slate-500 font-bold uppercase tracking-wider">
               <Clock size={7} className="text-emerald-600" />
@@ -288,7 +288,7 @@ const ProductCard = React.memo(function ProductCard({
                 </span>
               )}
             </div>
-            <h3 className="text-[11px] md:text-[12.5px] font-bold text-slate-900 line-clamp-1 leading-tight">
+            <h3 className="text-[11px] md:text-[12.5px] font-bold text-slate-900 dark:text-white line-clamp-1 leading-tight">
               {product.name}
             </h3>
             <p className="text-[8px] md:text-[10px] text-slate-400 font-semibold italic">
@@ -296,9 +296,9 @@ const ProductCard = React.memo(function ProductCard({
             </p>
           </div>
 
-          <div className="mt-auto flex items-center justify-between gap-1 pt-1.5 border-t border-slate-200/20">
+          <div className="mt-auto flex items-center justify-between gap-1 pt-0.5 border-t border-slate-200/20">
             <div className="flex flex-col justify-center">
-              <span className="text-[12.5px] md:text-[14px] font-black text-slate-900 leading-none">
+              <span className="text-[12.5px] md:text-[14px] font-bold text-slate-900 dark:text-white leading-none">
                 ₹{formattedPrice}
               </span>
               {product.originalPrice > product.price && (
@@ -310,22 +310,29 @@ const ProductCard = React.memo(function ProductCard({
 
             {/* Quick Commerce Add / Stepper Button */}
             {quantity > 0 ? (
-              <div className="flex items-center bg-[#0c831f] text-white rounded-lg px-1.5 py-1 text-xs font-black gap-1 shadow-sm" onClick={(e) => e.stopPropagation()}>
-                <button onClick={handleDecrement} className="w-4 h-4 flex items-center justify-center hover:bg-emerald-700 rounded transition-colors">
-                  <Minus size={11} strokeWidth={3} />
+              <div className="flex items-center bg-[#FE5502] text-white rounded-lg md:rounded-xl shadow-md h-6 md:h-7.5 overflow-hidden ring-1 ring-[#FE5502]/20" onClick={(e) => e.stopPropagation()}>
+                <button
+                  onClick={handleDecrement}
+                  className="w-6 md:w-7.5 h-full hover:bg-black/10 transition-colors flex items-center justify-center border-r border-white/10"
+                >
+                  <Minus size={9} strokeWidth={4} />
                 </button>
-                <span className="text-[11px] font-black px-1 min-w-[12px] text-center">{quantity}</span>
-                <button onClick={handleIncrement} className="w-4 h-4 flex items-center justify-center hover:bg-emerald-700 rounded transition-colors">
-                  <Plus size={11} strokeWidth={3} />
+                <span className="text-[10px] md:text-[12px] font-black min-w-[14px] md:min-w-[18px] text-center px-1">
+                  {quantity}
+                </span>
+                <button
+                  onClick={handleIncrement}
+                  className="w-6 md:w-7.5 h-full hover:bg-black/10 transition-colors flex items-center justify-center border-l border-white/10"
+                >
+                  <Plus size={9} strokeWidth={4} />
                 </button>
               </div>
             ) : (
               <button
                 onClick={handleAddToCart}
-                className="bg-white border-2 border-[#0c831f] text-[#0c831f] hover:bg-[#0c831f] hover:text-white transition-all px-2.5 py-1 rounded-lg text-[10.5px] font-black tracking-wide uppercase flex items-center gap-0.5 shadow-2xs active:scale-95"
+                className="w-6 h-6 md:w-7.5 md:h-7.5 flex items-center justify-center bg-white border-[1px] border-[#FE5502] text-[#FE5502] rounded-lg md:rounded-xl shadow-sm transition-all duration-300 active:scale-95 font-bold hover:bg-[#FE5502] hover:text-white"
               >
-                <Plus size={11} strokeWidth={3} />
-                <span>ADD</span>
+                <Plus size={14} strokeWidth={3} />
               </button>
             )}
           </div>

@@ -237,9 +237,10 @@ export default function BillingCharges() {
     <div className="space-y-8 pb-10">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="admin-h1">Quick Billing Settings</h1>
+          <h1 className="admin-h1">Delivery Boy Payout &amp; Fees</h1>
           <p className="admin-description mt-1">
-            Distance-based delivery fee (customer pays = delivery partner earns), platform fee, and returns toggle.
+            Set how much the delivery boy earns per Quick Commerce order (by distance). The customer is charged the
+            same amount as delivery fee. Also platform fee and returns toggle.
             Return window days are set per header category.
           </p>
         </div>
@@ -319,7 +320,7 @@ export default function BillingCharges() {
         <div className="border-b border-slate-100 px-6 py-5">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <Truck className="h-5 w-5 text-sky-600" />
-            Distance-Based Delivery Fee Slabs
+            Delivery Boy Payout — Distance Slabs
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             Flat fee per distance band — customer pays that band&apos;s fee, and the delivery
@@ -329,6 +330,12 @@ export default function BillingCharges() {
         </div>
 
         <div className="space-y-6 p-6">
+          {!rulesLoading && sortedRules.length === 0 && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <span className="font-bold">No payout slabs set.</span> Delivery boys currently earn ₹0 on Quick Commerce
+              orders and customers are charged ₹0 delivery. Add a base slab starting at 0 KM below.
+            </div>
+          )}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-xs">
             <div className="flex items-center gap-2 mb-3">
               <Plus className="w-4 h-4 text-green-600" />
@@ -465,7 +472,7 @@ export default function BillingCharges() {
                   <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 border-b border-slate-200">Min Distance (KM)</th>
                   <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 border-b border-slate-200">To distance (KM)</th>
                   <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 border-b border-slate-200">
-                    Flat Fee (₹)
+                    Delivery Boy Earns / Customer Pays (₹)
                   </th>
                   <th className="px-4 py-3 text-center text-sm font-semibold text-slate-700 border-b border-slate-200">Actions</th>
                 </tr>

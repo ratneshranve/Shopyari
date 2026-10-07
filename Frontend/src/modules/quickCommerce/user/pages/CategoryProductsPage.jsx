@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ProductCard from '../components/shared/ProductCard';
 import { resolveHeaderFromCategoryTree } from '../utils/productVariant';
@@ -10,44 +10,54 @@ import { useProductDetail } from '../context/ProductDetailContext';
 import { customerApi } from '../services/customerApi';
 import MiniCart from '../components/shared/MiniCart';
 import { useLocation as useAppLocation } from '../context/LocationContext';
-import {
-    getQuickZoneContext,
-    setQuickZoneContext,
-    setQuickSelectedStoreId,
-} from '../hooks/useQuickHomeData';
-import { getQuickCategoryPath, getQuickStorePath } from '../utils/routes';
+import { getQuickZoneContext } from '../hooks/useQuickHomeData';
 import { buildQuickZoneCatalogParams, hasQuickZoneScope } from '../utils/zoneCatalogParams';
 import { resolveShopOpenState } from '../utils/shopOpenStatus';
 import { formatOpeningHoursAMPM } from '@shared/utils/timeFormat';
-import StoreCard from '../components/shared/StoreCard';
 
-const FALLBACK_HEADER_COLOR = "#FF6A00";
+const QUICK_THEME_STORAGE_KEY = "food.quick.headerColor";
+const QUICK_HEADER_RETURN_STORAGE_KEY = "food.quick.headerReturn";
+const FALLBACK_HEADER_COLOR = "#FE5502";
+const ALL_ICON = 'https://cdn-icons-png.flaticon.com/128/2321/2321831.png';
+const CATEGORY_FALLBACK_ICON = 'https://cdn-icons-png.flaticon.com/128/2321/2321801.png';
+const PRODUCT_FETCH_LIMIT = 100;
 
-const mapMainCategories = (items = []) =>
-    items.map((s) => ({
-        id: s._id || s.id,
-        name: s.name,
-        image: s.image || 'https://cdn-icons-png.flaticon.com/128/2321/2321801.png',
-    }));
+const idOf = (value) => String(value?._id || value?.id || value || '');
 
-const persistResolvedZone = (partial = {}) => {
-    const prev = getQuickZoneContext() || {};
-    const next = {
-        ...prev,
-        ...(partial.zoneId != null ? { zoneId: partial.zoneId } : {}),
-        ...(partial.zoneType != null ? { zoneType: partial.zoneType } : {}),
-        ...(partial.zoneName != null ? { zoneName: partial.zoneName } : {}),
-        ...(partial.adminHubEnabled != null
-            ? { adminHubEnabled: partial.adminHubEnabled }
-            : {}),
-    };
-    setQuickZoneContext(next);
-    return next;
-};
+// Sidebar button extracted to avoid re-rendering entire sidebar
+// when only the selected category changes
+const SubCategoryButton = React.memo(function SubCategoryButton({ cat, isSelected, onSelect }) {
+    return (
+        <button
+            onClick={() => onSelect(cat.id)}
+            title={cat.name}
+            className={cn(
+                "relative flex w-full flex-col items-center gap-1 px-1 py-2.5 transition-colors",
+                isSelected ? "bg-[#FFF4EC] dark:bg-orange-950/20" : "hover:bg-gray-50 dark:hover:bg-white/5",
+            )}
+        >
+            {isSelected && (
+                <span className="absolute right-0 top-2 bottom-2 w-[3px] rounded-l-full bg-[#FE5502]" />
+            )}
+            <div className={cn(
+                "flex h-11 w-11 items-center justify-center overflow-hidden rounded-full p-1.5 transition-all duration-300",
+                isSelected ? "bg-white shadow-[0_4px_10px_rgba(254,85,2,0.18)]" : "bg-[#F4F5F7] opacity-80",
+            )}>
+                <img src={cat.icon} alt={cat.name} loading="lazy" className="h-full w-full object-contain" />
+            </div>
+            <span className={cn(
+                "line-clamp-2 w-full break-words px-0.5 text-center text-[10.5px] leading-[1.2]",
+                isSelected ? "font-semibold text-[#FE5502]" : "font-normal text-slate-600",
+            )}>
+                {cat.name}
+            </span>
+        </button>
+    );
+});
 
 /**
- * Header → Main Category → (SV products | MV stores → products)
- * Zone type is the only business branch. Headers are fully dynamic.
+ * Header → Main Category → products (all zone sellers, no store step).
+ * Products for the whole header are loaded once; the sidebar filters locally.
  */
 const CategoryProductsPage = () => {
     const { categoryId: catId } = useParams();
@@ -59,31 +69,34 @@ const CategoryProductsPage = () => {
     const fetchSeqRef = useRef(0);
 
     const [category, setCategory] = useState(null);
-    const [nodeType, setNodeType] = useState(null); // header | category
-    const [mainCategories, setMainCategories] = useState([]);
+    const [subCategories, setSubCategories] = useState([{ id: 'all', name: 'All', icon: ALL_ICON }]);
+    const [selectedSubCategory, setSelectedSubCategory] = useState('all');
     const [products, setProducts] = useState([]);
-    const [shops, setShops] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [headerTheme] = useState(FALLBACK_HEADER_COLOR);
-    const [zoneType, setZoneType] = useState(() => getQuickZoneContext()?.zoneType || null);
-    const [zoneId, setZoneId] = useState(() => getQuickZoneContext()?.zoneId || null);
-    const [resolvedHeaderId, setResolvedHeaderId] = useState(headerIdFromQuery || null);
-    const zoneTypeRef = useRef(zoneType);
-    zoneTypeRef.current = zoneType;
+    const [headerTheme, setHeaderTheme] = useState(FALLBACK_HEADER_COLOR);
 
-    const isHeaderNode = nodeType === 'header';
-    const isMainCategoryNode = nodeType === 'category';
-    const isMultiVendor = zoneType === 'multi_vendor';
-    const showMainCategories = isHeaderNode;
-    const showStores = isMultiVendor && isMainCategoryNode;
-    const showProducts = !showMainCategories && !showStores;
-    const showCategoryRail = !showMainCategories && mainCategories.length > 0;
+    const mapProductForUi = useCallback((p) => ({
+        ...p,
+        id: p._id,
+        image: p.mainImage || p.image || "https://images.unsplash.com/photo-1550989460-0adf9ea622e2",
+        price: p.salePrice || p.price,
+        originalPrice: p.price,
+        weight: p.weight || "1 unit",
+        deliveryTime: "8-15 mins",
+    }), []);
 
-    const buildLocationParams = useCallback(() => {
-        return buildQuickZoneCatalogParams(currentLocation, {
-            ...(zoneId ? { zoneId } : {}),
-        });
-    }, [currentLocation?.latitude, currentLocation?.longitude, zoneId]);
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const storedTheme = window.sessionStorage.getItem(QUICK_THEME_STORAGE_KEY);
+        if (storedTheme && /^#[0-9a-fA-F]{6}$/.test(storedTheme)) { setHeaderTheme(storedTheme); return; }
+        const storedHeaderReturn = window.sessionStorage.getItem(QUICK_HEADER_RETURN_STORAGE_KEY);
+        if (storedHeaderReturn) {
+            try {
+                const parsed = JSON.parse(storedHeaderReturn);
+                if (parsed?.color && /^#[0-9a-fA-F]{6}$/.test(parsed.color)) setHeaderTheme(parsed.color);
+            } catch { /* ignore */ }
+        }
+    }, []);
 
     const fetchData = useCallback(async () => {
         const seq = ++fetchSeqRef.current;
@@ -94,383 +107,188 @@ const CategoryProductsPage = () => {
             const catRes = await customerApi.getCategories({ tree: true });
             if (isStale()) return;
 
-            let fullMap = {};
-            let headerId = headerIdFromQuery || null;
-            let siblingMains = [];
-            let normalizedType = 'category';
+            const fullMap = {};
+            let headerId = headerIdFromQuery || '';
+            let initialSelection = 'all';
 
             if (catRes.data.success) {
                 const results = catRes.data.results || catRes.data.result || [];
-                const allCats = Array.isArray(results) ? results : [];
                 const flatten = (items) => {
                     items.forEach((item) => {
                         fullMap[item._id] = item;
                         if (item.children?.length > 0) flatten(item.children);
                     });
                 };
-                flatten(allCats);
+                flatten(Array.isArray(results) ? results : []);
 
                 const currentCat = fullMap[catId];
                 if (currentCat) {
                     setCategory(currentCat);
-                    const currentType = String(
-                        currentCat.type || (currentCat.children?.length ? 'header' : 'category'),
-                    );
-                    normalizedType = currentType === 'header' ? 'header' : 'category';
-                    setNodeType(normalizedType);
+                    const isHeader = String(currentCat.type || '') === 'header';
+                    const headerNode = isHeader ? currentCat : resolveHeaderFromCategoryTree(catId, fullMap);
+                    headerId = idOf(headerNode) || headerId;
+                    if (!isHeader) initialSelection = String(catId);
 
-                    const headerNode = resolveHeaderFromCategoryTree(catId, fullMap);
-                    headerId = String(headerNode?._id || headerNode?.id || headerIdFromQuery || '');
-                    setResolvedHeaderId(headerId || null);
-
-                    const headerForSiblings = headerNode || (normalizedType === 'header' ? currentCat : null);
-                    if (headerForSiblings) {
-                        let mains = (headerForSiblings.children || []).filter(
-                            (c) => String(c.type || 'category') !== 'header',
+                    let mains = headerNode?.children || [];
+                    if (mains.length === 0 && headerId) {
+                        mains = Object.values(fullMap).filter(
+                            (c) => idOf(c.parentId) === headerId && String(c.type || 'category') !== 'header',
                         );
-                        if (mains.length === 0) {
-                            const parentKey = String(headerForSiblings._id || headerForSiblings.id);
-                            mains = Object.values(fullMap).filter(
-                                (c) =>
-                                    String(c.parentId?._id || c.parentId) === parentKey &&
-                                    String(c.type || 'category') !== 'header',
-                            );
-                        }
-                        siblingMains = mapMainCategories(mains);
                     }
-
-                    if (normalizedType === 'header') {
-                        setMainCategories(siblingMains);
-                        setProducts([]);
-                        setShops([]);
-                        return;
-                    }
-
-                    setMainCategories(siblingMains);
-                } else {
-                    setNodeType('category');
-                    setMainCategories([]);
+                    setSubCategories([
+                        { id: 'all', name: 'All', icon: ALL_ICON },
+                        ...mains.map((s) => ({
+                            id: String(s._id),
+                            name: s.name,
+                            icon: s.image || CATEGORY_FALLBACK_ICON,
+                        })),
+                    ]);
                 }
             }
+            setSelectedSubCategory(initialSelection);
 
-            const locParams = buildLocationParams();
-            const ctx = getQuickZoneContext();
-            if (ctx?.zoneId) setZoneId(ctx.zoneId);
-            if (ctx?.zoneType) setZoneType(ctx.zoneType);
-
+            const zoneId = getQuickZoneContext()?.zoneId || null;
             // Never fetch unscoped catalog — wait for zone session or lat/lng.
-            if (!hasQuickZoneScope(currentLocation, locParams.zoneId || ctx?.zoneId)) {
+            if (!hasQuickZoneScope(currentLocation, zoneId)) {
                 setProducts([]);
-                setShops([]);
                 return;
             }
 
-            const catalogParams = {
-                categoryId: catId,
-                ...locParams,
-            };
-            if (headerId) catalogParams.headerId = headerId;
-
-            const knownType = ctx?.zoneType || zoneTypeRef.current || null;
-
-            const applyMultiVendorShops = (shops = []) => {
-                setZoneType('multi_vendor');
-                zoneTypeRef.current = 'multi_vendor';
-                setProducts([]);
-                setShops(Array.isArray(shops) ? shops : []);
-            };
-
-            // Confirmed single-vendor: products only (Admin Hub).
-            if (knownType === 'single_vendor') {
-                setShops([]);
-                setZoneType('single_vendor');
-                const prodRes = await customerApi.getProducts({ ...catalogParams, limit: 100 });
-                if (isStale()) return;
-                if (prodRes.data.success) {
-                    const rawResult = prodRes.data.result;
-                    const dbProds = Array.isArray(prodRes.data.results)
-                        ? prodRes.data.results
-                        : Array.isArray(rawResult?.items) ? rawResult.items
-                            : Array.isArray(rawResult) ? rawResult : [];
-                    setProducts(dbProds.map((p) => ({
-                        ...p, id: p._id,
-                        image: p.mainImage || p.image || "https://images.unsplash.com/photo-1550989460-0adf9ea622e2",
-                        price: p.salePrice || p.price, originalPrice: p.price,
-                        weight: p.weight || "1 unit", deliveryTime: "8-15 mins",
-                    })));
-                } else {
-                    setProducts([]);
-                }
-                return;
-            }
-
-            // Multi-vendor (or unknown): always resolve via stores first.
-            const storesRes = await customerApi.getStores({
-                ...catalogParams,
-                page: 1,
-                limit: 24,
+            const params = buildQuickZoneCatalogParams(currentLocation, {
+                ...(zoneId ? { zoneId } : {}),
+                limit: PRODUCT_FETCH_LIMIT,
             });
+            if (headerId) params.headerId = headerId;
+            else params.categoryId = catId;
+
+            const prodRes = await customerApi.getProducts(params);
             if (isStale()) return;
-
-            if (storesRes?.data?.success) {
-                const result = storesRes.data.result || {};
-                const resolvedType =
-                    result.zoneType || ctx?.zoneType || zoneTypeRef.current || null;
-
-                if (result.zoneType || result.zoneId) {
-                    persistResolvedZone({
-                        zoneId: result.zoneId || ctx?.zoneId || null,
-                        zoneType: result.zoneType || ctx?.zoneType || null,
-                        zoneName: result.zoneName || ctx?.zoneName || null,
-                        adminHubEnabled:
-                            result.adminHubEnabled ?? ctx?.adminHubEnabled ?? false,
-                    });
-                }
-                if (result.zoneType) {
-                    setZoneType(result.zoneType);
-                    zoneTypeRef.current = result.zoneType;
-                }
-                if (result.zoneId) setZoneId(result.zoneId);
-
-                if (resolvedType === 'multi_vendor') {
-                    applyMultiVendorShops(result.shops);
-                    return;
-                }
-
-                if (resolvedType === 'single_vendor') {
-                    setShops([]);
-                    setZoneType('single_vendor');
-                    zoneTypeRef.current = 'single_vendor';
-                    const prodRes = await customerApi.getProducts({ ...catalogParams, limit: 100 });
-                    if (isStale()) return;
-                    if (prodRes.data.success) {
-                        const rawResult = prodRes.data.result;
-                        const dbProds = Array.isArray(prodRes.data.results)
-                            ? prodRes.data.results
-                            : Array.isArray(rawResult?.items) ? rawResult.items
-                                : Array.isArray(rawResult) ? rawResult : [];
-                        setProducts(dbProds.map((p) => ({
-                            ...p, id: p._id,
-                            image: p.mainImage || p.image || "https://images.unsplash.com/photo-1550989460-0adf9ea622e2",
-                            price: p.salePrice || p.price, originalPrice: p.price,
-                            weight: p.weight || "1 unit", deliveryTime: "8-15 mins",
-                        })));
-                    } else {
-                        setProducts([]);
-                    }
-                    return;
-                }
+            if (prodRes?.data?.success) {
+                const rawResult = prodRes.data.result;
+                const dbProds = Array.isArray(prodRes.data.results)
+                    ? prodRes.data.results
+                    : Array.isArray(rawResult?.items) ? rawResult.items
+                        : Array.isArray(rawResult) ? rawResult : [];
+                setProducts(dbProds.map(mapProductForUi));
+            } else {
+                setProducts([]);
             }
-
-            // Known MV from session/previous category — stay on shops UI even if
-            // this stores call briefly failed (sidebar category change).
-            const effectiveType =
-                getQuickZoneContext()?.zoneType || knownType || zoneTypeRef.current || null;
-            if (effectiveType === 'multi_vendor' && normalizedType === 'category') {
-                applyMultiVendorShops([]);
-                return;
-            }
-
-            // No resolvable zone — do not leak global products.
-            setProducts([]);
-            setShops([]);
         } catch (error) {
             if (isStale()) return;
             console.error("Error fetching category data:", error);
             setProducts([]);
-            setShops([]);
-            setMainCategories([]);
         } finally {
             if (!isStale()) setIsLoading(false);
         }
-    }, [catId, buildLocationParams, headerIdFromQuery, currentLocation?.latitude, currentLocation?.longitude]);
+    }, [catId, headerIdFromQuery, currentLocation?.latitude, currentLocation?.longitude, mapProductForUi]);
+    // ↑ Using specific lat/lng instead of the whole currentLocation object —
+    //   prevents refetch when only city/state change (which don't affect product results)
 
     useEffect(() => {
         fetchData();
     }, [fetchData]);
 
-    const openStore = useCallback((shop) => {
-        const id = shop?._id || shop?.id;
-        if (!id) return;
-        setQuickSelectedStoreId(id);
-        navigate(getQuickStorePath(id, {
-            categoryId: catId,
-            headerId: resolvedHeaderId || headerIdFromQuery || undefined,
-        }));
-    }, [navigate, catId, resolvedHeaderId, headerIdFromQuery]);
+    const filteredProducts = useMemo(
+        () => (selectedSubCategory === 'all'
+            ? products
+            : products.filter((p) =>
+                idOf(p.categoryId) === selectedSubCategory ||
+                idOf(p.subcategoryId) === selectedSubCategory,
+            )),
+        [products, selectedSubCategory],
+    );
 
-    const openMainCategory = useCallback((main) => {
-        navigate(getQuickCategoryPath(main.id, {
-            headerId: resolvedHeaderId || headerIdFromQuery || undefined,
-        }));
-    }, [navigate, resolvedHeaderId, headerIdFromQuery]);
-
-    const eyebrow = useMemo(() => {
-        if (showMainCategories) return 'Main Categories';
-        if (showStores) return 'Choose a store';
-        return 'Products';
-    }, [showMainCategories, showStores]);
-
-    const categoryRail = showCategoryRail ? (
-        <aside className="sticky top-[72px] z-10 flex w-[76px] shrink-0 flex-col gap-1 self-start overflow-y-auto border-r border-slate-200 bg-white pb-24 pt-2 max-h-[calc(100vh-72px)] sm:w-[88px]">
-            {mainCategories.map((main) => {
-                const active = String(main.id) === String(catId);
-                return (
-                    <button
-                        key={main.id}
-                        type="button"
-                        onClick={() => openMainCategory(main)}
-                        className={cn(
-                            "mx-1 flex flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 text-center transition-all",
-                            active
-                                ? "bg-[#FFF3EB] ring-1 ring-[#FF6A00]/30"
-                                : "hover:bg-slate-50",
-                        )}
-                    >
-                        <div
-                            className={cn(
-                                "flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-slate-50",
-                                active && "ring-2 ring-[#FF6A00] ring-offset-1",
-                            )}
-                        >
-                            <img
-                                src={main.image}
-                                alt=""
-                                className="h-8 w-8 object-contain"
-                                loading="lazy"
-                            />
-                        </div>
-                        <span
-                            className={cn(
-                                "line-clamp-2 text-[9px] font-bold leading-tight",
-                                active ? "text-[#FF6A00]" : "text-slate-600",
-                            )}
-                        >
-                            {main.name}
-                        </span>
-                    </button>
-                );
-            })}
-        </aside>
-    ) : null;
+    const shopState = useMemo(
+        () => (filteredProducts[0] ? resolveShopOpenState(filteredProducts[0]) : { isOpen: true }),
+        [filteredProducts],
+    );
 
     return (
         <div className="flex min-h-screen flex-col bg-white dark:bg-background font-sans pt-0 transition-colors duration-500">
             <div className="mx-auto flex w-full max-w-[1920px] flex-1 flex-col">
                 <header
                     className={cn(
-                        "sticky top-0 z-30 px-4 py-4 flex items-center justify-between border-b border-white/20 shadow-[0_10px_30px_rgba(15,23,42,0.12)] backdrop-blur-md",
+                        "sticky top-0 z-30 flex h-[56px] items-center justify-between gap-3 px-3 shadow-[0_6px_18px_rgba(15,23,42,0.10)]",
                         isProductDetailOpen && "hidden md:flex",
                     )}
                     style={{ backgroundImage: `linear-gradient(180deg, ${headerTheme} 0%, ${headerTheme}F2 100%)` }}
                 >
-                    <div className="flex items-center gap-3">
-                        <button onClick={() => navigate(-1)} className="p-1 hover:bg-white/15 rounded-full transition-colors">
-                            <ChevronLeft size={24} className="text-white" />
+                    <div className="flex min-w-0 items-center gap-2.5">
+                        <button
+                            onClick={() => navigate(-1)}
+                            aria-label="Go back"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+                        >
+                            <ChevronLeft size={20} className="text-white" strokeWidth={2.4} />
                         </button>
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-black uppercase tracking-[0.24em] text-white/75">
-                                {eyebrow}
-                            </span>
-                            <h1 className="text-[18px] font-bold text-white tracking-tight">{category?.name || catId}</h1>
+                        <div className="flex min-w-0 flex-col">
+                            <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/80">Quick Category</span>
+                            <h1 className="truncate text-[16px] font-semibold leading-tight text-white">{category?.name || catId}</h1>
                         </div>
                     </div>
+                    <button
+                        onClick={() => navigate('/quick/search')}
+                        aria-label="Search"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+                    >
+                        <Search size={18} className="text-white" strokeWidth={2.4} />
+                    </button>
                 </header>
 
-                {isLoading ? (
-                    <main className="flex-1 px-4 pt-4 pb-24">
-                        <div className="py-16 text-center text-sm font-semibold text-slate-500">
-                            Loading...
+                <div className="flex flex-1 relative items-start">
+                    <aside className="sticky top-[56px] flex h-[calc(100vh-56px)] w-[78px] shrink-0 flex-col overflow-y-auto border-r border-gray-100 bg-white pb-32 transition-colors hide-scrollbar dark:border-white/5 dark:bg-card md:w-28">
+                        {subCategories.map((cat) => (
+                            <SubCategoryButton
+                                key={cat.id}
+                                cat={cat}
+                                isSelected={selectedSubCategory === cat.id}
+                                onSelect={setSelectedSubCategory}
+                            />
+                        ))}
+                    </aside>
+
+                    <main className="min-h-[calc(100vh-56px)] min-w-0 flex-1 bg-[#F7F8FA] px-2.5 pt-2.5 pb-24 transition-colors dark:bg-background">
+                        <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
+                            <h2 className="truncate text-[14px] font-semibold text-slate-800">
+                                {subCategories.find((c) => c.id === selectedSubCategory)?.name || 'All'}
+                            </h2>
+                            <span className="shrink-0 text-[11px] font-normal text-slate-400">
+                                {filteredProducts.length} items
+                            </span>
                         </div>
-                    </main>
-                ) : showMainCategories ? (
-                    <main className="flex-1 px-4 pt-4 pb-24 bg-[#f6f7f9]">
-                        {mainCategories.length === 0 ? (
-                            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-12 text-center text-sm font-semibold text-slate-500">
-                                No categories under this header yet.
+                        {!shopState.isOpen && (
+                            <div className="mb-3 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700">
+                                <span className="mr-2 inline-flex rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+                                    Shop off
+                                </span>
+                                Products are visible, but ordering is paused until the shop is open
+                                {shopState.openingHours
+                                    ? ` (${formatOpeningHoursAMPM(shopState.openingHours)})`
+                                    : ""}
+                                .
                             </div>
+                        )}
+                        {isLoading ? (
+                            <div className="py-20 text-center text-[13px] font-normal text-gray-400">Loading...</div>
                         ) : (
-                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
-                                {mainCategories.map((main) => (
-                                    <button
-                                        key={main.id}
-                                        type="button"
-                                        onClick={() => openMainCategory(main)}
-                                        className="rounded-2xl border border-slate-200 bg-white p-3 text-center shadow-sm hover:border-[#FF6A00]/40 hover:shadow-md transition-all"
-                                    >
-                                        <img
-                                            src={main.image}
-                                            alt={main.name}
-                                            className="mx-auto h-14 w-14 object-contain"
-                                            loading="lazy"
-                                        />
-                                        <p className="mt-2 text-[11px] font-bold text-slate-800 leading-tight line-clamp-2">
-                                            {main.name}
-                                        </p>
-                                    </button>
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 lg:gap-6 xl:grid-cols-6">
+                                {filteredProducts.map((product) => (
+                                    <ProductCard key={product.id} product={product} compact={true} />
                                 ))}
+                                {filteredProducts.length === 0 && (
+                                    <div className="col-span-full py-20 text-center">
+                                        <p className="text-[13px] font-normal text-gray-400">No products found in this category</p>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </main>
-                ) : showStores ? (
-                    <div className="flex flex-1 bg-[#f6f7f9]">
-                        {categoryRail}
-                        <main className="min-w-0 flex-1 px-3 pt-3 pb-24 sm:px-4 sm:pt-4">
-                            {shops.length === 0 ? (
-                                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-12 text-center text-sm font-semibold text-slate-500">
-                                    No stores sell products in this category yet.
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                                    {shops.map((shop) => (
-                                        <StoreCard
-                                            key={shop._id || shop.id}
-                                            shop={shop}
-                                            onClick={openStore}
-                            />
-                        ))}
-                                </div>
-                            )}
-                        </main>
-                    </div>
-                ) : (
-                    <div className="flex flex-1 bg-white dark:bg-background">
-                        {categoryRail}
-                        <main className="min-w-0 flex-1 px-2 pt-3 pb-24 sm:px-3">
-                            {(() => {
-                                const sample = products[0];
-                                const shopState = sample ? resolveShopOpenState(sample) : { isOpen: true };
-                                if (shopState.isOpen) return null;
-                                return (
-                                    <div className="mb-3 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700">
-                                        <span className="mr-2 inline-flex rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
-                                            Shop off
-                                        </span>
-                                        Products are visible, but ordering is paused until the shop is open
-                                        {shopState.openingHours
-                                            ? ` (${formatOpeningHoursAMPM(shopState.openingHours)})`
-                                            : ""}
-                                        .
-                                    </div>
-                                );
-                            })()}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-2 gap-y-4 md:gap-4 lg:gap-6">
-                                {products.map((product) => (
-                                    <ProductCard key={product.id} product={product} compact={true} />
-                            ))}
-                                {products.length === 0 && (
-                                    <div className="col-span-full py-10 md:py-20 text-center">
-                                        <p className="text-slate-400 font-black italic md:text-xl">No products found in this category</p>
-                                </div>
-                            )}
-                        </div>
-                    </main>
                 </div>
-                )}
 
-                {showProducts ? <MiniCart /> : null}
+                <MiniCart />
                 <ProductDetailSheet />
             </div>
+            <style dangerouslySetInnerHTML={{ __html: `.hide-scrollbar::-webkit-scrollbar{display:none}.hide-scrollbar{-ms-overflow-style:none;scrollbar-width:none}` }} />
         </div>
     );
 };
