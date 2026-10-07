@@ -16,6 +16,7 @@ const CategoryProducts = lazy(() => import("./user/pages/CategoryProductsPage"))
 const ProductDetail = lazy(() => import("./user/pages/ProductDetailPage"))
 const Checkout = lazy(() => import("./user/pages/CheckoutPage"))
 const StoreProducts = lazy(() => import("./user/pages/StoreProductsPage"))
+const NearbySellers = lazy(() => import("./user/pages/NearbySellersPage"))
 const Wallet = lazy(() => import("../Food/pages/user/Wallet"))
 const Addresses = lazy(() => import("./user/pages/AddressesPage"))
 const Search = lazy(() => import("./user/pages/SearchPage"))
@@ -56,6 +57,7 @@ function QuickCommerceInnerRoutes() {
           <Route path="categories/:categoryId" element={<CategoryProducts />} />
           <Route path="product/:productId" element={<ProductDetail />} />
           <Route path="store/:storeId" element={<StoreProducts />} />
+          <Route path="sellers" element={<NearbySellers />} />
           <Route path="checkout" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><Checkout /></ProtectedRoute>} />
           <Route path="profile" element={<Navigate to="/profile?from=quick" replace />} />
           <Route path="profile/edit" element={<Navigate to="/profile/edit?from=quick" replace />} />

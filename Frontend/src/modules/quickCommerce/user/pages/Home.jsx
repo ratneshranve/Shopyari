@@ -9,6 +9,8 @@ import {
   Heart,
   Snowflake,
   Dog,
+  ArrowRight,
+  Percent,
 } from 'lucide-react';
 
 // MUI Icons
@@ -51,8 +53,10 @@ import MobileFooterMessage from '../components/layout/MobileFooterMessage';
 import { useProductDetail } from '../context/ProductDetailContext';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@food/components/ui/skeleton';
+import CardBanner from '@/assets/CardBanner.jpg';
 
 import ExperienceBannerCarousel from '../components/experience/ExperienceBannerCarousel';
+import SectionRenderer from '../components/experience/SectionRenderer';
 import { useLocation } from '../context/LocationContext';
 import { resolveQuickImageUrl } from '../utils/image';
 import { getCloudinarySrcSet } from '@/shared/utils/cloudinaryUtils';
@@ -66,10 +70,7 @@ import {
   getQuickCartPath,
   getQuickCategoriesPath,
   getQuickCategoryPath,
-  getQuickStorePath,
 } from '../utils/routes';
-import { setQuickSelectedStoreId } from '../hooks/useQuickHomeData';
-import StoreCard from '../components/shared/StoreCard';
 
 // ─── Static constants (outside component) ────────────────────────────────────
 
@@ -85,17 +86,12 @@ const ALL_CATEGORY = {
   banner: { title: 'HOUSEFULL', subtitle: 'SALE', floatingElements: 'sparkles', textColor: 'text-black' },
 };
 
-const MARQUEE_MESSAGES = ['24/7 Delivery', 'Minimum Order ₹99', 'Save Big on Essentials!'];
 
-const quickCategoryPalettes = [
-  { bgFrom: '#ffd96a', bgVia: '#ffeaa0', bgTo: '#fff0c7', glowColor: 'rgba(255,184,0,0.18)', frameColor: '#f0d98a' },
-  { bgFrom: '#9fe88c', bgVia: '#c3f1b2', bgTo: '#e4f8da', glowColor: 'rgba(126,220,141,0.18)', frameColor: '#bfe3b7' },
-  { bgFrom: '#f3a25d', bgVia: '#f9c48b', bgTo: '#fee0bf', glowColor: 'rgba(255,139,61,0.16)', frameColor: '#efc08e' },
-  { bgFrom: '#b8eff0', bgVia: '#d5f7f5', bgTo: '#edfdfc', glowColor: 'rgba(122,215,215,0.16)', frameColor: '#b9e5e3' },
-];
+const quickCategoryCardColors = ['#FFF4CC', '#E3F7DC', '#FFE6D6', '#DDF3FB', '#FDE2EC', '#EDE7FB'];
 
 const QUICK_THEME_STORAGE_KEY = 'food.quick.headerColor';
 const QUICK_HEADER_RETURN_STORAGE_KEY = 'food.quick.headerReturn';
+const DEFAULT_HOME_HEADER_OFFSET = 176;
 
 // Floating elements — purely visual, rendered at call-site, no state
 const getQuickCategoryImage = (category = {}) => {
@@ -216,6 +212,7 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
   const locationRouter = useRouterLocation();
   const routePathname = typeof window !== 'undefined' ? window.location.pathname : '';
   const quickCatsRef = useRef(null);
+  const [headerOffset, setHeaderOffset] = useState(DEFAULT_HOME_HEADER_OFFSET);
 
   const {
     categories,
@@ -227,14 +224,9 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
     offerSections,
     categoryMap,
     banners,
-    shops,
-    shopsPagination,
-    shopsLoading,
-    shopsLoadingMore,
-    loadMoreShops,
-    zoneType,
     isLoading,
     isBootstrapped,
+    actions,
   } = useQuickHomeData({ currentLocation });
 
 
@@ -369,6 +361,27 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
     });
   }, [products, categoryProducts, activeCategory, categoryMap]);
 
+  // Auto "category → its items" sections (one per main category with products),
+  // rendered with the same SectionRenderer layout as admin experience sections.
+  const categorySections = useMemo(() => {
+    const idOf = (v) => String(v?._id || v?.id || v || '');
+    return effectiveQuickCategories
+      .map((cat) => {
+        const catId = String(cat.id);
+        const items = filteredProducts.filter(
+          (p) => idOf(p.categoryId) === catId || idOf(p.subcategoryId) === catId,
+        );
+        if (items.length === 0) return null;
+        return {
+          _id: `auto-cat-${catId}`,
+          displayType: 'products',
+          title: cat.name,
+          config: { products: { items, singleRowScrollable: true } },
+        };
+      })
+      .filter(Boolean);
+  }, [effectiveQuickCategories, filteredProducts]);
+
   // ── Scroll parallax transforms ─────────────────────────────────────────────
   const opacity = useTransform(scrollY, [0, 300], [1, 0.6]);
   const y = useTransform(scrollY, [0, 300], [0, 80]);
@@ -421,8 +434,8 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
   return (
     <div className={cn(
       'bg-[#F5F7F8] dark:bg-background',
-      embedded ? 'min-h-0 bg-white dark:bg-card pt-0' : 'min-h-screen pt-[176px] md:pt-[210px]',
-    )}>
+      embedded ? 'min-h-0 bg-white dark:bg-card pt-0' : 'min-h-screen',
+    )} style={embedded ? undefined : { paddingTop: `${headerOffset}px` }}>
       <div className={cn('contents', isProductDetailOpen && 'hidden md:contents')}>
         <MainLocationHeader
           categories={categories}
@@ -442,6 +455,8 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
           embeddedHeaderColor={embeddedHeaderColor}
           showTopContent={!embedded}
           showSearchBar={!embedded}
+          onRefresh={actions?.refresh}
+          onHeightChange={setHeaderOffset}
         />
       </div>
 
@@ -450,68 +465,40 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
       ) : (
         <div className={cn('pt-0', embedded && 'pt-0')}>
 
-          {/* Hero Banners — all viewports */}
-          <div className={cn(embedded ? '-mt-[1px]' : 'mt-0')}>
+          {/* Hero Banners (Mobile & Web) */}
+          <div className={cn('block w-full max-w-7xl mx-auto md:px-4', embedded ? '-mt-[1px]' : 'mt-0')}>
             <div className="relative w-full overflow-hidden bg-transparent">
               {hasHeroBanners ? (
-                <div className="px-3 py-2 md:px-4 md:py-3">
+                <div className="px-3 py-2">
                   <ExperienceBannerCarousel
                     section={{ title: '' }}
                     items={banners}
                   />
                 </div>
-              ) : null}
-            </div>
-          </div>
-
-          <>
-              {/* Categories-first Home — all Headers use the same flow (zoneType decides later). */}
-              <>
-              <div className={cn('w-full md:-mt-[2px] mb-4', embedded ? '-mt-[1px]' : '-mt-[2px]')}>
-            <div
-              className={cn(
-                'relative overflow-hidden border-y transition-colors duration-300 shadow-red-700/30'
+              ) : (
+                <motion.div onClick={navigateToCategories} whileTap={{ scale: 0.98 }} className="px-3 py-2">
+                  <div className="w-full h-[174px] md:h-[240px] bg-white dark:bg-card relative overflow-hidden flex shadow-md rounded-[20px] md:rounded-[32px] group">
+                    <img src={CardBanner} alt="Promotion" className="w-full h-full object-cover" loading="lazy" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent pointer-events-none" />
+                  </div>
+                </motion.div>
               )}
-              style={{
-                backgroundColor: '#FF6A00',
-                backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.35))',
-                borderTopColor: 'rgba(255, 255, 255, 0.12)',
-                borderBottomColor: 'rgba(255, 255, 255, 0.12)',
-              }}
-            >
-              <div 
-                className="absolute inset-y-0 left-0 w-16 pointer-events-none z-10"
-                style={{ 
-                  backgroundImage: `linear-gradient(to right, #FF6A00, transparent)` 
-                }} 
-              />
-              <div 
-                className="absolute inset-y-0 right-0 w-16 pointer-events-none z-10"
-                style={{ 
-                  backgroundImage: `linear-gradient(to left, #FF6A00, transparent)` 
-                }} 
-              />
-              <div 
-                className="classic-marquee-track flex w-max items-center gap-4 px-3 md:px-6 py-4 text-sm md:text-base font-bold -translate-y-[4px] text-white/95 transition-colors duration-300"
-              >
-                {[...MARQUEE_MESSAGES, ...MARQUEE_MESSAGES].map((message, idx) => (
-                  <React.Fragment key={`${message}-${idx}`}>
-                    <span className="whitespace-nowrap drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.35)]">{message}</span>
-                    <span className="text-white/40">•</span>
-                  </React.Fragment>
-                ))}
-                <span className="whitespace-nowrap">❤️</span>
-                <span className="whitespace-nowrap">🎁</span>
-              </div>
             </div>
           </div>
 
           {/* Quick Category Slider */}
-          {effectiveQuickCategories.length > 0 ? (
-            <div className={cn('w-full mb-5 overflow-hidden relative group z-20 md:mt-3', embedded ? 'mt-2' : 'mt-4 md:mt-6')}>
+          {effectiveQuickCategories.length > 0 && (
+            <div className={cn('w-full mb-5 overflow-hidden relative group z-20 md:mt-1', embedded ? 'mt-0' : 'mt-0 md:mt-1')}>
               <div className={cn('relative overflow-hidden bg-white dark:bg-card', embedded ? 'shadow-none' : 'shadow-[0_14px_28px_rgba(15,23,42,0.09)]')}>
-                <div className="relative z-10 px-4 pt-3 pb-1 md:px-8 md:pt-4">
-                  <h2 className="text-center text-[18px] md:text-[20px] font-bold tracking-tight text-[#132018] leading-none">Quick categories</h2>
+                <div className="relative z-10 flex items-center justify-between px-4 pt-4 pb-1 md:px-8 md:pt-5">
+                  <h3 className="text-[18px] font-bold text-gray-900 dark:text-white">Quick categories</h3>
+                  <button
+                    type="button"
+                    onClick={navigateToCategories}
+                    className="flex items-center gap-1 text-[14px] font-medium text-[#1d4ed8] active:scale-95 transition-transform"
+                  >
+                    See all <ArrowRight size={18} strokeWidth={2.4} />
+                  </button>
                 </div>
 
                 <div className="absolute left-4 lg:left-10 top-[58%] -translate-y-1/2 z-20 hidden md:flex">
@@ -521,9 +508,9 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
                   </motion.button>
                 </div>
 
-                <div ref={quickCatsRef} className="relative z-10 flex items-start gap-2.5 md:gap-3 lg:gap-4 overflow-x-auto no-scrollbar px-4 pb-3 pt-1 md:px-8 md:pb-4 snap-x scroll-smooth">
+                <div ref={quickCatsRef} className="relative z-10 flex items-start gap-2.5 md:gap-3 lg:gap-4 overflow-x-auto no-scrollbar px-4 pb-3 pt-1 md:px-8 md:pb-4 snap-x scroll-smooth scroll-px-4 md:scroll-px-8">
                   {effectiveQuickCategories.map((cat, idx) => {
-                    const palette = quickCategoryPalettes[idx % quickCategoryPalettes.length];
+                    const cardColor = quickCategoryCardColors[idx % quickCategoryCardColors.length];
                     const categoryImage = getQuickCategoryImage(cat);
                     return (
                       <motion.div
@@ -531,37 +518,25 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
                         whileHover={{ y: -4 }}
                         whileTap={{ scale: 0.96 }}
                         onClick={() => handleCategoryClick(cat)}
-                        className="flex flex-col items-center gap-1 min-w-[84px] md:min-w-[112px] lg:min-w-[128px] cursor-pointer group/item snap-start"
+                        className="flex h-[104px] w-[78px] shrink-0 cursor-pointer snap-start flex-col items-center overflow-hidden rounded-[14px] px-1.5 pt-2 pb-1.5 shadow-[0_6px_16px_rgba(15,23,42,0.08)] transition-shadow duration-300 group/item hover:shadow-[0_12px_24px_rgba(15,23,42,0.12)] md:h-[150px] md:w-[116px]"
+                        style={{ backgroundColor: cardColor }}
                       >
-                        <div
-                          className="relative w-[84px] h-[96px] md:w-[112px] md:h-[126px] lg:w-[128px] lg:h-[140px] rounded-t-full rounded-b-[24px] shadow-[0_10px_22px_rgba(15,23,42,0.10)] border flex items-start justify-center p-2 transition-all duration-300 group-hover/item:-translate-y-1 group-hover/item:shadow-[0_16px_30px_rgba(15,23,42,0.14)] overflow-hidden"
-                          style={{
-                            backgroundImage: `linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.6) 24%, rgba(255,255,255,0.15) 100%), linear-gradient(135deg, ${palette.bgFrom}, ${palette.bgVia}, ${palette.bgTo})`,
-                            borderColor: palette.frameColor,
-                          }}
-                        >
-                          <div className="absolute inset-0 opacity-40 pointer-events-none" style={{ backgroundColor: palette.glowColor }} />
-                          {categoryImage ? (
-                            <img
-                              src={categoryImage}
-                              alt={cat.name}
-                              className="absolute left-1/2 top-3 md:top-4 z-10 h-[52px] w-[52px] md:h-[72px] md:w-[72px] lg:h-[84px] lg:w-[84px] -translate-x-1/2 object-contain drop-shadow-[0_5px_12px_rgba(0,0,0,0.10)] mix-blend-multiply group-hover/item:scale-110 transition-transform duration-500"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="absolute left-1/2 top-3 md:top-4 z-10 flex h-[52px] w-[52px] md:h-[72px] md:w-[72px] lg:h-[84px] lg:w-[84px] -translate-x-1/2 items-center justify-center rounded-[16px] md:rounded-[20px] bg-white/55 text-xl md:text-2xl font-black uppercase text-slate-400">
-                              {(cat.name || '?').charAt(0)}
-                            </div>
-                          )}
-                          <div className="absolute inset-x-2 bottom-1.5 z-20 text-center">
-                            <span className="block text-[10px] md:text-[11px] lg:text-[12px] font-semibold text-[#1f2b20] leading-tight whitespace-nowrap overflow-hidden text-ellipsis drop-shadow-[0_1px_0_rgba(255,255,255,0.65)] group-hover/item:text-[#0c831f] transition-colors">
-                              {cat.name}
-                            </span>
-                          </div>
+                        <div className="flex h-[58px] w-full items-center justify-center md:h-[88px]">
+                          <img
+                            src={categoryImage}
+                            alt={cat.name}
+                            className="h-full w-full object-contain mix-blend-multiply drop-shadow-[0_5px_12px_rgba(0,0,0,0.10)] transition-transform duration-500 group-hover/item:scale-110"
+                            loading="lazy"
+                          />
                         </div>
+                        <span className="mt-auto line-clamp-2 w-full text-center text-[11px] font-medium leading-tight text-slate-700 md:text-[13px]">
+                          {cat.name}
+                        </span>
                       </motion.div>
                     );
                   })}
+                  {/* Trailing spacer: keeps a right margin after the last card */}
+                  <div aria-hidden="true" className="w-1.5 shrink-0 md:w-5" />
                 </div>
 
                 <div className="absolute right-4 lg:right-10 top-[58%] -translate-y-1/2 z-20 hidden md:flex">
@@ -572,123 +547,27 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
                 </div>
               </div>
             </div>
-          ) : null}
-
-          {/* Multi-vendor: nearby seller shops */}
-          {zoneType === 'multi_vendor' && (shopsLoading || shops.length > 0) ? (
-            <div className={cn('w-full mb-6', embedded ? 'mt-3' : 'mt-5 md:mt-6')}>
-              <div className="px-4 md:px-8 mb-3 flex items-end justify-between gap-3">
-                <div>
-                  <h2 className="text-[18px] md:text-[20px] font-bold tracking-tight text-[#132018] leading-none">
-                    Shops near you
-                  </h2>
-                  <p className="mt-1 text-xs font-semibold text-slate-500">
-                    {shopsPagination?.total
-                      ? `${shopsPagination.total} store${shopsPagination.total === 1 ? '' : 's'} in your zone`
-                      : 'Multi-vendor stores delivering in this area'}
-                  </p>
-                </div>
-              </div>
-
-              {shopsLoading && shops.length === 0 ? (
-                <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 md:px-8 pb-1">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="min-w-[260px] h-[220px] rounded-2xl bg-slate-100 animate-pulse shrink-0" />
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 md:px-8 pb-2 snap-x snap-mandatory">
-                    {shops.map((shop) => (
-                      <StoreCard
-                        key={shop._id || shop.id}
-                        shop={shop}
-                        compact
-                        onClick={(selected) => {
-                          const storeId = selected?._id || selected?.id;
-                          if (!storeId) return;
-                          setQuickSelectedStoreId(storeId);
-                          navigate(getQuickStorePath(storeId));
-                        }}
-                      />
-                    ))}
-                  </div>
-                  {shopsPagination?.hasNext ? (
-                    <div className="px-4 md:px-8 mt-3">
-                      <button
-                        type="button"
-                        disabled={shopsLoadingMore}
-                        onClick={loadMoreShops}
-                        className="w-full md:w-auto rounded-xl border border-[#FF6A00]/25 bg-[#FFF3EB] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#FF6A00] hover:bg-[#FFE8DB] disabled:opacity-60"
-                      >
-                        {shopsLoadingMore ? 'Loading…' : 'Load more shops'}
-                      </button>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
-          ) : null}
-
-          {/* Single-vendor: Admin Hub products on Home (shops are not listed) */}
-          {zoneType === 'single_vendor' && filteredProducts.length > 0 && (
-          <div className={cn('mb-4 md:mb-6', embedded ? 'mt-4 md:mt-5' : 'mt-6 md:mt-10')}>
-            <div className="relative overflow-hidden bg-[#FFF3EB] pt-6 md:pt-8 pb-0 rounded-none md:rounded-[32px] mx-0 md:mx-8 lg:mx-[50px] shadow-sm">
-              <div className="relative z-10 px-4 md:px-8">
-                <div className="flex justify-between items-center mb-3 md:mb-5 px-1">
-                  <div className="flex flex-col">
-                    <h3 className="text-lg md:text-3xl font-[1000] text-[#FF6A00] tracking-tighter uppercase leading-none">
-                      Products <span className="text-[#132018]">for you</span>
-                    </h3>
-                    <div className="flex items-center gap-1.5 md:gap-2 mt-1 md:mt-2">
-                      <div className="h-1 w-1 md:h-1.5 md:w-1.5 bg-[#FF6A00] rounded-full animate-pulse" />
-                      <span className="text-[9px] md:text-[10px] font-black text-[#FF6A00] uppercase tracking-wider opacity-80">
-                        Available in your zone
-                      </span>
-                    </div>
-                  </div>
-                  <motion.div
-                    onClick={navigateToCategories}
-                    whileHover={{ x: 5, scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="flex items-center gap-1 md:gap-1.5 bg-white px-3 py-1.5 md:px-5 md:py-2.5 rounded-full text-[#FF6A00] font-bold text-[9px] md:text-xs cursor-pointer shadow-sm border border-[#FF6A00]/20 transition-all shrink-0 whitespace-nowrap"
-                  >
-                    See all <ArrowRightIcon sx={{ fontSize: 10, ml: 0.5 }} />
-                  </motion.div>
-                </div>
-
-                <div className="relative z-10 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 md:gap-4 pb-5 md:pb-6">
-                  {filteredProducts.slice(0, 24).map((product) => (
-                    <div key={product.id} className="min-w-0 w-full">
-                        <ProductCard
-                          product={product}
-                          className="bg-white rounded-[16px] md:rounded-[20px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.1)] border-orange-50/50 transition-all w-full"
-                          compact={true}
-                          curvedInfo={true}
-                        />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
           )}
 
-          {/* Optional CMS / multi-vendor product rails */}
-          {zoneType !== 'single_vendor' && filteredProducts.length > 0 && (
+          {/* Lowest Price Ever Section */}
           <div className={cn('mb-4 md:mb-6', embedded ? 'mt-4 md:mt-5' : 'mt-6 md:mt-10')}>
             <div className="relative overflow-hidden bg-[#e7f3ff] pt-6 md:pt-8 pb-0 rounded-none md:rounded-[32px] mx-0 md:mx-8 lg:mx-[50px] shadow-sm">
               <div className="relative z-10 px-4 md:px-8">
                 <div className="flex justify-between items-center mb-3 md:mb-5 px-1">
-                  <div className="flex flex-col">
-                    <h3 className="text-lg md:text-3xl font-[1000] text-[#004b91] tracking-tighter uppercase leading-none">
-                      Lowest Price <span className="text-[#004b91]">ever</span>
-                    </h3>
-                    <div className="flex items-center gap-1.5 md:gap-2 mt-1 md:mt-2">
-                      <div className="h-1 w-1 md:h-1.5 md:w-1.5 bg-[#004b91] rounded-full animate-pulse" />
-                      <span className="text-[9px] md:text-[10px] font-black text-[#004b91] uppercase tracking-wider opacity-80">
-                        Unbeatable Savings • Updated hourly
-                      </span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 rotate-[-8deg] items-center justify-center rounded-xl bg-gradient-to-br from-[#FFB300] to-[#FE5502] shadow-[0_6px_14px_rgba(254,85,2,0.30)] md:h-14 md:w-14">
+                      <Percent size={22} strokeWidth={3} className="rotate-[8deg] text-white" />
+                    </div>
+                    <div className="flex flex-col">
+                      <h3 className="text-[18px] md:text-3xl font-bold text-[#0b2a6f] tracking-tight uppercase leading-none">
+                        Lowest Price Ever
+                      </h3>
+                      <div className="flex items-center gap-1.5 md:gap-2 mt-1 md:mt-2">
+                        <div className="h-1.5 w-1.5 bg-[#FE5502] rounded-full" />
+                        <span className="text-[11px] md:text-[13px] font-normal text-slate-500">
+                          Unbeatable Savings • Updated Hourly
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <motion.div
@@ -701,21 +580,41 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
                   </motion.div>
                 </div>
 
-                <div className="relative z-10 flex overflow-x-auto gap-3 md:gap-4 pb-5 md:pb-6 no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 snap-x snap-mandatory scroll-smooth">
-                  {filteredProducts.slice(0, 12).map((product) => (
+                <div className="relative z-10 flex overflow-x-auto gap-3 md:gap-4 pb-5 md:pb-6 no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 snap-x snap-mandatory scroll-smooth scroll-px-4 md:scroll-px-0">
+                  {filteredProducts.map((product) => (
                     <div key={product.id} className="w-[125px] md:w-[155px] lg:w-[175px] shrink-0 snap-start">
-                        <ProductCard
-                          product={product}
-                          className="bg-white rounded-[20px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.1)] border-blue-50/50 transition-all"
-                          compact={true}
-                          curvedInfo={true}
-                        />
+                      <ProductCard
+                        product={product}
+                        className="bg-white rounded-[20px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.1)] border-blue-50/50 transition-all"
+                        compact={true}
+                        curvedInfo={true}
+                      />
                     </div>
                   ))}
+                  {filteredProducts.length === 0 && !isLoading && (
+                    <div className="w-full py-10 md:py-20 text-center text-slate-400 font-black italic md:text-xl">
+                      {activeCategory && activeCategory._id !== 'all'
+                        ? `No products found in ${activeCategory.name}`
+                        : 'Curating the best deals for you...'}
+                    </div>
+                  )}
+                  {/* Trailing spacer: keeps a right margin after the last card */}
+                  <div aria-hidden="true" className="w-1 shrink-0 md:hidden" />
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Category-wise item sections */}
+          {categorySections.length > 0 && (
+            <div className="container mx-auto px-4 md:px-8 lg:px-[50px] bg-[#F0F9FF] rounded-none pt-4 pb-10 mt-0 mb-10 relative z-[1] border-x-2 border-b-2 border-sky-200/50 shadow-sm overflow-hidden">
+              <motion.div
+                animate={{ x: ['-100%', '100%'], opacity: [0, 1, 0] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+                className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-transparent via-sky-400/80 to-transparent"
+              />
+              <SectionRenderer sections={categorySections} />
+            </div>
           )}
 
           {/* Offer Sections */}
@@ -839,10 +738,6 @@ const Home = ({ embedded = false, onThemeChange, embeddedHeaderColor = null }) =
               })}
             </div>
           )}
-
-              </>
-
-            </>
 
           {embedded && (
             <>
