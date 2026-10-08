@@ -92,6 +92,10 @@ const resolveBackPath = ({ pathname, search, state }) => {
     return "/profile?from=porter"
   }
 
+  if (pathname.startsWith('/profile/') && searchParams.get('from') === 'services') {
+    return "/services/account"
+  }
+
   {
     const from = String(searchParams.get('from') || '').toLowerCase()
     if (from === 'taxi') {

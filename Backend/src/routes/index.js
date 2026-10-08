@@ -1,4 +1,5 @@
 import express from "express";
+import { createRequire } from "module";
 import authRoutes from "../core/auth/auth.routes.js";
 import deliveryRoutes from "../modules/food/delivery/routes/delivery.routes.js";
 import restaurantRoutes from "../modules/food/restaurant/routes/restaurant.routes.js";
@@ -38,7 +39,6 @@ import onboardingFeeRoutes from "../modules/common/routes/onboardingFee.routes.j
 import driverOnboardingAdminRoutes from "../modules/common/routes/driverOnboardingAdmin.routes.js";
 import porterRoutes from "../modules/porter/routes/porter.routes.js";
 import taxiRoutes from "../modules/taxi/routes/taxi.routes.js";
-import serviceProviderRoutes from "../modules/service-provider/routes/serviceProvider.routes.js";
 import constructionRoutes from "../modules/construction/routes/construction.routes.js";
 import locationRoutes from "../core/location/location.routes.js";
 import { cacheResponse } from "../middleware/cache.js";
@@ -165,7 +165,10 @@ router.use("/fcm-tokens", fcmRoutes);
 router.use("/v1/quick-commerce", quickCommerceRoutes);
 router.use("/v1/porter", porterRoutes);
 router.use("/v1/taxi", taxiRoutes);
-router.use("/v1/service-provider", serviceProviderRoutes);
+// Home Service (ported Doormeets module — CommonJS, see modules/home-service/index.js).
+const requireCjs = createRequire(import.meta.url);
+const { createHomeServiceRouter } = requireCjs("../modules/home-service/index.js");
+router.use("/v1/home-service", createHomeServiceRouter());
 router.use("/v1/construction", constructionRoutes);
 router.use("/v1/seller", sellerRoutes);
 

@@ -23,7 +23,6 @@ let expireOffersInterval = null;
 let fssaiExpiryInterval = null;
 let outboxSweepInterval = null;
 let quickSellerPendingExpireInterval = null;
-let serviceProviderDispatchSweepInterval = null;
 
 const gracefulShutdown = async (signal) => {
     logger.info(`${signal} received, starting graceful shutdown`);
@@ -40,7 +39,6 @@ const gracefulShutdown = async (signal) => {
             if (fssaiExpiryInterval) clearInterval(fssaiExpiryInterval);
             if (outboxSweepInterval) clearInterval(outboxSweepInterval);
             if (quickSellerPendingExpireInterval) clearInterval(quickSellerPendingExpireInterval);
-            if (serviceProviderDispatchSweepInterval) clearInterval(serviceProviderDispatchSweepInterval);
             logger.info('Graceful shutdown complete');
             process.exit(0);
         } catch (err) {
@@ -67,6 +65,16 @@ const startServer = async () => {
 
         // 3. Initialize Socket.IO with the HTTP server (Redis adapter when Redis enabled)
         await initSocket(httpServer);
+
+        // 3a. Home Service realtime (its own /home-service namespace) + booking schedulers
+        try {
+            const { getIO } = await import('./src/config/socket.js');
+            const { createRequire } = await import('module');
+            const requireCjs = createRequire(import.meta.url);
+            requireCjs('./src/modules/home-service/index.js').startHomeServiceRealtime(getIO());
+        } catch (err) {
+            logger.error(`Home Service realtime startup error: ${err.message}`);
+        }
 
         if (config.redisEnabled) {
             await connectRedis();
@@ -166,21 +174,8 @@ const startServer = async () => {
         // retentions released there are inputs to the score.
         startConstructionScoreCron();
 
-        // Service Provider: advance/expire stalled dispatch offers (a provider who never
-        // accepts/rejects within the configured window) — same interval-sweep shape as
-        // the interval sweeps above, ticking faster since offer windows are short.
-        const runServiceProviderDispatchSweep = async () => {
-            try {
-                const { sweepStalledRequests } = await import(
-                    './src/modules/service-provider/services/dispatch.service.js'
-                );
-                await sweepStalledRequests();
-            } catch (err) {
-                logger.error(`Service Provider dispatch sweep error: ${err.message}`);
-            }
-        };
-        runServiceProviderDispatchSweep();
-        serviceProviderDispatchSweepInterval = setInterval(runServiceProviderDispatchSweep, 10 * 1000);
+        // Home Service booking offers are swept by its own scheduler (modules/home-service,
+        // started with the Socket.IO server above).
 
         process.on('SIGINT', () => gracefulShutdown('SIGINT'));
         process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

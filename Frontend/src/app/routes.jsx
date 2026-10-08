@@ -17,7 +17,14 @@ import { useEnabledModules } from '@/modules/common/hooks/useEnabledModules'
 import { getFirstEnabledModulePath } from '@/modules/common/utils/enabledModules'
 import { registerWebPushForCurrentModule } from '@food/utils/firebaseMessaging'
 import { SERVICE_TYPE_ROUTES, SELECT_PACKAGE_PATH, SELECT_SERVICE_PATH, MATERIAL_CHECKOUT_PATH } from '../modules/construction/user/serviceTypes'
-import { hasServiceProviderSession } from '@/modules/serviceProvider/provider/utils/authServiceProvider'
+// Home Service (Doormeets) provider session = its own provider token.
+const hasServiceProviderSession = () => {
+  try {
+    return Boolean(localStorage.getItem('vendorAccessToken') || sessionStorage.getItem('vendorAccessToken'))
+  } catch {
+    return false
+  }
+}
 
 const NATIVE_LAST_ROUTE_KEY = 'native_last_route'
 
@@ -27,12 +34,6 @@ const AuthApp = lazy(() => import('../modules/auth/routes'))
 const QuickCommerceApp = lazy(() => import('../modules/quickCommerce/routes'))
 const PorterApp = lazy(() => import('../modules/porter/routes'))
 const TaxiApp = lazy(() => import('../modules/taxi/routes'))
-const ServiceProviderApp = lazy(() => import('../modules/serviceProvider/routes'))
-const ServiceProviderUserHome = lazy(() => import('../modules/serviceProvider/user/pages/Home'))
-const ServiceProviderCategoryServicesPage = lazy(() => import('../modules/serviceProvider/user/pages/CategoryServices'))
-const ServiceProviderBookServicePage = lazy(() => import('../modules/serviceProvider/user/pages/BookService'))
-const ServiceProviderRequestStatusPage = lazy(() => import('../modules/serviceProvider/user/pages/RequestStatus'))
-const ServiceProviderMyBookingsPage = lazy(() => import('../modules/serviceProvider/user/pages/MyBookings'))
 const ConstructionHome = lazy(() => import('../modules/construction/user/pages/Home'))
 const ConstructionRequirementBuilder = lazy(() => import('../modules/construction/user/pages/RequirementBuilder'))
 const ConstructionBudgetServiceBooking = lazy(() => import('../modules/construction/user/pages/BudgetServiceBooking'))
@@ -51,6 +52,8 @@ const SellerApp = lazy(() => import('../modules/seller/routes'))
 
 
 const FoodUserLayout = lazy(() => import('../modules/Food/components/user/UserLayout'))
+const HomeServiceUserApp = lazy(() => import('../modules/homeService/HomeServiceApp').then((m) => ({ default: m.HomeServiceUserApp })))
+const HomeServiceProviderApp = lazy(() => import('../modules/homeService/HomeServiceApp').then((m) => ({ default: m.HomeServiceProviderApp })))
 const FoodHomePage = lazy(() => import('../modules/Food/pages/user/Home'))
 const GlobalCartPage = lazy(() => import('../modules/Food/pages/user/cart/Cart'))
 const GlobalCheckoutPage = lazy(() => import('../modules/Food/pages/user/cart/Checkout'))
@@ -299,14 +302,6 @@ const AppRoutes = () => {
             <Route path="/profile/refund" element={<SharedProfileRefundPage />} />
             <Route path="/profile/shipping" element={<SharedProfileShippingPage />} />
             <Route path="/profile/cancellation" element={<SharedProfileCancellationPage />} />
-            <Route
-              path="/services"
-              element={
-                <ModuleAccessGuard moduleKey="serviceProvider">
-                  <ServiceProviderUserHome />
-                </ModuleAccessGuard>
-              }
-            />
             {/* Construction (BRD C1, C2). Unlike /services, even the browse screen
                 sits behind ProtectedRoute: BRD Rule 5 makes construction a protected
                 service, so there is no anonymous browsing of it at all. */}
@@ -459,45 +454,19 @@ const AppRoutes = () => {
                 </ModuleAccessGuard>
               }
             />
-            <Route
-              path="/services/category/:categoryId"
-              element={
-                <ModuleAccessGuard moduleKey="serviceProvider">
-                  <ServiceProviderCategoryServicesPage />
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
-              path="/services/:serviceId/book"
-              element={
-                <ModuleAccessGuard moduleKey="serviceProvider">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ServiceProviderBookServicePage />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
-              path="/services/requests/:id"
-              element={
-                <ModuleAccessGuard moduleKey="serviceProvider">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ServiceProviderRequestStatusPage />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
-            <Route
-              path="/services/bookings"
-              element={
-                <ModuleAccessGuard moduleKey="serviceProvider">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ServiceProviderMyBookingsPage />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
-            />
           </Route>
+
+          {/* Home Service (Doormeets) — customer app */}
+          <Route
+            path="/services/*"
+            element={
+              <ModuleAccessGuard moduleKey="serviceProvider">
+                <Suspense fallback={<PageLoader />}>
+                  <HomeServiceUserApp />
+                </Suspense>
+              </ModuleAccessGuard>
+            }
+          />
 
           {/* Quick storefront */}
           <Route
@@ -543,9 +512,7 @@ const AppRoutes = () => {
             element={
               <ModuleAccessGuard moduleKey="serviceProvider">
                 <Suspense fallback={<PageLoader />}>
-                  <FoodUserLayout>
-                    <ServiceProviderApp />
-                  </FoodUserLayout>
+                  <HomeServiceProviderApp />
                 </Suspense>
               </ModuleAccessGuard>
             }
