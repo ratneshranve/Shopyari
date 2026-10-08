@@ -1,0 +1,804 @@
+const Booking = require('../../models/Booking');
+const VendorBill = require('../../models/VendorBill');
+const Settlement = require('../../models/Settlement');
+const Vendor = require('../../models/Vendor');
+const User = require('../../models/User');
+const Settings = require('../../models/Settings');
+const PlatformEarning = require('../../models/PlatformEarning');
+const { BOOKING_STATUS, PAYMENT_STATUS } = require('../../utils/constants');
+const {
+  getVendorQueryFilter,
+  getBookingQueryFilter,
+  getAggregateMatchFilter,
+  getAdminFilterConfig
+} = require('../../utils/adminFilterHelper');
+
+/**
+ * Get Financial Dashboard Overview
+ * Quick stats for the top cards
+ */
+const getFinanceOverview = async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    // Build date filter string for PlatformEarning Model (YYYY-MM-DD)
+    const dateFilter = {};
+    if (startDate && endDate) {
+      // Create strings like '2026-03-01' from the ISO formats
+      const startStr = new Date(startDate).toISOString().split('T')[0];
+      const endStr = new Date(endDate).toISOString().split('T')[0];
+      dateFilter.date = { $gte: startStr, $lte: endStr };
+    }
+
+    // 1. Fetch Aggregated Revenue Data INSTANTLY from the new Model
+    const revenueDocs = await PlatformEarning.aggregate([
+      { $match: dateFilter },
+      {
+        $group: {
+          _id: null,
+          totalTransactionValue: { $sum: '$totalRevenue' },
+          totalPlatformRevenue: { $sum: '$platformCommission' },
+          totalVendorEarnings: { $sum: '$vendorEarnings' },
+          totalTaxCollected: { $sum: '$totalGST' },
+          totalTDSCollected: { $sum: '$totalTDS' },
+          count: { $sum: '$totalBookings' },
+          totalSettlementReceived: { $sum: '$totalSettlementReceived' },
+          totalAmountPaidToVendors: { $sum: '$totalAmountPaidToVendors' }
+        }
+      }
+    ]);
+
+    let revenueStats = revenueDocs[0] || {
+      totalTransactionValue: 0,
+      totalPlatformRevenue: 0,
+      totalVendorEarnings: 0,
+      totalTaxCollected: 0,
+      totalTDSCollected: 0,
+      count: 0,
+      totalSettlementReceived: 0,
+      totalAmountPaidToVendors: 0
+    };
+
+    // Grab the live "Pending" snapshot from the latest today record to avoid manual calc
+    const todayStr = new Date().toISOString().split('T')[0];
+    const latestSnapshot = await PlatformEarning.findOne({ date: todayStr });
+
+    // Mount the extra stats securely
+    revenueStats.totalPendingSettlement = latestSnapshot?.totalPendingSettlement || 0;
+    revenueStats.totalPendingPayout = latestSnapshot?.totalPendingAmountToVendors || 0;
+
+    // Admin Auth Checks
+    const config = await getAdminFilterConfig(req.user);
+    if (config.isCityAdmin) {
+      // If CITY_ADMIN, they shouldn't see global platform snapshots
+      revenueStats = { totalTransactionValue: 0, totalPlatformRevenue: 0, totalVendorEarnings: 0, totalTaxCollected: 0, totalTDSCollected: 0, count: 0, totalSettlementReceived: 0, totalAmountPaidToVendors: 0, totalPendingSettlement: 0, totalPendingPayout: 0 };
+    }
+
+    const bookingMatch = await getAggregateMatchFilter(req.user, 'booking');
+
+    // 2. Pending Settlements (What we owe vendors)
+    const pendingSettlements = await Settlement.aggregate([
+      {
+        $match: {
+          ...bookingMatch,
+          status: 'PENDING'
+        }
+      },
+      {
+        $group: {
+          _id: null,
+          totalPendingAmount: { $sum: '$amount' },
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    // 3. Payment Method Breakdown (Keep this based on Booking model)
+    const paymentMethods = await Booking.aggregate([
+      {
+        $match: {
+          ...bookingMatch,
+          status: BOOKING_STATUS.COMPLETED
+        }
+      },
+      {
+        $group: {
+          _id: '$paymentMethod',
+          count: { $sum: 1 },
+          amount: { $sum: '$finalAmount' }
+        }
+      }
+    ]);
+
+    // 4. Daily Revenue Trend (last 30 days) from optimized model
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const thirtyDaysStr = thirtyDaysAgo.toISOString().split('T')[0];
+
+    const dailyRevenue = await PlatformEarning.find({ date: { $gte: thirtyDaysStr } })
+      .select('date totalRevenue platformCommission')
+      .sort({ date: 1 })
+      .lean();
+
+    const formattedDaily = dailyRevenue.map(d => ({
+      _id: d.date,
+      revenue: d.totalRevenue,
+      commission: d.platformCommission
+    }));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        revenue: revenueStats,
+        pendingSettlements: pendingSettlements[0] || { totalPendingAmount: 0, count: 0 },
+        paymentMethods,
+        dailyRevenue: config.isCityAdmin ? [] : formattedDaily
+      }
+    });
+
+  } catch (error) {
+    console.error('Finance overview error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch finance overview' });
+  }
+};
+
+/**
+ * Get Payment Transactions (Main Report)
+ * Detailed transaction log
+ */
+const getPaymentTransactions = async (req, res) => {
+  try {
+    const { startDate, endDate, paymentMethod, status, page = 1, limit = 50, format = 'json' } = req.query;
+
+    const query = {};
+
+    if (startDate && endDate) {
+      query.createdAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+      };
+    }
+
+    if (paymentMethod) query.paymentMethod = paymentMethod;
+    if (status) query.status = status;
+
+    const bookingFilter = await getBookingQueryFilter(req.user);
+    Object.assign(query, bookingFilter);
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    const bookings = await Booking.find(query)
+      .populate('userId', 'name phone')
+      .populate('vendorId', 'name businessName phone')
+      .populate('serviceId', 'title')
+      .select('bookingNumber finalAmount paymentMethod paymentStatus status createdAt completedAt razorpayPaymentId vendorBillId vendorId userId serviceId')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit))
+      .lean();
+
+    const total = await Booking.countDocuments(query);
+
+    // Fetch VendorBills for these bookings
+    const bookingIds = bookings.map(b => b._id);
+    const bills = await VendorBill.find({ bookingId: { $in: bookingIds } }).lean();
+    const billMap = {};
+    bills.forEach(b => { billMap[b.bookingId.toString()] = b; });
+
+    const reportData = bookings.map(b => {
+      const bill = billMap[b._id.toString()];
+      const vendorObj = b.vendorId;
+      const vName = vendorObj ? (vendorObj.name?.trim() || vendorObj.businessName?.trim()) : null;
+      const vPhone = vendorObj?.phone?.trim();
+      let vendorDisplay = 'Unassigned';
+      if (vendorObj) {
+        if (vName) vendorDisplay = vName;
+        else if (vPhone) vendorDisplay = `Vendor ${vPhone}`;
+        else vendorDisplay = 'Vendor';
+      }
+
+      return {
+        date: b.createdAt,
+        bookingNumber: b.bookingNumber,
+        service: b.serviceId?.title || 'N/A',
+        customer: b.userId?.name || 'Guest',
+        vendor: vendorDisplay,
+        amount: bill?.grandTotal || b.finalAmount || 0,
+        platformFee: bill?.companyRevenue || (b.finalAmount ? b.finalAmount * 0.2 : 0),
+        vendorEarnings: bill?.vendorTotalEarning || (b.finalAmount ? b.finalAmount * 0.8 : 0),
+        tax: bill?.totalGST || 0,
+        paymentMethod: b.paymentMethod || 'N/A',
+        paymentStatus: b.paymentStatus || 'N/A',
+        bookingStatus: b.status,
+        transactionId: b.razorpayPaymentId || '-'
+      };
+    });
+
+    // Calculate totals matching exactly what is mapped above
+    const totalsResult = reportData.reduce((acc, row) => {
+      acc.totalAmount += row.amount;
+      acc.totalCommission += row.platformFee;
+      acc.totalVendorEarnings += row.vendorEarnings;
+      acc.totalTax += row.tax;
+      return acc;
+    }, { totalAmount: 0, totalCommission: 0, totalVendorEarnings: 0, totalTax: 0 });
+
+    if (format === 'csv') {
+      return sendCSV(res, reportData, 'payment_transactions');
+    }
+
+    res.status(200).json({
+      success: true,
+      data: reportData,
+      totals: totalsResult,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total,
+        pages: Math.ceil(total / parseInt(limit))
+      }
+    });
+
+  } catch (error) {
+    console.error('Payment transactions error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch payment transactions' });
+  }
+};
+
+/**
+ * Get GSTR-1 Style Report (Sales)
+ * Uses global GST Settings (Common GST)
+ */
+const getGSTRReport = async (req, res) => {
+  try {
+    const { startDate, endDate, format = 'json' } = req.query;
+
+    // Fetch global GST setting
+    const settings = await Settings.findOne({ type: 'global' });
+    const gstRate = settings?.serviceGstPercentage || 18; // Default 18% if not set
+
+    // CGST/SGST split logic implies 50-50 split of the total GST rate
+    const halfRate = gstRate / 2;
+
+    const query = {
+      status: BOOKING_STATUS.COMPLETED
+    };
+
+    if (startDate && endDate) {
+      query.completedAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+      };
+    }
+
+    const bookingFilter = await getBookingQueryFilter(req.user);
+    Object.assign(query, bookingFilter);
+
+    // Fetch bills alongside bookings for GST data
+    const bookings = await Booking.find(query)
+      .populate('userId', 'name phone')
+      .select('bookingNumber finalAmount completedAt paymentMethod address vendorBillId')
+      .sort({ completedAt: -1 })
+      .lean();
+
+    // Get VendorBills for these bookings
+    const billBookingIds = bookings.map(b => b._id);
+    const gstBills = await VendorBill.find({ bookingId: { $in: billBookingIds } }).lean();
+    const gstBillMap = {};
+    gstBills.forEach(b => { gstBillMap[b.bookingId.toString()] = b; });
+
+    // Map to GSTR format
+    const reportData = bookings.map(b => {
+      const bill = gstBillMap[b._id.toString()];
+
+      // Use VendorBill GST data if available, otherwise fallback
+      let taxAmount = bill?.totalGST || 0;
+      let taxableValue = (bill?.totalServiceBase || 0) + (bill?.totalPartsBase || 0);
+
+      // Fallback if no bill exists
+      if (!bill && b.finalAmount > 0) {
+        taxAmount = b.finalAmount * (gstRate / 100);
+        taxableValue = b.finalAmount - taxAmount;
+      }
+
+      return {
+        invoiceDate: b.completedAt ? new Date(b.completedAt).toISOString().split('T')[0] : '',
+        invoiceNumber: b.bookingNumber,
+        customerName: b.userId?.name || 'Guest',
+        placeOfSupply: b.address?.state || 'Madhya Pradesh',
+        hsnSac: '9988',
+        taxableValue: parseFloat(taxableValue.toFixed(2)),
+        gstRate: `${gstRate}%`,
+        cgst: parseFloat((taxAmount / 2).toFixed(2)),
+        sgst: parseFloat((taxAmount / 2).toFixed(2)),
+        igst: 0,
+        totalTax: parseFloat(taxAmount.toFixed(2)),
+        invoiceValue: bill?.grandTotal || b.finalAmount,
+        paymentMode: b.paymentMethod
+      };
+    });
+
+    // Summary totals
+    const summary = reportData.reduce((acc, row) => {
+      acc.totalTaxableValue += row.taxableValue;
+      acc.totalCGST += row.cgst;
+      acc.totalSGST += row.sgst;
+      acc.totalIGST += row.igst;
+      acc.totalTax += row.totalTax;
+      acc.totalInvoiceValue += row.invoiceValue;
+      return acc;
+    }, { totalTaxableValue: 0, totalCGST: 0, totalSGST: 0, totalIGST: 0, totalTax: 0, totalInvoiceValue: 0 });
+
+    if (format === 'csv') {
+      return sendCSV(res, reportData, 'gstr1_sales_report');
+    }
+
+    res.status(200).json({
+      success: true,
+      data: reportData,
+      summary
+    });
+
+  } catch (error) {
+    console.error('GSTR report error:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate GSTR report' });
+  }
+};
+
+/**
+ * Get TDS Report
+ * Uses global TDS Settings from Admin
+ */
+const getTDSReport = async (req, res) => {
+  try {
+    const { startDate, endDate, format = 'json' } = req.query;
+
+    // Fetch TDS setting
+    const settings = await Settings.findOne({ type: 'global' });
+    const tdsRate = settings?.tdsPercentage || 1; // Default 1% if not set
+
+    const query = {
+      status: BOOKING_STATUS.COMPLETED,
+      vendorId: { $ne: null }
+    };
+
+    if (startDate && endDate) {
+      query.completedAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+      };
+    }
+
+    const bookingFilter = await getBookingQueryFilter(req.user);
+    Object.assign(query, bookingFilter);
+
+    // Group by Vendor for the period
+    const vendorStats = await Booking.aggregate([
+      { $match: query },
+      {
+        $group: {
+          _id: '$vendorId',
+          grossSales: { $sum: '$finalAmount' },
+          bookingCount: { $sum: 1 }
+        }
+      },
+      {
+        $lookup: {
+          from: 'home_service_providers',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'vendor'
+        }
+      },
+      { $unwind: '$vendor' },
+      { $sort: { grossSales: -1 } }
+    ]);
+
+    const reportData = vendorStats.map(v => {
+      const vendorObj = v.vendor || {};
+      const name = (vendorObj.name || vendorObj.businessName || '').trim();
+      const phone = (vendorObj.phone || '').trim();
+      const vendorId = v._id?.toString();
+
+      let displayName = name;
+      if (!displayName) {
+        if (phone) displayName = `Vendor ${phone}`;
+        else if (vendorId) displayName = `Vendor #${vendorId.slice(-6)}`;
+        else displayName = 'Vendor (Unknown)';
+      }
+
+      const rawPan = vendorObj.panNumber || (typeof vendorObj.pan === 'object' ? vendorObj.pan?.number : vendorObj.pan);
+      const panString = (typeof rawPan === 'string' && rawPan.trim()) ? rawPan.trim() : 'Not Provided';
+
+      return {
+        vendorId: vendorId || '',
+        vendorName: displayName,
+        vendorPhone: phone || 'N/A',
+        panNumber: panString,
+        grossSales: v.grossSales || 0,
+        tdsRate: tdsRate,
+        tdsAmount: Number(((v.grossSales || 0) * (tdsRate / 100)).toFixed(2)),
+        bookingCount: v.bookingCount || 0
+      };
+    });
+
+    // Summary
+    const summary = reportData.reduce((acc, row) => {
+      acc.totalGrossSales += row.grossSales;
+      acc.totalTDS += row.tdsAmount;
+      acc.vendorCount++;
+      return acc;
+    }, { totalGrossSales: 0, totalTDS: 0, vendorCount: 0 });
+
+    if (format === 'csv') {
+      return sendCSV(res, reportData, 'tds_report_admin');
+    }
+
+    res.status(200).json({
+      success: true,
+      data: reportData,
+      summary
+    });
+
+  } catch (error) {
+    console.error('TDS report error:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate TDS report' });
+  }
+};
+
+/**
+ * Get Cash Collected Report (formerly COD Reconciliation)
+ * Track Cash Collected by Vendor vs Commission Owed
+ */
+const getCODReport = async (req, res) => {
+  try {
+    const { startDate, endDate, format = 'json' } = req.query;
+
+    const dateFilter = {};
+    if (startDate && endDate) {
+      dateFilter.status = BOOKING_STATUS.COMPLETED; // Ensure completed
+      // We can use completedAt or cashCollectedAt
+      dateFilter.completedAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+      };
+    }
+
+    const vendorQueryFilter = await getVendorQueryFilter(req.user);
+
+    // Get all vendors (even if blocked/unapproved, as they might owe money)
+    const vendors = await Vendor.find(vendorQueryFilter)
+      .select('name businessName phone walletBalance')
+      .lean();
+
+    // For each vendor, calculate their cash-related bookings
+    const reportData = await Promise.all(vendors.map(async (v) => {
+      // Build match query
+      const matchQuery = {
+        vendorId: v._id,
+        $or: [
+          { cashCollected: true },
+          { paymentMethod: { $in: ['pay_at_home', 'cash', 'COD', 'cod'] } }
+        ],
+        status: BOOKING_STATUS.COMPLETED
+      };
+
+      // Add date filter if present
+      if (startDate && endDate) {
+        matchQuery.completedAt = dateFilter.completedAt;
+      }
+
+      const cashBookings = await Booking.aggregate([
+        { $match: matchQuery },
+        {
+          $group: {
+            _id: null,
+            totalCashCollected: { $sum: '$finalAmount' },
+            count: { $sum: 1 }
+          }
+        }
+      ]);
+
+      // Get company revenue from VendorBills for these cash bookings
+      const vendorBillStats = await VendorBill.aggregate([
+        { $match: { vendorId: v._id, status: 'paid' } },
+        {
+          $group: {
+            _id: null,
+            platformCommission: { $sum: '$companyRevenue' }
+          }
+        }
+      ]);
+
+      const cashData = cashBookings[0] || { totalCashCollected: 0, count: 0 };
+      const billData = vendorBillStats[0] || { platformCommission: 0 };
+
+      // Outstanding dues = Commission they owe platform (if negative wallet, they owe)
+      const outstandingDues = v.walletBalance < 0 ? Math.abs(v.walletBalance) : 0;
+      const riskLevel = outstandingDues > 5000 ? 'HIGH' : (outstandingDues > 1000 ? 'MEDIUM' : 'LOW');
+
+      return {
+        vendorName: v.name || v.businessName || 'Unknown',
+        phone: v.phone,
+        totalCashCollected: cashData.totalCashCollected,
+        platformCommissionDue: billData.platformCommission,
+        cashBookingCount: cashData.count,
+        walletBalance: v.walletBalance, // Current live wallet status
+        outstandingDues,
+        riskLevel
+      };
+    }));
+
+    // Filter to show only vendors with cash dealings or outstanding dues
+    const filteredData = reportData.filter(r => r.totalCashCollected > 0 || r.outstandingDues > 0);
+
+    // Sort by outstanding dues (highest first)
+    filteredData.sort((a, b) => b.outstandingDues - a.outstandingDues);
+
+    // Summary
+    const summary = filteredData.reduce((acc, row) => {
+      acc.totalCashCollected += row.totalCashCollected;
+      acc.totalOutstandingDues += row.outstandingDues;
+      if (row.riskLevel === 'HIGH') acc.highRiskCount++;
+      return acc;
+    }, { totalCashCollected: 0, totalOutstandingDues: 0, highRiskCount: 0 });
+
+    if (format === 'csv') {
+      return sendCSV(res, filteredData, 'cash_collected_report');
+    }
+
+    res.status(200).json({
+      success: true,
+      data: filteredData,
+      summary
+    });
+
+  } catch (error) {
+    console.error('Cash collected report error:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate cash report' });
+  }
+};
+
+/**
+ * Get Revenue Breakdown
+ */
+const getRevenueBreakdown = async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    const dateFilter = {};
+    if (startDate && endDate) {
+      dateFilter.completedAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+      };
+    }
+
+    // Revenue by Service Category — use VendorBill with lookup
+    const billDateFilter = {};
+    if (startDate && endDate) {
+      billDateFilter.paidAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+      };
+    }
+
+    const bookingMatch = await getAggregateMatchFilter(req.user, 'booking');
+
+    const byService = await VendorBill.aggregate([
+      {
+        $match: {
+          ...billDateFilter,
+          status: 'paid'
+        }
+      },
+      {
+        $lookup: {
+          from: 'home_service_bookings',
+          localField: 'bookingId',
+          foreignField: '_id',
+          as: 'booking'
+        }
+      },
+      { $unwind: { path: '$booking', preserveNullAndEmptyArrays: false } },
+      { $match: { 'booking.vendorId': bookingMatch.$or ? { $in: bookingMatch.$or[1].vendorId.$in } : { $exists: true } } },
+      {
+        $lookup: {
+          from: 'home_service_services',
+          localField: 'booking.serviceId',
+          foreignField: '_id',
+          as: 'service'
+        }
+      },
+      { $unwind: { path: '$service', preserveNullAndEmptyArrays: true } },
+      {
+        $group: {
+          _id: '$service.title',
+          revenue: { $sum: '$grandTotal' },
+          commission: { $sum: '$companyRevenue' },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { revenue: -1 } }
+    ]);
+
+    // Revenue by Payment Method
+    const byPaymentMethod = await VendorBill.aggregate([
+      {
+        $match: {
+          ...billDateFilter,
+          status: 'paid'
+        }
+      },
+      {
+        $lookup: {
+          from: 'home_service_bookings',
+          localField: 'bookingId',
+          foreignField: '_id',
+          as: 'booking'
+        }
+      },
+      { $unwind: { path: '$booking', preserveNullAndEmptyArrays: false } },
+      { $match: { 'booking.vendorId': bookingMatch.$or ? { $in: bookingMatch.$or[1].vendorId.$in } : { $exists: true } } },
+      {
+        $group: {
+          _id: '$booking.paymentMethod',
+          revenue: { $sum: '$grandTotal' },
+          commission: { $sum: '$companyRevenue' },
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    // Revenue by City/State
+    const byLocation = await VendorBill.aggregate([
+      {
+        $match: {
+          ...billDateFilter,
+          status: 'paid'
+        }
+      },
+      {
+        $lookup: {
+          from: 'home_service_bookings',
+          localField: 'bookingId',
+          foreignField: '_id',
+          as: 'booking'
+        }
+      },
+      { $unwind: { path: '$booking', preserveNullAndEmptyArrays: false } },
+      { $match: { 'booking.vendorId': bookingMatch.$or ? { $in: bookingMatch.$or[1].vendorId.$in } : { $exists: true } } },
+      {
+        $group: {
+          _id: '$booking.address.city',
+          revenue: { $sum: '$grandTotal' },
+          commission: { $sum: '$companyRevenue' },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { revenue: -1 } },
+      { $limit: 10 }
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        byService,
+        byPaymentMethod,
+        byLocation
+      }
+    });
+
+  } catch (error) {
+    console.error('Revenue breakdown error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch revenue breakdown' });
+  }
+};
+
+/**
+ * Monthly Financial Report — Promo-aware
+ * ────────────────────────────────────────
+ * Unlike getFinanceOverview/getRevenueReport (which lean on the PlatformEarning daily-rollup
+ * model, or a rough 20% commission estimate), this reads the actual stored per-booking fields
+ * directly, since those are the only place promo/platform-profit figures live. Built as its own
+ * additive endpoint rather than touching the PlatformEarning pipeline.
+ * GET /api/admin/reports/monthly-promo?months=6
+ */
+const getMonthlyPromoReport = async (req, res) => {
+  try {
+    const monthsBack = Math.min(24, Math.max(1, parseInt(req.query.months) || 6));
+    const startDate = new Date();
+    startDate.setMonth(startDate.getMonth() - (monthsBack - 1));
+    startDate.setDate(1);
+    startDate.setHours(0, 0, 0, 0);
+
+    const bookingMatch = await getBookingQueryFilter(req.user);
+
+    const monthly = await Booking.aggregate([
+      {
+        $match: {
+          ...bookingMatch,
+          status: BOOKING_STATUS.COMPLETED,
+          completedAt: { $gte: startDate }
+        }
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m', date: '$completedAt' } },
+          totalRevenue: { $sum: '$finalAmount' },
+          vendorPayout: { $sum: '$vendorShare' },
+          platformCommission: { $sum: '$platformCommission' },
+          promoExpense: { $sum: '$promoDiscountAmount' },
+          netPlatformProfit: { $sum: { $ifNull: ['$platformProfit', '$adminMarginNet'] } },
+          gstCollected: { $sum: '$tax' },
+          ordersWithPromo: { $sum: { $cond: ['$promoApplied', 1, 0] } },
+          ordersWithoutPromo: { $sum: { $cond: ['$promoApplied', 0, 1] } },
+          totalOrders: { $sum: 1 }
+        }
+      },
+      { $sort: { _id: 1 } },
+      {
+        $project: {
+          _id: 0,
+          month: '$_id',
+          totalRevenue: { $round: ['$totalRevenue', 2] },
+          vendorPayout: { $round: ['$vendorPayout', 2] },
+          platformCommission: { $round: ['$platformCommission', 2] },
+          promoExpense: { $round: ['$promoExpense', 2] },
+          netPlatformProfit: { $round: ['$netPlatformProfit', 2] },
+          gstCollected: { $round: ['$gstCollected', 2] },
+          ordersWithPromo: 1,
+          ordersWithoutPromo: 1,
+          totalOrders: 1
+        }
+      }
+    ]);
+
+    res.status(200).json({ success: true, data: monthly });
+  } catch (error) {
+    console.error('Monthly promo report error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch monthly promo report' });
+  }
+};
+
+/**
+ * Helper to send CSV
+ */
+const sendCSV = (res, data, filename) => {
+  if (!data || data.length === 0) {
+    res.header('Content-Type', 'text/csv');
+    res.header('Content-Disposition', `attachment; filename="${filename}_${Date.now()}.csv"`);
+    return res.send('No data available');
+  }
+
+  const headers = Object.keys(data[0]);
+  const csvRows = [];
+
+  // Header row
+  csvRows.push(headers.join(','));
+
+  // Data rows
+  data.forEach(row => {
+    const values = headers.map(header => {
+      const val = row[header] !== undefined ? row[header] : '';
+      return `"${String(val).replace(/"/g, '""')}"`;
+    });
+    csvRows.push(values.join(','));
+  });
+
+  const csvString = csvRows.join('\n');
+
+  res.header('Content-Type', 'text/csv');
+  res.header('Content-Disposition', `attachment; filename="${filename}_${Date.now()}.csv"`);
+  res.send(csvString);
+};
+
+module.exports = {
+  getFinanceOverview,
+  getPaymentTransactions,
+  getGSTRReport,
+  getTDSReport,
+  getCODReport,
+  getRevenueBreakdown,
+  getMonthlyPromoReport
+};

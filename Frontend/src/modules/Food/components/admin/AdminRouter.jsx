@@ -24,8 +24,8 @@ const PorterAdminRoutes = lazy(
 const TaxiAdminRoutes = lazy(
   () => import("@/modules/taxi/admin/routes/index"),
 );
-const ServiceProviderAdminRoutes = lazy(
-  () => import("@/modules/serviceProvider/admin/routes/index"),
+const HomeServiceAdminApp = lazy(() =>
+  import("@/modules/homeService/HomeServiceApp").then((m) => ({ default: m.HomeServiceAdminApp })),
 );
 const ConstructionAdminRoutes = lazy(
   () => import("@/modules/construction/admin/routes/index"),
@@ -450,8 +450,9 @@ export default function AdminRouter() {
           {/* Taxi Admin Routes */}
           <Route path="taxi/*" element={<TaxiAdminRoutes />} />
 
-          {/* Service Provider Admin Routes */}
-          <Route path="service-provider/*" element={<ServiceProviderAdminRoutes />} />
+          {/* Home Service (Doormeets) Admin Routes */}
+          <Route path="home-service/*" element={<HomeServiceAdminApp />} />
+          <Route path="service-provider/*" element={<Navigate to="/admin/home-service" replace />} />
 
           {/* Construction Admin Routes — placeholder until Phase 7. Registered
               so the Build tab resolves instead of hitting the catch-all below,

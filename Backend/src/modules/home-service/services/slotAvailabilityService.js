@@ -1,0 +1,311 @@
+const mongoose = require('mongoose');
+
+/**
+ * Slot availability.
+ *
+ * A vendor can run several jobs at once only if they have the people for it: the owner counts
+ * as one "identity", and every currently-ONLINE worker counts as one more. An existing booking
+ * consumes one identity for the window it occupies (widened by the admin's Booking Lock Window,
+ * `vendorBusyBufferHours`). A vendor is free for a requested slot if at least one identity is
+ * left over.
+ *
+ * This is the single implementation of that rule. locationService.filterConflictVendors — which
+ * runs during booking creation — delegates here, so what the slot picker shows a customer and
+ * what the booking path enforces can never disagree.
+ */
+
+const ACTIVE_STATUSES = [
+  'accepted', 'assigned', 'visited', 'in_progress',
+  'work_done', 'final_settlement', 'confirmed'
+];
+
+/**
+ * Parse "11:00", "11:00 AM" or "2:30 PM" on a given date into a Date.
+ * Returns null when the string is not a clock time.
+ *
+ * This used to coerce anything at all into a time, which was actively dangerous because
+ * instant bookings store timeSlot { start: "Now", end: "45 mins" }:
+ *   "Now"     -> parseInt("NOW") = NaN -> 0  -> midnight
+ *   "45 mins" -> parseInt("45 MINS") = 45    -> setHours(45) -> 9 PM the NEXT day
+ * so every instant job looked like a 45-hour block and made the vendor appear busy for two
+ * days in every conflict check. Refusing to parse is what lets callers fall back sanely.
+ */
+const TIME_RE = /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i;
+
+const parseSlotTime = (scheduledDate, timeStr) => {
+  const date = new Date(scheduledDate);
+  if (isNaN(date.getTime())) return null;
+  if (typeof timeStr !== 'string') return null;
+
+  const match = timeStr.trim().toUpperCase().match(TIME_RE);
+  if (!match) return null;
+
+  let hours = parseInt(match[1], 10);
+  const minutes = match[2] ? parseInt(match[2], 10) : 0;
+  const meridiem = match[3];
+
+  if (Number.isNaN(hours) || hours > 23 || minutes > 59) return null;
+  if (meridiem === 'PM' && hours < 12) hours += 12;
+  else if (meridiem === 'AM' && hours === 12) hours = 0;
+  if (hours > 23) return null;
+
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+};
+
+/**
+ * The real [start, end] a job or request occupies.
+ *
+ * Falls back, in order: the parsed timeSlot, then the parsed scheduledTime, then the
+ * scheduledDate's own time-of-day (which is when an ASAP booking was actually created). An
+ * unparseable or missing end becomes start + DEFAULT_JOB_MINUTES rather than an arbitrary hour.
+ */
+const DEFAULT_JOB_MINUTES = 60;
+
+/**
+ * "45 mins", "2 hrs", "1 hr 30 min" -> minutes. Returns null when it isn't a duration.
+ * An instant booking's timeSlot.end is a duration, not a clock time, so reading it as one is
+ * both more faithful than the flat default and the reason it must never reach parseSlotTime.
+ */
+const DURATION_RE = /(\d+(?:\.\d+)?)\s*(hours|hour|hrs|hr|h|minutes|minute|mins|min|m)\b/gi;
+
+const parseDurationMinutes = (str) => {
+  if (typeof str !== 'string') return null;
+  let minutes = 0;
+  let matched = false;
+  for (const m of str.toLowerCase().matchAll(DURATION_RE)) {
+    const value = parseFloat(m[1]);
+    if (Number.isNaN(value)) continue;
+    matched = true;
+    minutes += m[2].startsWith('h') ? value * 60 : value;
+  }
+  return matched && minutes > 0 ? minutes : null;
+};
+
+const resolveWindow = (scheduledDate, timeSlot, scheduledTime) => {
+  // When nothing parses, the scheduledDate's own time-of-day is the honest answer: for an ASAP
+  // booking that IS the moment it was created. A missing or unusable date falls back to now.
+  const fallbackStart = () => {
+    const d = new Date(scheduledDate);
+    return isNaN(d.getTime()) ? new Date() : d;
+  };
+
+  const start =
+    parseSlotTime(scheduledDate, timeSlot?.start) ||
+    parseSlotTime(scheduledDate, scheduledTime) ||
+    fallbackStart();
+
+  const parsedEnd = parseSlotTime(scheduledDate, timeSlot?.end);
+  // An end before the start means it never parsed as a real clock time for this window.
+  if (parsedEnd && parsedEnd >= start) return { start, end: parsedEnd };
+
+  const durationMinutes = parseDurationMinutes(timeSlot?.end) || DEFAULT_JOB_MINUTES;
+  return { start, end: new Date(start.getTime() + durationMinutes * 60 * 1000) };
+};
+
+const getBusyBufferMs = async () => {
+  const Settings = mongoose.model('HomeServiceSettings');
+  const globalSettings = await Settings.findOne({ type: 'global' }).lean();
+  const hours = globalSettings && globalSettings.vendorBusyBufferHours !== undefined
+    ? globalSettings.vendorBusyBufferHours
+    : 1;
+  return hours * 60 * 60 * 1000;
+};
+
+/**
+ * Load, in ONE round trip for the whole day, what each vendor's capacity and commitments are.
+ * Callers then evaluate as many slots as they like against this snapshot in memory.
+ */
+const loadDayContext = async (vendorIds, scheduledDate) => {
+  const Booking = mongoose.model('HomeServiceBooking');
+  const Worker = mongoose.model('HomeServiceWorker');
+  const BookingVisit = mongoose.model('HomeServiceBookingVisit');
+  const VendorOfflineRequest = mongoose.model('HomeServiceProviderOfflineRequest');
+
+  const ids = vendorIds.map((id) =>
+    typeof id === 'string' ? new mongoose.Types.ObjectId(id) : id
+  );
+
+  const startOfDay = new Date(scheduledDate);
+  startOfDay.setHours(0, 0, 0, 0);
+  const endOfDay = new Date(scheduledDate);
+  endOfDay.setHours(23, 59, 59, 999);
+
+  const [workers, bookings, awaitingVisitBookings, busyBufferMs, offlineWindows] = await Promise.all([
+    Worker.find({ vendorId: { $in: ids }, status: 'ONLINE', isDeleted: { $ne: true } })
+      .select('_id vendorId').lean(),
+    Booking.find({
+      vendorId: { $in: ids },
+      status: { $in: ACTIVE_STATUSES },
+      // Image-based job with a final bill sent: vendor is free for new bookings.
+      'consultantRecommendation.submittedAt': null,
+      scheduledDate: { $gte: startOfDay, $lte: endOfDay }
+    }).select('vendorId workerId scheduledDate scheduledTime timeSlot').lean(),
+    // Multi-visit bookings between visits (see resetBookingForNextVisit in
+    // visitLifecycleService.js): booking.scheduledDate is frozen at visit 1's date and never
+    // advances, so these can never match the range filter above on their own — the upcoming
+    // visit's own BookingVisit.scheduledDate is what actually determines whether it lands on
+    // the requested day. Without this, a different customer could book straight into a slot
+    // already committed to an in-progress multi-visit booking.
+    Booking.find({
+      vendorId: { $in: ids },
+      status: 'awaiting_next_visit'
+    }).select('vendorId workerId currentVisitNumber').lean(),
+    getBusyBufferMs(),
+    // A vendor's own scheduled offline time (see OfflineSchedule.jsx / vendorOfflineService.js) —
+    // 'approved' covers a future window that hasn't started yet (still visible to booking
+    // matching right now, unlike vendor.isOnline which only flips when the window actually
+    // starts), 'active' covers one currently in progress. Rejected/cancelled/completed/pending
+    // don't block — pending hasn't been approved by admin yet.
+    VendorOfflineRequest.find({
+      vendorId: { $in: ids },
+      status: { $in: ['approved', 'active'] },
+      windowStart: { $lte: endOfDay },
+      windowEnd: { $gte: startOfDay }
+    }).select('vendorId windowStart windowEnd').lean()
+  ]);
+
+  let awaitingVisitAsBookings = [];
+  if (awaitingVisitBookings.length > 0) {
+    const visits = await BookingVisit.find({
+      bookingId: { $in: awaitingVisitBookings.map((b) => b._id) },
+      scheduledDate: { $gte: startOfDay, $lte: endOfDay }
+    }).select('bookingId visitNumber scheduledDate').lean();
+    const visitByBookingId = new Map(visits.map((v) => [String(v.bookingId), v]));
+
+    awaitingVisitAsBookings = awaitingVisitBookings
+      .map((b) => {
+        const visit = visitByBookingId.get(String(b._id));
+        // Only the visit that's actually NEXT counts — a booking can carry BookingVisit docs for
+        // later visits that happen to share this calendar day with nothing due yet.
+        if (!visit || visit.visitNumber !== (Number(b.currentVisitNumber) || 1)) return null;
+        return {
+          vendorId: b.vendorId,
+          workerId: b.workerId,
+          scheduledDate: visit.scheduledDate,
+          scheduledTime: null,
+          timeSlot: null
+        };
+      })
+      .filter(Boolean);
+  }
+
+  const allBookings = [...bookings, ...awaitingVisitAsBookings];
+
+  const workersByVendor = new Map();
+  const bookingsByVendor = new Map();
+  const offlineWindowsByVendor = new Map();
+  for (const id of vendorIds) {
+    workersByVendor.set(String(id), []);
+    bookingsByVendor.set(String(id), []);
+    offlineWindowsByVendor.set(String(id), []);
+  }
+  for (const w of workers) {
+    const key = String(w.vendorId);
+    if (workersByVendor.has(key)) workersByVendor.get(key).push(String(w._id));
+  }
+  for (const b of allBookings) {
+    const key = String(b.vendorId);
+    if (bookingsByVendor.has(key)) bookingsByVendor.get(key).push(b);
+  }
+  for (const w of offlineWindows) {
+    const key = String(w.vendorId);
+    if (offlineWindowsByVendor.has(key)) offlineWindowsByVendor.get(key).push(w);
+  }
+
+  return { workersByVendor, bookingsByVendor, offlineWindowsByVendor, busyBufferMs };
+};
+
+/**
+ * Is this one vendor free for the requested window, given the day snapshot?
+ * Pure — no I/O — so it can be run across every slot cheaply.
+ */
+const isVendorFreeForWindow = (vendorId, ctx, requestedStart, requestedEnd) => {
+  const key = String(vendorId);
+
+  // A scheduled offline window blocks the whole business for its duration — unlike a booking,
+  // it isn't one worker's job, so it isn't just one identity out of the pool; no identity is
+  // available for that window at all.
+  const offlineWindows = ctx.offlineWindowsByVendor?.get(key) || [];
+  const isOffline = offlineWindows.some((w) => requestedStart < w.windowEnd && w.windowStart < requestedEnd);
+  if (isOffline) return false;
+
+  const workerIds = ctx.workersByVendor.get(key) || [];
+  const dayBookings = ctx.bookingsByVendor.get(key) || [];
+
+  // Identity pool: the owner, plus every online worker.
+  const pool = new Set(['OWNER', ...workerIds]);
+
+  const conflicting = dayBookings.filter((job) => {
+    const { start: jobStart, end: jobEnd } = resolveWindow(
+      job.scheduledDate, job.timeSlot, job.scheduledTime
+    );
+    const bufferedJobStart = new Date(jobStart.getTime() - ctx.busyBufferMs);
+    return requestedStart <= jobEnd && bufferedJobStart <= requestedEnd;
+  });
+
+  // Bookings pinned to a specific worker consume exactly that identity — they never block
+  // the owner or a different worker.
+  for (const job of conflicting) {
+    if (job.workerId) pool.delete(String(job.workerId));
+  }
+  // Unassigned bookings then consume whatever generic identity remains (owner preferred).
+  for (const job of conflicting) {
+    if (job.workerId) continue;
+    if (pool.size === 0) break;
+    const next = pool.has('OWNER') ? 'OWNER' : pool.values().next().value;
+    pool.delete(next);
+  }
+
+  return pool.size > 0;
+};
+
+/**
+ * Which of these vendors are free for one specific slot?
+ * @returns {Promise<string[]>} ids of free vendors
+ */
+const getFreeVendorsForSlot = async (vendorIds, scheduledDate, timeSlot, scheduledTime) => {
+  if (!vendorIds || vendorIds.length === 0) return [];
+  const ctx = await loadDayContext(vendorIds, scheduledDate);
+  const { start, end } = resolveWindow(scheduledDate, timeSlot, scheduledTime);
+  return vendorIds.filter((id) => isVendorFreeForWindow(id, ctx, start, end));
+};
+
+/**
+ * Availability for a whole day's worth of slots, in one DB round trip.
+ *
+ * @param {string[]} vendorIds  - eligible vendors (from vendorMatchService)
+ * @param {Date|string} date
+ * @param {Array<{start: string, end: string}>} slots
+ * @returns {Promise<Array<{start, end, available: boolean, freeVendorCount: number}>>}
+ */
+const getDaySlotAvailability = async (vendorIds, date, slots) => {
+  if (!Array.isArray(slots) || slots.length === 0) return [];
+
+  // No eligible vendor at all — every slot is unavailable, and there is nothing to load.
+  if (!vendorIds || vendorIds.length === 0) {
+    return slots.map((s) => ({ ...s, available: false, freeVendorCount: 0 }));
+  }
+
+  const ctx = await loadDayContext(vendorIds, date);
+
+  return slots.map((slot) => {
+    const { start, end } = resolveWindow(date, slot, slot.start);
+    const freeVendorCount = vendorIds.filter((id) =>
+      isVendorFreeForWindow(id, ctx, start, end)
+    ).length;
+
+    return { ...slot, available: freeVendorCount > 0, freeVendorCount };
+  });
+};
+
+module.exports = {
+  ACTIVE_STATUSES,
+  parseSlotTime,
+  parseDurationMinutes,
+  resolveWindow,
+  loadDayContext,
+  isVendorFreeForWindow,
+  getFreeVendorsForSlot,
+  getDaySlotAvailability
+};
