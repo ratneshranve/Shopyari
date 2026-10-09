@@ -680,10 +680,18 @@ export const placeOrder = async (req, res) => {
           intentId,
         });
       } catch (rzErr) {
-        logger.error(`Quick Razorpay intent create failed: ${rzErr?.message || rzErr}`);
+        const isAuthError =
+          Number(rzErr?.statusCode) === 401 || /authentication failed/i.test(String(rzErr?.message || ''));
+        logger.error(
+          isAuthError
+            ? 'Quick Razorpay intent create failed: Razorpay rejected RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (401). Update the keys in Backend/.env.'
+            : `Quick Razorpay intent create failed: ${rzErr?.message || rzErr}`,
+        );
+        // Gateway/credential details are not useful to customers.
         return res.status(400).json({
           success: false,
-          message: rzErr?.message || 'Payment gateway error',
+          code: 'ONLINE_PAYMENT_UNAVAILABLE',
+          message: 'Online payment is temporarily unavailable. Please use Cash or Wallet.',
         });
       }
 

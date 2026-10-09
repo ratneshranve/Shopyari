@@ -44,6 +44,14 @@ const wrap = (fn) => asyncHandler(async (req, res, next) => {
 // ---------- Customer ----------
 
 /** Book a package. Answers with the request and, when there is a visiting fee, the payment to open. */
+/** Customer home screen: approved contractors who work in the given city/area. */
+export const listNearbyContractorsController = wrap(async (req, res) => {
+  const city = String(req.query.city || '').trim().slice(0, 80);
+  const area = String(req.query.area || '').trim().slice(0, 80);
+  const contractors = await dispatch.listNearbyContractorsForCustomer({ city, area, limit: req.query.limit });
+  return sendResponse(res, 200, 'Nearby contractors', { contractors });
+});
+
 export const createPackageRequestController = wrap(async (req, res) => {
   const data = validatePackageRequestDto(req.body);
   const result = await packageRequests.createPackageRequest(req.user.userId, data);

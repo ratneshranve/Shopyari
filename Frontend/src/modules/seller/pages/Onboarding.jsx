@@ -832,7 +832,7 @@ export default function SellerOnboarding() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.18),_transparent_28%),linear-gradient(180deg,#f8fafc_0%,#fffaf2_100%)] px-4 py-8 font-['Outfit'] md:px-8 seller-theme-scope">
+    <div className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.18),_transparent_28%),linear-gradient(180deg,#f8fafc_0%,#fffaf2_100%)] px-4 py-8 font-sans md:px-8 seller-theme-scope">
       <div className="mx-auto max-w-7xl">
         {rejectionReason && (
           <div className="mb-6 rounded-[20px] border border-primary/20 bg-primary/5 px-5 py-4 flex items-start gap-3 shadow-sm">

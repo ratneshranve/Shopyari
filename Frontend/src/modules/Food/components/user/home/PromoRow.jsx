@@ -91,7 +91,7 @@ export default function PromoRow({ handleVegModeChange, navigate, isVegMode, tog
                 fontWeight: 900,
                 color: promo.textColor,
                 lineHeight: 1.1,
-                fontFamily: "'Inter', 'Outfit', sans-serif",
+                fontFamily: "'Inter', sans-serif",
                 letterSpacing: '-0.3px',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',

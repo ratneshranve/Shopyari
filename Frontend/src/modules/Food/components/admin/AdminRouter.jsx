@@ -351,6 +351,9 @@ const DeveloperToggles = lazy(
 const VehicleConfiguration = lazy(
   () => import("@/modules/common/admin/pages/VehicleConfiguration"),
 );
+const AppThemeSettings = lazy(
+  () => import("@/modules/common/admin/pages/AppThemeSettings"),
+);
 const ModuleVehicleMapping = lazy(
   () => import("@/modules/common/admin/pages/ModuleVehicleMapping"),
 );
@@ -474,6 +477,7 @@ export default function AdminRouter() {
               path="module-vehicle-mapping"
               element={<ModuleVehicleMapping />}
             />
+            <Route path="app-theme" element={<AppThemeSettings />} />
             <Route
               path="delivery-withdrawals"
               element={<DeliveryWithdrawal />}

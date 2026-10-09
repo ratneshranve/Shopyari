@@ -1,8 +1,5 @@
 /**
- * The construction module's typeface: Poppins, and nothing else.
- *
- * Loaded from Google Fonts in index.html (weights 400-800). `sans-serif` is only the last-resort
- * generic the browser uses for the instant before the font arrives, so no other named face
- * ever shows. Used by the contractor app and the admin construction dashboard.
+ * The contractor app's body typeface: Inter, the same as the rest of the app (headings get
+ * Manrope from the global type scale in global.css). Loaded from Google Fonts in index.html.
  */
-export const CONSTRUCTION_FONT = "'Poppins', sans-serif";
+export const CONSTRUCTION_FONT = "'Inter', sans-serif";

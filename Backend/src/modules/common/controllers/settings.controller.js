@@ -67,6 +67,47 @@ export async function resetOperationalData(req, res, next) {
   }
 }
 
+/** Clears the cached public settings so apps pick up a change straight away. */
+async function invalidateSettingsCache() {
+  try {
+    const { invalidateCache } = await import("../../../middleware/cache.js");
+    const { INVALIDATION_GROUPS } = await import("../../../config/cacheKeys.js");
+    await invalidateCache(INVALIDATION_GROUPS.SETTINGS);
+  } catch {
+    /* best-effort; the cache TTL is the backstop */
+  }
+}
+
+/** PUT /common/settings/app-themes/:appKey — save one app's theme. */
+export async function updateAppTheme(req, res, next) {
+  try {
+    const { setAppTheme } = await import("../services/appTheme.service.js");
+    const appThemes = await setAppTheme(req.params.appKey, req.body?.theme ?? req.body);
+    await invalidateSettingsCache();
+    return sendResponse(res, 200, "App theme saved", { appThemes });
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    next(error);
+  }
+}
+
+/** DELETE /common/settings/app-themes/:appKey — back to the app's built-in look. */
+export async function deleteAppTheme(req, res, next) {
+  try {
+    const { resetAppTheme } = await import("../services/appTheme.service.js");
+    const appThemes = await resetAppTheme(req.params.appKey);
+    await invalidateSettingsCache();
+    return sendResponse(res, 200, "App theme reset to default", { appThemes });
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    next(error);
+  }
+}
+
 export async function getGlobalSettings(req, res, next) {
   try {
     let settings = await GlobalSettings.findOne();

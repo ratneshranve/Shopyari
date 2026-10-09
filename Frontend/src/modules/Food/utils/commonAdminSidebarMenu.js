@@ -33,6 +33,13 @@ export const commonAdminSidebarMenu = [
         subItems: [
           {
             type: "link",
+            label: "App Theme",
+            permissionKey: "app_theme",
+            path: "/admin/global-settings/app-theme",
+            icon: "Palette",
+          },
+          {
+            type: "link",
             label: "Vehicle Configuration",
             permissionKey: "vehicle_configuration",
             path: "/admin/global-settings/vehicle-configuration",

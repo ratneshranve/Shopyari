@@ -173,6 +173,39 @@ export const matchNearbyContractors = async (request) => {
   return matches.sort((a, b) => b.score - a.score);
 };
 
+/**
+ * Contractors working in the customer's city/locality, for the customer's home
+ * screen — same matching as dispatch, but only public profile fields go out
+ * (no phone, email, documents or bank details).
+ */
+export const listNearbyContractorsForCustomer = async ({ city, area, limit = 10 } = {}) => {
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 10, 20));
+  const top = (await matchNearbyContractors({ site: { city, area } })).slice(0, safeLimit);
+  if (!top.length) return [];
+
+  const rows = await ContractorProfile
+    .find({ _id: { $in: top.map((m) => m.contractor._id) } })
+    .select('businessName profileImage rating totalRatings yearsExperience completedProjects trades')
+    .populate('trades', 'name')
+    .lean();
+  const byId = new Map(rows.map((row) => [String(row._id), row]));
+
+  return top.map(({ contractor, reasons }) => {
+    const row = byId.get(String(contractor._id)) || contractor;
+    return {
+      id: String(contractor._id),
+      businessName: row.businessName || '',
+      profileImage: row.profileImage || '',
+      rating: Number(row.rating) || 0,
+      totalRatings: Number(row.totalRatings) || 0,
+      yearsExperience: Number(row.yearsExperience) || 0,
+      completedProjects: Number(row.completedProjects) || 0,
+      trades: (row.trades || []).map((t) => t?.name).filter(Boolean).slice(0, 3),
+      reasons,
+    };
+  });
+};
+
 /** Contractors covering the place who have NOT already been offered this request, best first. */
 export const rankNearbyContractors = async (request, { excludeIds = [] } = {}) => {
   const skip = new Set(excludeIds.map(String));

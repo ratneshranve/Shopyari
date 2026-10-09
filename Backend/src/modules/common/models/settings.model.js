@@ -114,6 +114,13 @@ const globalSettingsSchema = new mongoose.Schema(
       active: { type: Boolean, default: true },
     },
     themeColor: { type: String, default: "#0a0a0a" },
+    /**
+     * Per-app look set from Admin → Global Settings → Customization → App Theme.
+     * `{ [appKey]: { colors, fonts, weights, radius, customCss } }` — only the fields
+     * an admin changed are stored; apps fall back to their built-in look for the rest.
+     * Shape is enforced by services/appTheme.service.js.
+     */
+    appThemes: { type: mongoose.Schema.Types.Mixed, default: {} },
     imageStorageProvider: {
       type: String,
       enum: ["cloudinary", "local"],
