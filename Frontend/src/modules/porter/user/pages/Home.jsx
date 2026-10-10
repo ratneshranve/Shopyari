@@ -1,153 +1,72 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  ArrowUp,
-  ChevronRight,
-  Clock3,
-  MapPinned,
-  Megaphone,
-  Package,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-} from "lucide-react";
+import { ArrowRight, Bell, ChevronRight, Headphones, MapPin } from "lucide-react";
 import useModuleBackHandler from "@/modules/common/hooks/useModuleBackHandler";
+import { useAuth } from "@core/context/AuthContext";
 import PorterBottomNav from "../components/layout/BottomNav";
 import { useBooking } from "../context/BookingContext";
-import { getPorterPickupPath, getPorterBookPath } from "../utils/routes";
+import { getPorterPickupPath, getPorterBookPath, getPorterNotificationsPath } from "../utils/routes";
+
+/** Illustrations live in /public/porter/home (cut from the approved design). */
+const ART = (name) => `/porter/home/${name}.webp`;
+
+const NAVY = "var(--app-text, #0B1736)";
+const MUTED = "var(--app-muted, #5F6B85)";
+const BLUE = "var(--app-primary, #1257F5)";
 
 const HOW_IT_WORKS = [
   {
     step: "01",
     title: "Set pickup",
     text: "Choose where we collect your parcel",
-    icon: MapPinned,
+    art: "step-pickup",
+    badgeBg: "#E9F2FE",
+    badgeText: "#1257F5",
   },
   {
     step: "02",
     title: "Add drop & load",
     text: "Share destination, weight and size",
-    icon: Package,
+    art: "step-parcel",
+    badgeBg: "#EEE8FD",
+    badgeText: "#7C3AED",
   },
   {
     step: "03",
     title: "Track live",
     text: "Partner assigned with OTP handover",
-    icon: Truck,
+    art: "step-track",
+    badgeBg: "#DDF4E3",
+    badgeText: "#15803D",
   },
 ];
 
-const TRUST_POINTS = [
-  {
-    title: "Same-zone delivery",
-    text: "Pickup and drop stay inside your service area for reliable ETAs.",
-    icon: MapPinned,
-  },
-  {
-    title: "Secure handover",
-    text: "OTP-verified pickup and delivery so parcels stay protected.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "On-time focus",
-    text: "Live tracking and clear fare before you confirm the trip.",
-    icon: Clock3,
-  },
+const WHY_PORTER = [
+  { title: "Same-zone delivery", text: "Reliable ETAs", art: "why-eta" },
+  { title: "Secure handover", text: "OTP-verified pickup/delivery", art: "why-secure" },
+  { title: "On-time focus", text: "Live tracking & clear fare", art: "why-ontime" },
 ];
 
-const ANNOUNCEMENTS = [
-  {
-    id: "a1",
-    title: "Porter Enterprise",
-    text: "Bulk trips and scheduled pickups for businesses.",
-  },
-  {
-    id: "a2",
-    title: "Weight-based fares",
-    text: "Transparent distance + weight pricing on every vehicle.",
-  },
-];
+const cardShadow = "shadow-[0_6px_24px_rgba(20,45,100,0.07)]";
 
-/** Soft map-grid atmosphere behind the home canvas */
-function MapAtmosphere() {
+const fadeUp = (delay = 0) => ({
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.35, delay, ease: [0.22, 1, 0.36, 1] },
+});
+
+function SectionTitle({ title, subtitle }) {
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-    >
-      <div
-        className="absolute inset-0 opacity-[0.55]"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(47, 107, 255, 0.06) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(47, 107, 255, 0.06) 1px, transparent 1px)
-          `,
-          backgroundSize: "28px 28px",
-        }}
-      />
-      <div
-        className="absolute -right-16 top-24 h-56 w-56 rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(47,107,255,0.12), transparent 70%)" }}
-      />
-      <div
-        className="absolute -left-20 bottom-40 h-64 w-64 rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(14,165,233,0.10), transparent 70%)" }}
-      />
-      <svg
-        className="absolute left-4 top-36 h-40 w-40 text-[#2F6BFF]/[0.07]"
-        viewBox="0 0 120 120"
-        fill="none"
-      >
-        <circle cx="60" cy="60" r="48" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 6" />
-        <circle cx="60" cy="60" r="28" stroke="currentColor" strokeWidth="1.2" />
-        <path
-          d="M60 28 L68 52 L60 44 L52 52 Z"
-          fill="currentColor"
-          opacity="0.5"
-        />
-      </svg>
-    </div>
-  );
-}
-
-function BookDeliveryIllustration() {
-  return (
-    <div className="relative h-[112px] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#EAF1FF] via-[#F3F7FF] to-[#DCE8FF]">
-      <div
-        className="absolute inset-0 opacity-40"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(47, 107, 255, 0.08) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(47, 107, 255, 0.08) 1px, transparent 1px)
-          `,
-          backgroundSize: "16px 16px",
-        }}
-      />
-      <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-[#C9DAFF]/60 to-transparent" />
-      <div className="absolute bottom-5 left-0 right-0 h-[3px] bg-[#2F6BFF]/20" />
-      <div className="absolute bottom-5 left-6 h-[3px] w-8 rounded-full bg-white/80" />
-      <div className="absolute bottom-5 left-20 h-[3px] w-8 rounded-full bg-white/80" />
-      <div className="absolute bottom-5 left-36 h-[3px] w-8 rounded-full bg-white/80" />
-
-      <div className="absolute bottom-8 left-5 flex items-end gap-1.5">
-        <div className="h-9 w-8 rounded-md bg-[#2F6BFF]/25 shadow-sm" />
-        <div className="h-12 w-10 rounded-md bg-[#2F6BFF]/40 shadow-sm" />
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-white shadow-sm">
-          <Package className="h-3.5 w-3.5 text-[#2F6BFF]" strokeWidth={2.2} />
-        </div>
-      </div>
-
-      <div className="absolute bottom-7 right-6 flex h-14 w-20 items-center justify-center">
-        <div className="relative">
-          <div className="absolute -inset-3 rounded-full bg-[#2F6BFF]/10 blur-md" />
-          <Truck className="relative h-11 w-11 text-[#2F6BFF]" strokeWidth={1.6} />
-        </div>
-      </div>
-
-      <div className="absolute right-16 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(47,107,255,0.18)]">
-        <div className="h-2.5 w-2.5 rounded-full bg-[#2F6BFF]" />
-      </div>
+    <div className="mb-3">
+      <h2 className="text-[19px] font-bold tracking-tight" style={{ color: NAVY }}>
+        {title}
+      </h2>
+      {subtitle ? (
+        <p className="text-[13px]" style={{ color: MUTED }}>
+          {subtitle}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -156,183 +75,227 @@ export default function Home({ embedded = false }) {
   useModuleBackHandler(true);
   const navigate = useNavigate();
   const { pickup } = useBooking();
+  const { user, isAuthenticated } = useAuth();
 
   const goPickup = () => navigate(getPorterPickupPath());
   const goBook = () => navigate(getPorterBookPath());
 
+  const firstName = String(user?.name || "").trim().split(/\s+/)[0];
+  const avatar = user?.profileImage || user?.avatar || user?.photo || "";
+  const pickupText = pickup?.address || pickup?.title || "";
+
   return (
-    <div
-      className={`relative min-h-screen overflow-x-hidden bg-[#F4F7FC] ${
-        embedded ? "pb-24" : "pb-28"
-      }`}
-    >
-      <MapAtmosphere />
-
-      <main className="relative z-10 mx-auto max-w-lg px-4 pb-8 pt-3">
-        {/* Pickup location header */}
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          onClick={goPickup}
-          className="flex w-full items-center gap-3 rounded-2xl border border-white/80 bg-white px-3.5 py-3.5 text-left shadow-[0_8px_28px_rgba(15,40,90,0.08)] transition active:scale-[0.99]"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#22C55E] shadow-[0_6px_16px_rgba(34,197,94,0.35)]">
-            <ArrowUp className="h-5 w-5 text-white" strokeWidth={2.6} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-medium text-[#6B7280]">
-              Pick up from
-            </span>
-            <span className="mt-0.5 block truncate text-[14px] font-semibold tracking-tight text-[#0F172A]">
-              {pickup?.address || pickup?.title || "Set pickup location"}
-            </span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-[#C0C7D4]" strokeWidth={2} />
-        </motion.button>
-
-        {/* Single book-all card */}
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          onClick={goBook}
-          className="mt-5 w-full overflow-hidden rounded-[22px] border border-white bg-white p-3 text-left shadow-[0_12px_36px_rgba(15,40,90,0.09)] transition active:scale-[0.99]"
-        >
-          <BookDeliveryIllustration />
-          <div className="flex items-center justify-between px-1.5 pb-1 pt-3.5">
-            <div>
-              <p className="text-[17px] font-bold tracking-tight text-[#0F172A]">
-                Book a delivery
-              </p>
-              <p className="mt-0.5 text-[12px] font-medium text-[#6B7280]">
-                One tap for all vehicle types
-              </p>
-            </div>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F5FB]">
-              <ChevronRight className="h-5 w-5 text-[#2F6BFF]" strokeWidth={2.2} />
-            </span>
+    <div className={`relative min-h-screen bg-[var(--app-bg,#F5F9FD)] ${embedded ? "pb-24" : "pb-28"}`}>
+      {/* Solid brand band behind the greeting; the pickup card overlaps its bottom edge. */}
+      <div className="absolute inset-x-0 top-0 h-[124px] rounded-b-[28px]" style={{ backgroundColor: BLUE }} aria-hidden />
+      <main className="relative mx-auto max-w-lg px-4 pb-8 pt-4">
+        {/* Greeting */}
+        <motion.header {...fadeUp(0)} className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Account"
+            onClick={() => navigate(isAuthenticated ? "/profile?from=porter" : "/user/auth/login")}
+            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--app-surface,#FFFFFF)] text-[20px] font-bold ring-[3px] ring-white/30"
+            style={{ color: BLUE }}
+          >
+            {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (firstName[0] || "P").toUpperCase()}
+          </button>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="text-[13px] text-white/75">Hello,</p>
+            <p className="truncate text-[19px] font-bold tracking-tight text-white">
+              {firstName || "there"} <span aria-hidden>👋</span>
+            </p>
+            <p className="text-[13px] text-white/75">Ready to deliver?</p>
           </div>
+          <button
+            type="button"
+            aria-label="Notifications"
+            onClick={() => navigate(getPorterNotificationsPath())}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 transition active:scale-95"
+          >
+            <Bell size={20} />
+          </button>
+          <button
+            type="button"
+            aria-label="Help and support"
+            onClick={() => navigate("/profile/support")}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 transition active:scale-95"
+          >
+            <Headphones size={20} />
+          </button>
+        </motion.header>
+
+        {/* Pickup location */}
+        <motion.button
+          type="button"
+          {...fadeUp(0.04)}
+          onClick={goPickup}
+          className={`relative mt-4 flex h-[72px] w-full items-center overflow-hidden rounded-[20px] bg-[var(--app-surface,#FFFFFF)] text-left ${cardShadow} transition active:scale-[0.99]`}
+        >
+          <img
+            src={ART("map")}
+            alt=""
+            className="absolute inset-y-0 right-0 h-full w-[30%] object-cover [mask-image:linear-gradient(to_right,transparent,black_40%)]"
+          />
+          <span className="relative flex min-w-0 flex-1 items-center gap-2.5 pl-3 pr-[28%] min-[400px]:gap-3 min-[400px]:pl-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--app-primary-soft,#E8F2FE)]">
+              <MapPin size={22} style={{ color: BLUE, fill: BLUE }} stroke="#E8F2FE" strokeWidth={1.5} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[12px]" style={{ color: MUTED }}>
+                Pickup location
+              </span>
+              <span className="block truncate text-[14px] font-bold tracking-tight min-[400px]:text-[15px]" style={{ color: NAVY }}>
+                {pickupText || "Set pickup location"}
+              </span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-[#8A94A8]" />
+          </span>
         </motion.button>
 
-        {/* Static filler content */}
+        {/* Book a delivery */}
         <motion.section
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.14 }}
-          className="mt-5 overflow-hidden rounded-2xl border border-[#E8DEFF] bg-gradient-to-r from-[#FBF7FF] via-white to-[#F4F7FC] p-3.5 shadow-[0_8px_24px_rgba(15,40,90,0.05)]"
+          {...fadeUp(0.08)}
+          className={`relative mt-4 h-[176px] overflow-hidden rounded-[22px] border border-white bg-[linear-gradient(90deg,#F8FBFF_0%,#F1F6FF_55%,#EAF3FE_100%)] ${cardShadow}`}
         >
-          <div className="flex items-center gap-3">
-            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FFF7E8] ring-1 ring-[#F6E2B8]">
-              <Sparkles className="h-5 w-5 text-[#D97706]" strokeWidth={2} />
-              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#FBBF24]" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-bold text-[#0F172A]">Explore Porter Rewards</p>
-              <p className="mt-0.5 text-[12px] text-[#6B7280]">
-                Earn 2 coins for every ₹100 spent
-              </p>
-            </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-[#C0C7D4]" />
+          <img
+            src={ART("hero")}
+            alt=""
+            className="absolute inset-y-0 right-0 h-full w-[52%] object-cover object-left [mask-image:linear-gradient(to_right,transparent,black_30%)]"
+          />
+          <div className="relative flex h-full max-w-[62%] flex-col justify-center pl-5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.3em]" style={{ color: BLUE }}>
+              Book a delivery
+            </p>
+            <h1 className="mt-1.5 text-[22px] font-bold leading-[1.15] tracking-tight" style={{ color: NAVY }}>
+              One tap for
+              <br />
+              all vehicle types
+            </h1>
+            <button
+              type="button"
+              onClick={goBook}
+              className="mt-3.5 flex w-fit items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_18px_rgba(18,87,245,0.30)] transition active:scale-95"
+              style={{ backgroundColor: BLUE }}
+            >
+              Book a Delivery
+              <ArrowRight size={16} strokeWidth={2.4} />
+            </button>
           </div>
         </motion.section>
 
+        {/* Rewards */}
         <motion.section
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.18 }}
-          className="mt-6"
+          {...fadeUp(0.12)}
+          className={`mt-4 flex items-center gap-3 rounded-[20px] bg-[#FFF6E9] py-2.5 pl-2 pr-3.5 ${cardShadow}`}
         >
-          <div className="mb-3 flex items-end justify-between">
-            <div>
-              <p className="text-[15px] font-bold text-[#0F172A]">How it works</p>
-              <p className="mt-0.5 text-[12px] text-[#6B7280]">Book to delivery in three steps</p>
-            </div>
+          <img src={ART("coin")} alt="" className="h-[58px] w-[74px] shrink-0 object-contain [mask-image:radial-gradient(closest-side,black_70%,transparent)]" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[14.5px] font-bold leading-tight tracking-tight min-[400px]:text-[15.5px]" style={{ color: NAVY }}>
+              Explore Porter Rewards
+            </p>
+            <p className="mt-0.5 text-[11.5px] min-[400px]:text-[12.5px]" style={{ color: "#3B4660" }}>
+              Earn <span className="font-semibold text-[var(--app-accent,#F2780C)]">2 coins</span> for every ₹100 spent
+            </p>
           </div>
-          <div className="space-y-2.5">
-            {HOW_IT_WORKS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.step}
-                  className="flex items-center gap-3 rounded-2xl border border-white bg-white/90 px-3.5 py-3 shadow-[0_6px_20px_rgba(15,40,90,0.05)]"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#2F6BFF]">
-                    <Icon className="h-4.5 w-4.5" size={18} strokeWidth={2.1} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-bold text-[#0F172A]">{item.title}</p>
-                    <p className="text-[11px] text-[#6B7280]">{item.text}</p>
-                  </div>
-                  <span className="text-[11px] font-bold tracking-wide text-[#A8B3C7]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FEE2BD] text-[var(--app-accent,#F2780C)]">
+            <ChevronRight size={18} strokeWidth={2.4} />
+          </span>
+        </motion.section>
+
+        {/* How it works */}
+        <motion.section {...fadeUp(0.16)} className="mt-6">
+          <SectionTitle title="How it works" subtitle="Book to delivery in three steps" />
+          <div className="grid grid-cols-3 gap-2.5">
+            {HOW_IT_WORKS.map((item) => (
+              <div key={item.step} className={`rounded-[18px] bg-[var(--app-surface,#FFFFFF)] p-2.5 ${cardShadow}`}>
+                <div className="relative h-[58px]">
+                  <span
+                    className="absolute left-0 top-0 z-10 flex h-7 w-7 items-center justify-center rounded-full text-[11.5px] font-bold"
+                    style={{ backgroundColor: item.badgeBg, color: item.badgeText }}
+                  >
                     {item.step}
                   </span>
+                  <img
+                    src={ART(item.art)}
+                    alt=""
+                    className="absolute bottom-0 right-0 h-[52px] w-[64px] object-contain mix-blend-multiply"
+                  />
                 </div>
-              );
-            })}
-          </div>
-        </motion.section>
-
-        <motion.section
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.22 }}
-          className="mt-6"
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <p className="text-[15px] font-bold text-[#0F172A]">Announcements</p>
-            <span className="text-[12px] font-semibold text-[#2F6BFF]">View all</span>
-          </div>
-          <div className="space-y-2.5">
-            {ANNOUNCEMENTS.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 rounded-2xl border border-white bg-white px-3.5 py-3.5 shadow-[0_6px_20px_rgba(15,40,90,0.05)]"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF1FF] text-[#2F6BFF]">
-                  <Megaphone className="h-[18px] w-[18px]" strokeWidth={2} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-bold text-[#0F172A]">{item.title}</p>
-                  <p className="mt-0.5 text-[11px] text-[#6B7280]">{item.text}</p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#C0C7D4]" />
+                <p className="mt-2 text-[12.5px] font-bold leading-tight" style={{ color: NAVY }}>
+                  {item.title}
+                </p>
+                <p className="mt-0.5 text-[10.5px] leading-snug" style={{ color: MUTED }}>
+                  {item.text}
+                </p>
               </div>
             ))}
           </div>
         </motion.section>
 
-        <motion.section
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.26 }}
-          className="mt-6 mb-2"
-        >
-          <p className="mb-3 text-[15px] font-bold text-[#0F172A]">Why Porter</p>
-          <div className="grid grid-cols-1 gap-2.5">
-            {TRUST_POINTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-[#E8EEF7] bg-white/80 px-3.5 py-3.5"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F1F5FB] text-[#2F6BFF]">
-                      <Icon size={17} strokeWidth={2.1} />
-                    </span>
-                    <div>
-                      <p className="text-[13px] font-bold text-[#0F172A]">{item.title}</p>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-[#6B7280]">
-                        {item.text}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+        {/* Announcements */}
+        <motion.section {...fadeUp(0.2)} className="mt-6">
+          <SectionTitle title="Announcements" />
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate("/profile/support")}
+              className={`flex min-h-[96px] items-center gap-1.5 rounded-[18px] bg-[#EAF4FF] p-2 text-left ${cardShadow}`}
+            >
+              <img src={ART("enterprise")} alt="" className="h-[50px] w-[50px] shrink-0 object-contain mix-blend-multiply min-[400px]:h-[60px] min-[400px]:w-[60px]" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] font-bold leading-tight" style={{ color: NAVY }}>
+                  Porter Enterprise
+                </span>
+                <span className="mt-0.5 block text-[10.5px] leading-snug" style={{ color: MUTED }}>
+                  Bulk trips & scheduled pickups
+                </span>
+              </span>
+              <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--app-surface,#FFFFFF)] min-[400px]:flex" style={{ color: BLUE }}>
+                <ChevronRight size={15} strokeWidth={2.4} />
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={goBook}
+              className={`flex min-h-[96px] items-center gap-1.5 rounded-[18px] bg-[#FFF3EA] p-2 text-left ${cardShadow}`}
+            >
+              <img src={ART("fares")} alt="" className="h-[50px] w-[50px] shrink-0 object-contain mix-blend-multiply min-[400px]:h-[60px] min-[400px]:w-[60px]" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] font-bold leading-tight" style={{ color: NAVY }}>
+                  Weight-based fares
+                </span>
+                <span className="mt-0.5 block text-[10.5px] leading-snug" style={{ color: MUTED }}>
+                  Transparent distance + weight pricing
+                </span>
+              </span>
+              <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--app-surface,#FFFFFF)] min-[400px]:flex text-[var(--app-accent,#F2780C)]">
+                <ChevronRight size={15} strokeWidth={2.4} />
+              </span>
+            </button>
+          </div>
+        </motion.section>
+
+        {/* Why Porter */}
+        <motion.section {...fadeUp(0.24)} className="mb-2 mt-6">
+          <SectionTitle title="Why Porter?" />
+          <div className="grid grid-cols-3 gap-2.5">
+            {WHY_PORTER.map((item) => (
+              <div
+                key={item.title}
+                className={`flex flex-col gap-1.5 rounded-[18px] bg-[var(--app-surface,#FFFFFF)] p-2.5 ${cardShadow} min-[420px]:flex-row min-[420px]:items-center`}
+              >
+                <img src={ART(item.art)} alt="" className="h-10 w-10 shrink-0 object-contain mix-blend-multiply" />
+                <span className="min-w-0">
+                  <span className="block text-[12px] font-bold leading-tight" style={{ color: NAVY }}>
+                    {item.title}
+                  </span>
+                  <span className="mt-0.5 block text-[10.5px] leading-snug" style={{ color: MUTED }}>
+                    {item.text}
+                  </span>
+                </span>
+              </div>
+            ))}
           </div>
         </motion.section>
       </main>

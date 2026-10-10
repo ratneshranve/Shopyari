@@ -28,6 +28,7 @@ import {
 } from '../controllers/package.controller.js';
 import {
   createPackageRequestController,
+  listNearbyContractorsController,
   getPackageRequestPaymentController,
   verifyPackageRequestPaymentController,
   listContractorPackageRequestsController,
@@ -329,6 +330,7 @@ router.post('/package-requests/:id/visit-otp', ...customerAuth, regenerateVisitO
 router.post('/package-requests/:id/contract/accept', ...customerAuth, acceptContractController);
 router.post('/package-requests/:id/contract/decline', ...customerAuth, declineContractController);
 router.get('/banners', ...customerAuth, getCustomerBannersController);
+router.get('/nearby-contractors', ...customerAuth, listNearbyContractorsController);
 router.get('/budget-services', ...customerAuth, getCustomerBudgetServicesController);
 router.get('/materials', ...customerAuth, getCustomerMaterialsController);
 router.post('/material-requests', ...customerAuth, createMaterialRequestController);

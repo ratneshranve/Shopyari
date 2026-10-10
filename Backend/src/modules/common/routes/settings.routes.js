@@ -42,6 +42,10 @@ router.patch('/', authMiddleware, requireRoles('ADMIN'), upload.fields([
     { name: 'restaurantLoginBanner', maxCount: 1 }
 ]), settingsController.updateGlobalSettings);
 
+// Per-app themes (Customization → App Theme). Read publicly via GET /public (appThemes).
+router.put('/app-themes/:appKey', authMiddleware, requireRoles('ADMIN'), settingsController.updateAppTheme);
+router.delete('/app-themes/:appKey', authMiddleware, requireRoles('ADMIN'), settingsController.deleteAppTheme);
+
 router.post(
     '/reset-operational-data',
     authMiddleware,

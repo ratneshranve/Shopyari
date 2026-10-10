@@ -17,6 +17,72 @@ import {
   resolveQuickOrderItemCategoryPolicyMap,
 } from '../admin/services/billing.service.js';
 import { buildQuickOrderItemReturnFields } from '../utils/quickOrderItem.helpers.js';
+import { initiateRazorpayRefund } from '../../food/orders/helpers/razorpay.helper.js';
+
+/**
+ * Customer has already paid but the order can no longer be created (session expired,
+ * product went unavailable, order insert failed). Close the intent and refund in full
+ * so money is never captured without an order.
+ */
+const refundUnfulfillableIntent = async (intent, razorpayPaymentId, reason) => {
+  const paymentId = String(razorpayPaymentId || '').trim();
+
+  // Atomic claim so a parallel verify + webhook never refund the same payment twice.
+  const claimed = await QuickPaymentIntent.findOneAndUpdate(
+    { _id: intent._id, status: { $in: ['pending', 'completed'] }, orderMongoId: null },
+    {
+      $set: {
+        status: 'failed',
+        razorpayPaymentId: paymentId,
+        'snapshot.failureReason': reason,
+      },
+    },
+    { new: true },
+  );
+  if (!claimed) {
+    const err = new Error('This payment session is no longer valid');
+    err.statusCode = 400;
+    return err;
+  }
+
+  let refund = { success: false, error: 'missing_payment_id' };
+  if (paymentId) {
+    refund = await initiateRazorpayRefund(paymentId, Number(intent.amount || 0)).catch((err) => ({
+      success: false,
+      error: err?.message || String(err),
+    }));
+  }
+
+  await QuickPaymentIntent.updateOne(
+    { _id: intent._id },
+    {
+      $set: {
+        'snapshot.refund': {
+          status: refund.success ? 'processed' : 'failed',
+          refundId: refund.refundId || '',
+          error: refund.success ? '' : refund.error || '',
+          at: new Date(),
+        },
+      },
+    },
+  );
+
+  if (refund.success) {
+    logger.warn(`[QC Online] Intent ${intent.intentId} not fulfilled (${reason}); refunded ${refund.refundId}`);
+  } else {
+    logger.error(
+      `[QC Online] Intent ${intent.intentId} not fulfilled (${reason}); REFUND FAILED for payment ${paymentId}: ${refund.error}`,
+    );
+  }
+
+  const err = new Error(
+    refund.success
+      ? `${reason} Your payment has been refunded and will reach your account in 5-7 business days.`
+      : `${reason} Our team will refund your payment shortly.`,
+  );
+  err.statusCode = 400;
+  return err;
+};
 
 const approvedProductFilter = {
   $or: [
@@ -53,11 +119,12 @@ export const finalizeQuickPaymentIntent = async (
   }
 
   if (intent.expiresAt && new Date(intent.expiresAt).getTime() < Date.now()) {
-    intent.status = 'expired';
-    await intent.save();
-    const err = new Error('Payment session expired. Please place the order again.');
-    err.statusCode = 400;
-    throw err;
+    // Payment already went through for an expired session — refund instead of keeping it.
+    throw await refundUnfulfillableIntent(
+      intent,
+      razorpayPaymentId,
+      'Payment session expired. Please place the order again.',
+    );
   }
 
   const snap = intent.snapshot || {};
@@ -103,13 +170,11 @@ export const finalizeQuickPaymentIntent = async (
   for (const item of items) {
     const product = productMap[String(item.productId)];
     if (!product) {
-      await QuickPaymentIntent.updateOne(
-        { _id: intent._id },
-        { $set: { status: 'pending', razorpayPaymentId: '' } },
+      throw await refundUnfulfillableIntent(
+        intent,
+        razorpayPaymentId,
+        `${item.name || 'An item'} is no longer available.`,
       );
-      const err = new Error(`Product unavailable: ${item.name || item.productId}`);
-      err.statusCode = 400;
-      throw err;
     }
   }
 
@@ -198,11 +263,12 @@ export const finalizeQuickPaymentIntent = async (
       ],
     });
   } catch (createErr) {
-    await QuickPaymentIntent.updateOne(
-      { _id: intent._id },
-      { $set: { status: 'pending', razorpayPaymentId: '' } },
+    logger.error(`[QC Online] Order create failed for intent ${intent.intentId}: ${createErr?.message || createErr}`);
+    throw await refundUnfulfillableIntent(
+      intent,
+      razorpayPaymentId,
+      'We could not place your order.',
     );
-    throw createErr;
   }
 
   // Commission + platform profit refresh (same as placeOrder)

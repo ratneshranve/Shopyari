@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Phone, Check, Loader2, MapPin, Copy, Wallet, Smartphone } from "lucide-react";
+import { Phone, Check, Loader2, MapPin, Copy, Wallet, Smartphone, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
-import Screen from "../components/Screen";
+import PorterPage, { BLUE, MUTED, NAVY, STATUS_TONE, SectionTitle, card, outlineBtn, primaryBtn } from "../components/PorterPage";
 import LiveTripMap from "../components/LiveTripMap";
 import PorterLoadingTimer from "@/modules/DeliveryV2/components/modals/PorterLoadingPanel";
 import { PrimaryButton, StickyBar } from "../components/ui";
@@ -25,9 +25,6 @@ import {
   mapPartnerFromTrip,
   trackingStageIndex,
 } from "../utils/tripShipment";
-
-const BTN_BLUE =
-  "!bg-[#2F6BFF] !shadow-[0_10px_24px_rgba(47,107,255,0.35)] hover:!bg-[#2557D6]";
 
 const OTP_VISIBLE_STATUSES = new Set(["assigned", "en_route_pickup", "at_pickup"]);
 const DROP_OTP_STATUSES = new Set(["at_drop", "awaiting_payment"]);
@@ -252,388 +249,380 @@ export default function ParcelTracking() {
 
   if (!tripId) {
     return (
-      <Screen title="Track parcel">
-        <p className="text-[14px] text-gray-500">No active shipment to track.</p>
-        <PrimaryButton className={`mt-4 ${BTN_BLUE}`} onClick={() => navigate(getPorterHomePath())}>
-          Back to home
-        </PrimaryButton>
-      </Screen>
+      <PorterPage title="Track parcel" onBack={() => navigate(getPorterHomePath())}>
+        <div className={`${card} flex flex-col items-center px-6 py-10 text-center`}>
+          <img src="/porter/home/step-track.webp" alt="" className="h-16 w-24 object-contain mix-blend-multiply" />
+          <p className="mt-3 text-[15px] font-bold" style={{ color: NAVY }}>
+            No active shipment
+          </p>
+          <p className="mt-1 text-[12.5px]" style={{ color: MUTED }}>
+            Book a delivery and you can follow it live here.
+          </p>
+          <PrimaryButton className={`mt-5 ${primaryBtn}`} onClick={() => navigate(getPorterHomePath())}>
+            Back to home
+          </PrimaryButton>
+        </div>
+      </PorterPage>
     );
   }
 
   if (loading && !trip) {
     return (
-      <Screen title="Track parcel" subtitle="Loading…">
-        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-[13px] text-gray-500">
-          <Loader2 className="h-7 w-7 animate-spin text-[#2F6BFF]" />
-          Loading live tracking…
+      <PorterPage title="Track parcel" subtitle="Loading live tracking…" onBack={() => navigate(-1)}>
+        <div className="space-y-3">
+          <div className={`${card} h-[240px] animate-pulse`} />
+          <div className={`${card} h-[88px] animate-pulse`} />
+          <div className={`${card} h-[200px] animate-pulse`} />
         </div>
-      </Screen>
+      </PorterPage>
     );
   }
 
   const phoneHref = partner?.phone
     ? `tel:${String(partner.phone).replace(/\s/g, "")}`
     : null;
+  const liveLabel = delivered ? "Delivered" : cancelled ? "Cancelled" : "Live";
+  const liveTone = delivered ? STATUS_TONE.delivered : cancelled ? STATUS_TONE.cancelled : STATUS_TONE.active;
+  const tripRef = activeShipment?.trackingId || trip?.tripNumber;
 
   return (
-    <Screen
+    <PorterPage
       title="Track parcel"
-      subtitle={activeShipment?.trackingId || trip?.tripNumber || "Live tracking"}
+      subtitle={tripRef ? `#${tripRef}` : "Live tracking"}
+      onBack={() => navigate(-1)}
       right={
         <button
           type="button"
           onClick={() => navigate(getPorterSosPath())}
-          className="text-[12px] font-bold text-[#2F6BFF]"
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#F04438] px-3.5 text-[12.5px] font-bold text-white shadow-[0_6px_14px_rgba(240,68,56,0.35)] transition active:scale-95"
         >
-          SOS
+          <ShieldAlert size={15} /> SOS
         </button>
       }
     >
-      <LiveTripMap
-        pickup={trip?.pickup || activeShipment?.pickup}
-        drop={trip?.drop || activeShipment?.delivery}
-        driverLocation={driverLocation}
-        height={240}
-        className="mb-4"
-      />
-
-      <div className="mb-3 flex items-center justify-between rounded-2xl border border-[#E8EEF7] bg-white px-4 py-3 shadow-sm">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#94A3B8]">
-            Current status
-          </p>
-          <p className="truncate text-[14px] font-extrabold capitalize text-[#0F172A]">
-            {formatTripStatusLabel(status)}
-          </p>
+      {/* Map with the live status under it */}
+      <section className={`${card} overflow-hidden`}>
+        <LiveTripMap
+          pickup={trip?.pickup || activeShipment?.pickup}
+          drop={trip?.drop || activeShipment?.delivery}
+          driverLocation={driverLocation}
+          height={230}
+        />
+        <div className="flex items-center gap-3 px-4 py-3">
+          <span className="relative flex h-2.5 w-2.5 shrink-0">
+            {!delivered && !cancelled ? (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ backgroundColor: BLUE }} />
+            ) : null}
+            <span
+              className="relative inline-flex h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: delivered ? "#16A34A" : cancelled ? "#B42318" : BLUE }}
+            />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium uppercase tracking-wide" style={{ color: MUTED }}>
+              Current status
+            </p>
+            <p className="truncate text-[15px] font-bold capitalize" style={{ color: NAVY }}>
+              {formatTripStatusLabel(status)}
+            </p>
+          </div>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${liveTone}`}>{liveLabel}</span>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
-            delivered
-              ? "bg-green-50 text-[#16A34A]"
-              : cancelled
-                ? "bg-gray-100 text-gray-500"
-                : "bg-[#EEF3FF] text-[#2F6BFF]"
-          }`}
-        >
-          {delivered ? "Done" : cancelled ? "Cancelled" : "Live"}
-        </span>
-      </div>
+      </section>
 
+      {/* Partner */}
       {partner ? (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#E8EEF7] bg-white p-3 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[#EEF3FF] text-[16px] font-bold text-[#2F6BFF]">
+        <section className={`${card} mt-3 flex items-center gap-3 p-3.5`}>
+          <div
+            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--app-primary-soft,#E8F0FE)] text-[17px] font-bold"
+            style={{ color: BLUE }}
+          >
             {partner.photo ? (
               <img src={partner.photo} alt="" className="h-full w-full object-cover" />
             ) : (
-              (partner.name || "P").charAt(0)
+              (partner.name || "P").charAt(0).toUpperCase()
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-bold text-[#0F172A]">{partner.name}</p>
-            <p className="text-[11px] text-gray-500">
+            <p className="truncate text-[14.5px] font-semibold" style={{ color: NAVY }}>
+              {partner.name}
+            </p>
+            <p className="truncate text-[12px] capitalize" style={{ color: MUTED }}>
               {partner.vehicle} · {partner.vehicleNumber}
             </p>
           </div>
           {phoneHref ? (
             <a
               href={phoneHref}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2F6BFF] text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
+              style={{ backgroundColor: BLUE }}
               aria-label="Call partner"
             >
-              <Phone className="h-4 w-4" />
+              <Phone size={17} />
             </a>
           ) : (
             <button
               type="button"
               onClick={() => navigate(getPorterPartnerAssignedPath())}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EEF3FF] text-[#2F6BFF]"
+              aria-label="Partner details"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--app-primary-soft,#E8F0FE)]"
+              style={{ color: BLUE }}
             >
-              <MapPin className="h-4 w-4" />
+              <MapPin size={17} />
             </button>
           )}
-        </div>
+        </section>
       ) : null}
 
       {isLoading && trip ? (
-        <div className="mb-4">
+        <section className="mt-3">
           <PorterLoadingTimer trip={trip} />
-          <p className="mt-2 text-center text-[12px] font-semibold text-[#64748B]">
+          <p className="mt-2 text-center text-[12px]" style={{ color: MUTED }}>
             Your partner is loading the parcel. Overtime applies after the free window.
           </p>
-        </div>
+        </section>
       ) : null}
 
+      {/* Payment due at drop */}
       {awaitingExtra ? (
-        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+        <section className="mt-3 rounded-[18px] border border-[#FCD9A8] bg-[#FFF8EC] p-4">
           {!duesCleared ? (
             <>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-amber-700">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#B54708]">
                 {isCash ? "Pay on delivery" : "Loading overtime due"}
               </p>
-              <p className="mt-1 text-[22px] font-black text-[#0F172A]">
+              <p className="mt-1 text-[26px] font-bold leading-none" style={{ color: NAVY }}>
                 ₹{Math.round(extraDue)}
               </p>
-              <p className="mt-1 text-[12px] font-semibold text-[#64748B]">
+              <p className="mt-2 text-[12.5px] leading-snug" style={{ color: MUTED }}>
                 {isCash
                   ? "Pay online or from wallet, or share the drop OTP for cash / QR collection."
                   : "Pay the overtime online or from wallet, then share the drop OTP."}
               </p>
             </>
           ) : (
-            <p className="text-[12px] font-semibold text-[#64748B]">
+            <p className="text-[12.5px] leading-snug" style={{ color: MUTED }}>
               {isPrepaid
                 ? "Trip is prepaid. Share the drop OTP so your partner can complete delivery."
                 : "Payment received. Share the drop OTP so your partner can complete delivery."}
             </p>
           )}
 
-          {dropOtp ? (
-            <div className="mt-3 rounded-2xl border border-dashed border-[#2F6BFF]/40 bg-white p-3 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#2F6BFF]">
-                Drop OTP
-              </p>
-              <p className="mt-1 font-mono text-[28px] font-black tracking-[0.28em] text-[#0F172A]">
-                {dropOtp}
-              </p>
-              <p className="mt-1 text-[11px] text-gray-500">
-                Share this OTP with your partner at drop
-              </p>
-            </div>
-          ) : null}
+          {dropOtp ? <OtpCard label="Drop OTP" otp={dropOtp} hint="Share this OTP with your partner at drop" /> : null}
 
           {showUserPayOptions ? (
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={paymentBusy}
                 onClick={handlePayWallet}
-                className="inline-flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl border border-[#2F6BFF]/25 bg-white px-2 py-2.5 text-[#2F6BFF] disabled:opacity-50"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border bg-[var(--app-surface,#FFFFFF)] text-[13px] font-semibold disabled:opacity-50"
+                style={{ color: BLUE, borderColor: "color-mix(in srgb, var(--app-primary, #1257F5) 30%, transparent)" }}
               >
-                {paymentBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Wallet className="h-4 w-4" />
-                )}
-                <span className="text-[12px] font-semibold">Pay via wallet</span>
+                {paymentBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
+                Wallet
               </button>
               <button
                 type="button"
                 disabled={paymentBusy}
                 onClick={handlePayOnline}
-                className="inline-flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl bg-[#2F6BFF] px-2 py-2.5 text-white disabled:opacity-50"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-white disabled:opacity-50"
+                style={{ backgroundColor: BLUE }}
               >
-                {paymentBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Smartphone className="h-4 w-4" />
-                )}
-                <span className="text-[12px] font-semibold">Pay online</span>
+                {paymentBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}
+                Pay online
               </button>
             </div>
           ) : duesCleared ? (
-            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-center text-[12px] font-bold text-emerald-700">
+            <p className="mt-3 rounded-xl bg-[#E7F7EC] px-3 py-2.5 text-center text-[12.5px] font-semibold text-[#15803D]">
               No balance due — waiting for partner to complete delivery
-            </div>
+            </p>
           ) : null}
-        </div>
+        </section>
       ) : null}
 
-      {dropOtp && !awaitingExtra ? (
-        <div className="mb-4 rounded-2xl border-2 border-dashed border-[#2F6BFF]/30 bg-[#F3F7FF] p-4 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#2F6BFF]">
-            Drop OTP
-          </p>
-          <p className="mt-1 font-mono text-[32px] font-extrabold tracking-[0.3em] text-[#0F172A]">
-            {dropOtp}
-          </p>
-          <p className="mt-2 text-[11px] text-gray-500">
-            Share this OTP with your partner at drop
-          </p>
-        </div>
-      ) : null}
+      {dropOtp && !awaitingExtra ? <OtpCard label="Drop OTP" otp={dropOtp} hint="Share this OTP with your partner at drop" /> : null}
 
       {pickupOtp ? (
-        <div className="mb-4 rounded-2xl border-2 border-dashed border-[#2F6BFF]/30 bg-[#F3F7FF] p-4 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#2F6BFF]">
-            Pickup OTP
-          </p>
-          <div className="mt-1 flex items-center justify-center gap-2">
-            <span className="text-[32px] font-extrabold tracking-[0.3em] text-[#0F172A]">
-              {pickupOtp}
-            </span>
-            <button
-              type="button"
-              onClick={copyOtp}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm"
-              aria-label="Copy OTP"
-            >
-              <Copy className="h-4 w-4 text-[#2F6BFF]" />
-            </button>
-          </div>
-          <p className="mt-2 text-[11px] text-gray-500">
-            Share this OTP only when handing over the parcel
-          </p>
-        </div>
+        <OtpCard label="Pickup OTP" otp={pickupOtp} hint="Share this OTP only when handing over the parcel" onCopy={copyOtp} />
       ) : null}
 
+      {/* Route */}
       {(trip?.pickup || trip?.drop) && (
-        <div className="mb-4 rounded-2xl border border-[#E8EEF7] bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-start gap-2">
-            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#22C55E]" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase text-[#94A3B8]">Pickup</p>
-              <p className="truncate text-[13px] font-semibold text-[#0F172A]">
-                {trip?.pickup?.address || "—"}
-              </p>
+        <>
+          <SectionTitle>Route</SectionTitle>
+          <section className={`${card} p-4`}>
+            <div className="flex gap-3">
+              {/* Dot plus a dashed line that stretches exactly to the drop pin below. */}
+              <div className="flex w-3.5 flex-col items-center pt-1">
+                <span className="h-3 w-3 shrink-0 rounded-full bg-[#16A34A] ring-4 ring-[#DDF4E3]" />
+                <span className="mt-1.5 w-px flex-1 border-l border-dashed border-[#A9B4C8]" aria-hidden />
+              </div>
+              <div className="min-w-0 pb-4">
+                <p className="text-[11px] font-medium uppercase tracking-wide" style={{ color: MUTED }}>
+                  Pickup
+                </p>
+                <p className="text-[13.5px] leading-snug" style={{ color: NAVY }}>
+                  {trip?.pickup?.address || "—"}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-start gap-2">
-            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F6BFF]" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase text-[#94A3B8]">Drop</p>
-              <p className="truncate text-[13px] font-semibold text-[#0F172A]">
-                {trip?.drop?.address || "—"}
-              </p>
+            <div className="flex gap-3">
+              <span className="flex w-3.5 shrink-0 justify-center pt-0.5">
+                <MapPin size={14} style={{ color: BLUE, fill: BLUE }} stroke="#FFFFFF" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium uppercase tracking-wide" style={{ color: MUTED }}>
+                  Drop
+                </p>
+                <p className="text-[13.5px] leading-snug" style={{ color: NAVY }}>
+                  {trip?.drop?.address || "—"}
+                </p>
+              </div>
             </div>
-          </div>
-        </div>
+          </section>
+        </>
       )}
 
-      <div className="rounded-2xl border border-[#E8EEF7] bg-white p-4 shadow-sm">
-        <h2 className="mb-4 text-[14px] font-bold text-[#0F172A]">Shipment progress</h2>
-        <div className="space-y-0">
+      {/* Progress */}
+      <SectionTitle>Shipment progress</SectionTitle>
+      <section className={`${card} px-4 py-2`}>
+        <ol>
           {TRACKING_TIMELINE.map((s, i) => {
-            const done = stageIdx >= 0 && i <= stageIdx;
-            const active = stageIdx >= 0 && i === stageIdx;
+            const done = stageIdx >= 0 && i < stageIdx;
+            const current = stageIdx >= 0 && i === stageIdx;
+            const reached = done || current;
             return (
-              <div key={s.id} className="flex gap-3">
-                <div className="flex flex-col items-center">
-                  <motion.div
-                    animate={active ? { scale: [1, 1.08, 1] } : {}}
-                    transition={{ duration: 1.5, repeat: active ? Infinity : 0 }}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-sm ${
-                      done ? "bg-[#2F6BFF] text-white" : "bg-[#EEF3FF] text-[#94A3B8]"
-                    }`}
-                  >
-                    {done && i < stageIdx ? <Check className="h-4 w-4" /> : i + 1}
-                  </motion.div>
-                  {i < TRACKING_TIMELINE.length - 1 && (
-                    <div
-                      className={`my-1 h-8 w-0.5 ${
-                        i < stageIdx ? "bg-[#2F6BFF]" : "bg-[#E2E8F0]"
-                      }`}
-                    />
-                  )}
-                </div>
-                <div className="pb-6 pt-1">
+              <li key={s.id} className="relative flex gap-3 py-2.5">
+                {i < TRACKING_TIMELINE.length - 1 ? (
+                  <span
+                    className="absolute left-[13px] top-[36px] h-[calc(100%-24px)] w-0.5 rounded-full"
+                    style={{ backgroundColor: done ? BLUE : "#E6EAF0" }}
+                    aria-hidden
+                  />
+                ) : null}
+                <motion.span
+                  animate={current && !delivered ? { scale: [1, 1.1, 1] } : {}}
+                  transition={{ duration: 1.5, repeat: current && !delivered ? Infinity : 0 }}
+                  className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold"
+                  style={
+                    reached
+                      ? { backgroundColor: BLUE, color: "var(--app-primary-contrast, #FFFFFF)" }
+                      : { backgroundColor: "#EEF2F8", color: "#98A2B3" }
+                  }
+                >
+                  {done || (current && delivered) ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
+                </motion.span>
+                <div className="pt-0.5">
                   <p
-                    className={`text-[14px] font-bold ${
-                      active
-                        ? "text-[#2F6BFF]"
-                        : done
-                          ? "text-[#0F172A]"
-                          : "text-gray-400"
-                    }`}
+                    className={`text-[13.5px] ${current ? "font-semibold" : "font-medium"}`}
+                    style={{ color: current ? BLUE : reached ? NAVY : "#98A2B3" }}
                   >
                     {s.label}
                   </p>
-                  {active ? (
-                    <p className="text-[11px] text-gray-500">Updated just now</p>
+                  {current && !delivered ? (
+                    <p className="text-[11.5px]" style={{ color: MUTED }}>
+                      Updated just now
+                    </p>
                   ) : null}
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ol>
+      </section>
 
-      {(Number(trip?.fare?.waiting) > 0 || Number(trip?.billableLoadingMin) > 0)
-        && !isLoading
-        && !awaitingExtra ? (
-        <div className="mt-4 rounded-2xl border border-[#E8EEF7] bg-white px-4 py-3 text-[12px] font-semibold text-[#475569] shadow-sm">
-          <p className="font-bold text-[#0F172A]">Fare includes loading overtime</p>
-          <div className="mt-2 space-y-1">
-            <div className="flex justify-between">
+      {(Number(trip?.fare?.waiting) > 0 || Number(trip?.billableLoadingMin) > 0) && !isLoading && !awaitingExtra ? (
+        <>
+          <SectionTitle>Fare</SectionTitle>
+          <section className={`${card} px-4 py-3 text-[13px]`} style={{ color: MUTED }}>
+            <div className="flex justify-between py-1">
               <span>Base trip</span>
-              <span>₹{Math.round(Number(trip?.fareEstimateTotal || 0))}</span>
+              <span style={{ color: NAVY }}>₹{Math.round(Number(trip?.fareEstimateTotal || 0))}</span>
             </div>
-            <div className="flex justify-between">
-              <span>
-                Loading overtime ({Number(trip?.billableLoadingMin || 0)} min)
-              </span>
-              <span>₹{Math.round(Number(trip?.fare?.waiting || 0))}</span>
+            <div className="flex justify-between py-1">
+              <span>Loading overtime ({Number(trip?.billableLoadingMin || 0)} min)</span>
+              <span style={{ color: NAVY }}>₹{Math.round(Number(trip?.fare?.waiting || 0))}</span>
             </div>
-            <div className="flex justify-between border-t border-[#E2E8F0] pt-1 font-bold text-[#0F172A]">
-              <span>
-                {String(trip?.payment?.method || "").toLowerCase() === "cash"
-                  ? "Pay on delivery"
-                  : "Total"}
-              </span>
+            <div
+              className="mt-1 flex justify-between border-t border-dashed border-[#E2E8F0] pt-2 text-[14px] font-semibold"
+              style={{ color: NAVY }}
+            >
+              <span>{String(trip?.payment?.method || "").toLowerCase() === "cash" ? "Pay on delivery" : "Total"}</span>
               <span>₹{Math.round(Number(trip?.fare?.total || activeShipment?.total || 0))}</span>
             </div>
-          </div>
-        </div>
+          </section>
+        </>
       ) : null}
 
       <StickyBar>
-        {delivered ? (
-          <div className="flex gap-2">
-            <PrimaryButton
-              variant="outline"
-              className="flex-1 border-[#2F6BFF]/25 text-[#2F6BFF]"
-              onClick={() => navigate(getPorterInvoicePath(tripId))}
-            >
-              View invoice
+        <div className="mx-auto max-w-lg">
+          {delivered ? (
+            <div className="flex gap-2">
+              <PrimaryButton variant="outline" className={`flex-1 ${outlineBtn}`} onClick={() => navigate(getPorterInvoicePath(tripId))}>
+                View invoice
+              </PrimaryButton>
+              <PrimaryButton className={`flex-1 ${primaryBtn}`} onClick={() => navigate(getPorterRatePath())}>
+                Rate delivery
+              </PrimaryButton>
+            </div>
+          ) : cancelled ? (
+            <PrimaryButton className={primaryBtn} onClick={() => navigate(getPorterHomePath())}>
+              Book again
             </PrimaryButton>
-            <PrimaryButton className={`flex-1 ${BTN_BLUE}`} onClick={() => navigate(getPorterRatePath())}>
-              Rate delivery
+          ) : showUserPayOptions ? (
+            <div className="grid grid-cols-2 gap-2">
+              <PrimaryButton variant="outline" className={`flex-1 ${outlineBtn}`} disabled={paymentBusy} onClick={handlePayWallet}>
+                {paymentBusy ? "Paying…" : "Pay wallet"}
+              </PrimaryButton>
+              <PrimaryButton className={`flex-1 ${primaryBtn}`} disabled={paymentBusy} onClick={handlePayOnline}>
+                {paymentBusy ? "Paying…" : "Pay online"}
+              </PrimaryButton>
+            </div>
+          ) : awaitingExtra ? (
+            <PrimaryButton variant="outline" className={outlineBtn} onClick={() => navigate(getPorterPartnerAssignedPath())}>
+              {dropOtp ? `Drop OTP ${dropOtp}` : duesCleared ? "Share OTP with partner" : "Waiting for partner"}
             </PrimaryButton>
-          </div>
-        ) : cancelled ? (
-          <PrimaryButton className={BTN_BLUE} onClick={() => navigate(getPorterHomePath())}>
-            Book again
-          </PrimaryButton>
-        ) : showUserPayOptions ? (
-          <div className="grid grid-cols-2 gap-2">
-            <PrimaryButton
-              variant="outline"
-              className="flex-1 border-[#2F6BFF]/25 text-[#2F6BFF]"
-              disabled={paymentBusy}
-              onClick={handlePayWallet}
-            >
-              {paymentBusy ? "Paying…" : "Pay wallet"}
+          ) : (
+            <PrimaryButton variant="outline" className={outlineBtn} onClick={() => navigate(getPorterPartnerAssignedPath())}>
+              Partner details
             </PrimaryButton>
-            <PrimaryButton
-              className={`flex-1 ${BTN_BLUE}`}
-              disabled={paymentBusy}
-              onClick={handlePayOnline}
-            >
-              {paymentBusy ? "Paying…" : "Pay online"}
-            </PrimaryButton>
-          </div>
-        ) : awaitingExtra ? (
-          <PrimaryButton
-            variant="outline"
-            className="border-[#2F6BFF]/25 text-[#2F6BFF]"
-            onClick={() => navigate(getPorterPartnerAssignedPath())}
-          >
-            {dropOtp
-              ? `Drop OTP ${dropOtp}`
-              : duesCleared
-                ? "Share OTP with partner"
-                : "Waiting for partner"}
-          </PrimaryButton>
-        ) : (
-          <PrimaryButton
-            variant="outline"
-            className="border-[#2F6BFF]/25 text-[#2F6BFF]"
-            onClick={() => navigate(getPorterPartnerAssignedPath())}
-          >
-            Partner details
-          </PrimaryButton>
-        )}
+          )}
+        </div>
       </StickyBar>
-    </Screen>
+    </PorterPage>
+  );
+}
+
+/** Large OTP box shown to the customer for pickup / drop handover. */
+function OtpCard({ label, otp, hint, onCopy }) {
+  return (
+    <section
+      className="mt-3 rounded-[18px] border-2 border-dashed bg-[var(--app-surface,#FFFFFF)] p-4 text-center"
+      style={{ borderColor: "color-mix(in srgb, var(--app-primary, #1257F5) 35%, transparent)" }}
+    >
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: BLUE }}>
+        {label}
+      </p>
+      <div className="mt-1 flex items-center justify-center gap-2">
+        <span className="font-mono text-[30px] font-bold tracking-[0.3em]" style={{ color: NAVY }}>
+          {otp}
+        </span>
+        {onCopy ? (
+          <button
+            type="button"
+            onClick={onCopy}
+            aria-label="Copy OTP"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--app-primary-soft,#E8F0FE)]"
+            style={{ color: BLUE }}
+          >
+            <Copy className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
+      <p className="mt-1.5 text-[11.5px]" style={{ color: MUTED }}>
+        {hint}
+      </p>
+    </section>
   );
 }

@@ -1136,7 +1136,13 @@ const CheckoutPage = () => {
             }
           } catch (err) {
             console.error("Payment failed", err);
-            showToast(err.message || "Payment failed or cancelled. Your order was not placed.", "error");
+            showToast(
+              err?.response?.data?.message ||
+                err?.description ||
+                err?.message ||
+                "Payment failed or cancelled. Your order was not placed.",
+              "error",
+            );
             // No FoodOrder created yet for online — do not navigate to My Orders
           }
         } else {

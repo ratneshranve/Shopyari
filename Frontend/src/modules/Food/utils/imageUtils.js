@@ -50,9 +50,8 @@ export const normalizeImageUrl = (imageUrl, BACKEND_ORIGIN) => {
         parsed.protocol = "https:";
       }
 
-      const finalUrl = parsed.toString();
-      const hasSignedParams = /[?&](X-Amz-|Signature=|Expires=|AWSAccessKeyId=|GoogleAccessId=|token=|sig=|se=|sp=|sv=)/i.test(finalUrl);
-      return hasSignedParams ? finalUrl : encodeURI(finalUrl);
+      // URL#toString() already percent-encodes; encoding again turns "%2C" into "%252C" and breaks the link.
+      return parsed.toString();
     } catch {
       return normalizedInput;
     }

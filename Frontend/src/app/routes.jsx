@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
+import useAppThemeSync from '@/shared/theme/useAppThemeSync'
 import { Suspense, lazy, useEffect } from 'react'
 import {
   AppShellSkeleton,
@@ -159,6 +160,8 @@ const AdminRouter = lazy(() => import('../modules/Food/components/admin/AdminRou
 
 const AppRoutes = () => {
   const location = useLocation()
+  // Admin-set per-app theme (Global Settings → Customization → App Theme).
+  useAppThemeSync()
 
   useEffect(() => {
     // Eagerly prefetch the quick commerce routes and user app routes chunk after initial mount
@@ -247,11 +250,14 @@ const AppRoutes = () => {
             }
           />
 
+          {/* Quick storefront landing goes directly to the quick app (own header), not the embedded food home */}
           <Route
             path="/quick"
             element={
               <ModuleAccessGuard moduleKey="quickCommerce">
-                <SharedFoodHomeRoute />
+                <Suspense fallback={<PageLoader />}>
+                  <QuickCommerceApp />
+                </Suspense>
               </ModuleAccessGuard>
             }
           />

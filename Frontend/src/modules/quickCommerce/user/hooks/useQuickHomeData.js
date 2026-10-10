@@ -558,20 +558,23 @@ export const useQuickHomeData = ({ currentLocation }) => {
     };
   }, [zoneType, zoneId, currentLocation?.latitude, currentLocation?.longitude]);
 
-  // Single-vendor home: no shop list — show Admin Hub products on Home instead.
+  // Home product rail: zone products (SV hub or all MV zone sellers), scoped to the active header.
+  const activeHeaderId =
+    activeCategory && activeCategory._id !== "all"
+      ? String(activeCategory._id || activeCategory.id || "")
+      : "";
+
   useEffect(() => {
-    if (zoneType !== "single_vendor") {
-      if (zoneType === "multi_vendor") {
-        setProducts([]);
-        if (globalQuickHomeCache.data) globalQuickHomeCache.data.products = [];
-      }
+    if (!zoneType) {
+      setProducts([]);
       return;
     }
 
     let cancelled = false;
     const loadProducts = async () => {
       try {
-        const params = { limit: 48 };
+        const params = { limit: 100 };
+        if (activeHeaderId) params.headerId = activeHeaderId;
         if (zoneId) params.zoneId = zoneId;
         else if (
           Number.isFinite(currentLocation?.latitude) &&
@@ -608,7 +611,7 @@ export const useQuickHomeData = ({ currentLocation }) => {
     return () => {
       cancelled = true;
     };
-  }, [zoneType, zoneId, currentLocation?.latitude, currentLocation?.longitude]);
+  }, [zoneType, zoneId, activeHeaderId, currentLocation?.latitude, currentLocation?.longitude]);
 
   const loadMoreShops = useCallback(async () => {
     if (zoneType !== "multi_vendor" || !shopsPagination?.hasNext || shopsLoadingMore) return;

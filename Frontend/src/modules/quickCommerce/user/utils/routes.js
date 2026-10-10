@@ -27,6 +27,7 @@ export const getQuickOrderDetailPath = (orderId) =>
 export const getQuickAddressesPath = () => `${STANDALONE_BASE}/addresses`;
 export const getQuickSupportPath = () => `${STANDALONE_BASE}/support`;
 export const getQuickWalletPath = () => `${STANDALONE_BASE}/wallet`;
+export const getQuickSellersPath = () => `${STANDALONE_BASE}/sellers`;
 export const getQuickStorePath = (storeId, { categoryId, headerId } = {}) => {
   const base = `${STANDALONE_BASE}/store/${storeId}`;
   const params = new URLSearchParams();

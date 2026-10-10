@@ -7,7 +7,6 @@ import {
 import constructionAdminApi from "../services/adminApi";
 import { CN_ADMIN_PAGE_CLASS, CN_ADMIN_SELECT_CLASS } from "../utils/adminTheme";
 import { fullMoney, shortDate, shortMoney } from "../../shared/format";
-import { CONSTRUCTION_FONT } from "../../shared/fonts";
 
 /**
  * BRD A1 — the construction dashboard.
@@ -105,7 +104,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className={`${CN_ADMIN_PAGE_CLASS} space-y-8`} style={{ fontFamily: CONSTRUCTION_FONT }}>
+    <div className={`${CN_ADMIN_PAGE_CLASS} space-y-8`}>
       {/* ------------------------------------------------------------ header */}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>

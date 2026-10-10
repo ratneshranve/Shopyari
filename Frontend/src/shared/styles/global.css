@@ -6,11 +6,12 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  /* --app-* variables are set per app from the admin App Theme; fallbacks are the built-in look. */
+  font-family: var(--app-font-body, 'Inter', system-ui, -apple-system, sans-serif);
   --font-poppins: 'Inter', sans-serif;
   --font-outfit: 'Inter', sans-serif;
   line-height: 1.5;
-  font-weight: 400;
+  font-weight: var(--app-weight-body, 400);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -56,7 +57,10 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: 1.5rem;
   --radius-3xl: 2rem;
-  --font-display: 'Inter', sans-serif;
+  /* App typography: Inter for body, buttons and labels; Manrope for headings. */
+  --font-sans: var(--app-font-body, 'Inter', system-ui, -apple-system, sans-serif);
+  --font-heading: var(--app-font-heading, 'Manrope', 'Inter', sans-serif);
+  --font-display: var(--app-font-heading, 'Manrope', 'Inter', sans-serif);
   --shadow-premium: 0 10px 40px -10px rgba(0,0,0,0.1);
   --shadow-soft: 0 4px 20px -2px rgba(0,0,0,0.05);
   --color-background: var(--background);
@@ -99,12 +103,31 @@
   --color-brand-900: #040E05;
   --color-brand-950: #010401;
   
-  /* Brand Color Overrides for Tailwind Utilities */
-  --color-orange-50: #FFF3EB;
-  --color-orange-100: #FFE1CC;
-  --color-orange-500: #FF6A00;
-  --color-orange-600: #E85D04;
-  --color-orange-700: #C74D00;
+  /* Brand Color Overrides for Tailwind Utilities.
+     Orange and amber are the brand families of most apps, so each shade reads an
+     --app-* variable the App Theme sets when an admin changes that app's primary. */
+  --color-orange-50: var(--app-orange-50, #FFF3EB);
+  --color-orange-100: var(--app-orange-100, #FFE1CC);
+  --color-orange-200: var(--app-orange-200, oklch(90.1% 0.076 70.697));
+  --color-orange-300: var(--app-orange-300, oklch(83.7% 0.128 66.29));
+  --color-orange-400: var(--app-orange-400, oklch(75% 0.183 55.934));
+  --color-orange-500: var(--app-orange-500, #FF6A00);
+  --color-orange-600: var(--app-orange-600, #E85D04);
+  --color-orange-700: var(--app-orange-700, #C74D00);
+  --color-orange-800: var(--app-orange-800, oklch(47% 0.157 37.304));
+  --color-orange-900: var(--app-orange-900, oklch(40.8% 0.123 38.172));
+  --color-orange-950: var(--app-orange-950, oklch(26.6% 0.079 36.259));
+  --color-amber-50: var(--app-amber-50, oklch(98.7% 0.022 95.277));
+  --color-amber-100: var(--app-amber-100, oklch(96.2% 0.059 95.617));
+  --color-amber-200: var(--app-amber-200, oklch(92.4% 0.12 95.746));
+  --color-amber-300: var(--app-amber-300, oklch(87.9% 0.169 91.605));
+  --color-amber-400: var(--app-amber-400, oklch(82.8% 0.189 84.429));
+  --color-amber-500: var(--app-amber-500, oklch(76.9% 0.188 70.08));
+  --color-amber-600: var(--app-amber-600, oklch(66.6% 0.179 58.318));
+  --color-amber-700: var(--app-amber-700, oklch(55.5% 0.163 48.998));
+  --color-amber-800: var(--app-amber-800, oklch(47.3% 0.137 46.201));
+  --color-amber-900: var(--app-amber-900, oklch(41.4% 0.112 45.904));
+  --color-amber-950: var(--app-amber-950, oklch(27.9% 0.077 45.635));
 
   --color-green-50: #F0FDF4;
   --color-green-100: #DCFCE7;
@@ -162,6 +185,28 @@
   }
   body {
     @apply bg-background text-foreground m-0 min-h-screen;
+  }
+
+  /*
+   * Default type scale for the app (not admin, which switches itself to Poppins):
+   * page headings Manrope 700, card headings Manrope 600, body Inter 400,
+   * buttons Inter 600, small labels Inter 500. These are base-layer defaults, so an
+   * explicit Tailwind font/weight class on an element still wins.
+   */
+  html:not(.admin-poppins) :is(h1, h2) {
+    font-family: var(--app-font-heading, 'Manrope', 'Inter', sans-serif);
+    font-weight: var(--app-weight-heading, 700);
+  }
+  html:not(.admin-poppins) :is(h3, h4, h5, h6) {
+    font-family: var(--app-font-heading, 'Manrope', 'Inter', sans-serif);
+    font-weight: var(--app-weight-subheading, 600);
+  }
+  html:not(.admin-poppins) button {
+    font-family: var(--app-font-body, 'Inter', system-ui, -apple-system, sans-serif);
+    font-weight: var(--app-weight-button, 600);
+  }
+  html:not(.admin-poppins) :is(label, small) {
+    font-weight: var(--app-weight-label, 500);
   }
 }
 

@@ -1,12 +1,13 @@
 import React, { useMemo } from "react";
 import { useLocation } from "react-router-dom";
-import { Home, LayoutGrid, ShoppingBag, User } from "lucide-react";
+import { Home, LayoutGrid, ShoppingBag, Store, User } from "lucide-react";
 import UserBottomNav from "@/shared/layout/UserBottomNav";
 import {
   getQuickCategoriesPath,
   getQuickHomePath,
   getQuickOrdersPath,
   getQuickProfilePath,
+  getQuickSellersPath,
 } from "../../utils/routes";
 
 const BottomNav = () => {
@@ -23,6 +24,8 @@ const BottomNav = () => {
     const categoriesPath = getQuickCategoriesPath();
     const ordersPath = getQuickOrdersPath();
     const profilePath = getQuickProfilePath();
+    const sellersPath = getQuickSellersPath();
+    const storePrefix = `${homePath}/store/`;
 
     const isHome =
       location.pathname === homePath || location.pathname.startsWith(`${homePath}/`);
@@ -31,6 +34,8 @@ const BottomNav = () => {
       location.pathname.startsWith(`${categoriesPath}/`);
     const isOrders =
       location.pathname === ordersPath || location.pathname.startsWith(`${ordersPath}/`);
+    const isSellers =
+      location.pathname === sellersPath || location.pathname.startsWith(storePrefix);
     const isProfile =
       isSharedQuickProfileRoute ||
       location.pathname === profilePath ||
@@ -42,7 +47,7 @@ const BottomNav = () => {
         label: "Home",
         icon: Home,
         to: homePath,
-        active: isHome && !isCategory && !isOrders && !isProfile,
+        active: isHome && !isCategory && !isOrders && !isProfile && !isSellers,
         state: { categoryToSelect: "all" },
       },
       {
@@ -51,6 +56,14 @@ const BottomNav = () => {
         icon: LayoutGrid,
         to: categoriesPath,
         active: isCategory,
+        fillWhenActive: false,
+      },
+      {
+        id: "sellers",
+        label: "Sellers",
+        icon: Store,
+        to: sellersPath,
+        active: isSellers,
         fillWhenActive: false,
       },
       {

@@ -40,6 +40,12 @@ const constructionApi = {
   declineSiteVisitContract: async (id, note = '') =>
     unwrap(await axiosInstance.post(`/construction/package-requests/${id}/contract/decline`, { note }))?.request,
 
+  /** Approved contractors who work in the given city/area, best match first. */
+  getNearbyContractors: async ({ city = '', area = '', limit = 10 } = {}) => {
+    const response = await axiosInstance.get('/construction/nearby-contractors', { params: { city, area, limit } });
+    return unwrap(response)?.contractors || [];
+  },
+
   /** Home screen banners that are live right now (the server applies the schedule). */
   getBanners: async () => {
     const response = await axiosInstance.get('/construction/banners');

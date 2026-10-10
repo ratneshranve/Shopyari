@@ -21,7 +21,7 @@ const CategoryRail = memo(({
   };
 
   return (
-    <section className="mt-4 px-3 sm:mt-5 sm:px-4" data-purpose="mind-categories">
+    <section className="mt-4 mx-4 sm:mt-5 sm:mx-6" data-purpose="mind-categories">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="min-w-0 truncate text-[15px] font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-base">
           What's on your mind?
@@ -36,7 +36,7 @@ const CategoryRail = memo(({
       </div>
 
       <div
-        className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 scrollbar-none sm:-mx-4 sm:px-4"
+        className="flex snap-x gap-3 overflow-x-auto pb-2 scrollbar-none"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {/* Offers Card */}

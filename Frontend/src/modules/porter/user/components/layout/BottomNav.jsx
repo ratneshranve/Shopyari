@@ -19,7 +19,7 @@ const PorterBottomNav = () => {
     ];
   }, [location.pathname]);
 
-  return <UserBottomNav items={items} ariaLabel="Porter navigation" />;
+  return <UserBottomNav items={items} ariaLabel="Porter navigation" theme="blue" />;
 };
 
 export default React.memo(PorterBottomNav);

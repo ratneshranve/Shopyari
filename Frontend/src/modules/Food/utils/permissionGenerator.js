@@ -47,6 +47,7 @@ const ACTION_MAPPING = {
   modules: ["view", "edit"],
   vehicle_configuration: ["view", "edit"],
   module_vehicle_mapping: ["view", "edit"],
+  app_theme: ["view", "edit"],
 
   seller_requests: ["view", "edit"],
   tracking: ["view"],
