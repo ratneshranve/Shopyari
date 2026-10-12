@@ -25,11 +25,19 @@ const UpdateProfile = () => {
 
   // Initialize form data instantly from cache or hsLocal (no delay/empty fields)
   const [formData, setFormData] = useState(() => {
+<<<<<<< HEAD
+=======
+    let localHasPasscode = false;
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
     let localUser = null;
     try {
       const stored = hsLocal.getItem('userData');
       if (stored) {
         localUser = JSON.parse(stored);
+<<<<<<< HEAD
+=======
+        localHasPasscode = Boolean(localUser.hasPasscode);
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       }
     } catch {}
 
@@ -40,6 +48,10 @@ const UpdateProfile = () => {
         email: cached.email || localUser?.email || '',
         phone: cached.phone || localUser?.phone || '',
         profilePhoto: cached.profilePhoto || localUser?.profilePhoto || '',
+<<<<<<< HEAD
+=======
+        hasPasscode: cached.hasPasscode !== undefined ? Boolean(cached.hasPasscode) : localHasPasscode
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       };
     }
     if (localUser) {
@@ -48,11 +60,27 @@ const UpdateProfile = () => {
         email: localUser.email || '',
         phone: localUser.phone || '',
         profilePhoto: localUser.profilePhoto || '',
+<<<<<<< HEAD
       };
     }
     return { name: '', email: '', phone: '', profilePhoto: '' };
   });
   const [modalError, setModalError] = useState('');
+=======
+        hasPasscode: localHasPasscode
+      };
+    }
+    return { name: '', email: '', phone: '', profilePhoto: '', hasPasscode: false };
+  });
+
+  const [showPasscodeModal, setShowPasscodeModal] = useState(false);
+  const [newPasscode, setNewPasscode] = useState(['', '', '', '']);
+  const [confirmPasscode, setConfirmPasscode] = useState(['', '', '', '']);
+  const [isUpdatingPasscode, setIsUpdatingPasscode] = useState(false);
+  const [modalError, setModalError] = useState('');
+  const [showNewPasscodeText, setShowNewPasscodeText] = useState(false);
+  const [showConfirmPasscodeText, setShowConfirmPasscodeText] = useState(false);
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
   const [photoPreview, setPhotoPreview] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
@@ -103,12 +131,20 @@ const UpdateProfile = () => {
       try {
         // Show cached profile immediately if valid
         const cached = apiCache.get('user:profile');
+<<<<<<< HEAD
         if (cached) {
+=======
+        if (cached && cached.hasPasscode !== undefined) {
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           setFormData({
             name: cached.name || '',
             email: cached.email || '',
             phone: cached.phone || '',
             profilePhoto: cached.profilePhoto || '',
+<<<<<<< HEAD
+=======
+            hasPasscode: Boolean(cached.hasPasscode)
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           });
           setIsLoading(false);
         }
@@ -123,6 +159,10 @@ const UpdateProfile = () => {
             email: user.email || '',
             phone: user.phone || '',
             profilePhoto: user.profilePhoto || '',
+<<<<<<< HEAD
+=======
+            hasPasscode: Boolean(user.hasPasscode),
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
             walletBalance: user.wallet?.balance ?? 0,
             plans: user.plans,
             addresses: user.addresses || []
@@ -133,12 +173,20 @@ const UpdateProfile = () => {
             email: freshProfile.email,
             phone: freshProfile.phone,
             profilePhoto: freshProfile.profilePhoto,
+<<<<<<< HEAD
+=======
+            hasPasscode: freshProfile.hasPasscode
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           });
 
           // Update hsLocal with fresh data
           const storedUserData = hsLocal.getItem('userData');
           if (storedUserData) {
+<<<<<<< HEAD
             const updatedLocal = { ...JSON.parse(storedUserData), ...user };
+=======
+            const updatedLocal = { ...JSON.parse(storedUserData), ...user, hasPasscode: freshProfile.hasPasscode };
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
             hsLocal.setItem('userData', JSON.stringify(updatedLocal));
           }
         }
@@ -152,6 +200,10 @@ const UpdateProfile = () => {
             email: userData.email || '',
             phone: userData.phone || '',
             profilePhoto: userData.profilePhoto || '',
+<<<<<<< HEAD
+=======
+            hasPasscode: Boolean(userData.hasPasscode)
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           });
         } else {
           toast.error('Failed to load profile data');
@@ -258,6 +310,12 @@ const UpdateProfile = () => {
 
       if (response.success) {
         toast.success('Profile updated successfully!');
+<<<<<<< HEAD
+=======
+        const updatedHasPasscode = response.user?.hasPasscode !== undefined
+          ? Boolean(response.user.hasPasscode)
+          : formData.hasPasscode;
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
         if (response.user) {
           const freshProfile = {
@@ -269,16 +327,27 @@ const UpdateProfile = () => {
             walletBalance: response.user.wallet?.balance ?? 0,
             plans: response.user.plans,
             addresses: response.user.addresses || [],
+<<<<<<< HEAD
+=======
+            hasPasscode: updatedHasPasscode
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           };
           apiCache.set('user:profile', freshProfile, 60);
 
           const storedUserData = hsLocal.getItem('userData');
           if (storedUserData) {
             const existingData = JSON.parse(storedUserData);
+<<<<<<< HEAD
             const updatedData = { ...existingData, ...response.user };
             hsLocal.setItem('userData', JSON.stringify(updatedData));
           } else {
             hsLocal.setItem('userData', JSON.stringify({ ...response.user }));
+=======
+            const updatedData = { ...existingData, ...response.user, hasPasscode: updatedHasPasscode };
+            hsLocal.setItem('userData', JSON.stringify(updatedData));
+          } else {
+            hsLocal.setItem('userData', JSON.stringify({ ...response.user, hasPasscode: updatedHasPasscode }));
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           }
         } else {
           apiCache.delete('user:profile');
@@ -296,6 +365,67 @@ const UpdateProfile = () => {
     }
   };
 
+<<<<<<< HEAD
+=======
+  const newPasscodeRefs = React.useRef([]);
+  const confirmPasscodeRefs = React.useRef([]);
+
+  const handleUpdatePasscode = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    setModalError('');
+    const p1 = newPasscode.join('');
+    const p2 = confirmPasscode.join('');
+    if (p1.length !== 4 || p2.length !== 4) {
+      const msg = 'Please enter 4-digit passcode.';
+      setModalError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (p1 !== p2) {
+      const msg = 'Please enter correct passcode';
+      setModalError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    setIsUpdatingPasscode(true);
+    try {
+      const res = await userAuthService.setPasscode({
+        passcode: p1,
+        phone: formData.phone
+      });
+      if (res.success) {
+        toast.success('Passcode updated successfully!');
+        setFormData(prev => ({ ...prev, hasPasscode: true }));
+        setShowPasscodeModal(false);
+        setNewPasscode(['', '', '', '']);
+        setConfirmPasscode(['', '', '', '']);
+        
+        // Update user:profile in apiCache
+        const cached = apiCache.getStale('user:profile');
+        if (cached) {
+          apiCache.set('user:profile', { ...cached, hasPasscode: true }, 60);
+        } else {
+          apiCache.delete('user:profile');
+        }
+
+        try {
+          const stored = hsLocal.getItem('userData');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            hsLocal.setItem('userData', JSON.stringify({ ...parsed, hasPasscode: true }));
+          }
+        } catch (e) {}
+      } else {
+        toast.error(res.message || 'Failed to update passcode');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update passcode');
+    } finally {
+      setIsUpdatingPasscode(false);
+    }
+  };
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
   const handleBack = () => {
     navigate('/user/account');
@@ -455,6 +585,46 @@ const UpdateProfile = () => {
             </p>
           </div>
 
+<<<<<<< HEAD
+=======
+          {/* Security & Passcode Section */}
+          <div className="pt-4 border-t border-hs-border-color">
+            <label className="block text-sm font-semibold text-hs-dark-text mb-2 flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <FiLock className="w-4 h-4 text-[#FF6A00]" />
+                Security Passcode (4-Digit PIN)
+              </span>
+              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                formData.hasPasscode ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+              }`}>
+                {formData.hasPasscode ? 'Passcode Active' : 'Not Set'}
+              </span>
+            </label>
+            <div className="flex items-center justify-between p-3.5 rounded-xl border border-hs-border-color bg-hs-card-bg">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#FF6A00]/10 text-[#FF6A00] flex items-center justify-center font-bold text-base tracking-widest select-none">
+                  ••••
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-hs-dark-text">Login Passcode</p>
+                  <p className="text-[11px] text-hs-secondary-text">Used for fast login without OTP</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewPasscode(['', '', '', '']);
+                  setConfirmPasscode(['', '', '', '']);
+                  setShowPasscodeModal(true);
+                }}
+                className="px-3.5 py-2 text-xs font-bold rounded-xl text-white transition-all cursor-pointer shadow-md active:scale-95"
+                style={{ background: themeColors.button }}
+              >
+                {formData.hasPasscode ? 'Update Passcode' : 'Set Passcode'}
+              </button>
+            </div>
+          </div>
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
         </div>
 
         {/* Save Button */}
@@ -559,6 +729,140 @@ const UpdateProfile = () => {
         )}
       </AnimatePresence>
 
+<<<<<<< HEAD
+=======
+      {/* Update Passcode Modal */}
+      {showPasscodeModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-sm rounded-3xl p-6 shadow-2xl relative bg-hs-card-bg border border-hs-border-color text-hs-dark-text">
+            <button
+              onClick={() => setShowPasscodeModal(false)}
+              className="absolute top-4 right-4 p-2 rounded-full text-hs-secondary-text hover:bg-gray-800/10 transition-colors cursor-pointer"
+            >
+              <FiX className="w-5 h-5" />
+            </button>
+
+            <div className="text-center mb-5">
+              <div className="w-12 h-12 rounded-full bg-[#FF6A00]/10 text-[#FF6A00] flex items-center justify-center mx-auto mb-3">
+                <FiLock className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold">
+                {formData.hasPasscode ? 'Update Passcode' : 'Set Security Passcode'}
+              </h3>
+              <p className="text-xs text-hs-secondary-text mt-1">
+                Set a 4-digit PIN for instant OTP-less login.
+              </p>
+            </div>
+
+            <form onSubmit={handleUpdatePasscode} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-hs-secondary-text mb-1.5 text-center">
+                  New 4-Digit Passcode
+                </label>
+                <div className="flex items-center justify-center gap-2.5">
+                  <div className="flex gap-2.5">
+                    {newPasscode.map((digit, index) => (
+                      <input
+                        key={index}
+                        ref={(el) => (newPasscodeRefs.current[index] = el)}
+                        type={showNewPasscodeText ? "text" : "password"}
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) => {
+                          if (modalError) setModalError('');
+                          const val = e.target.value;
+                          if (val && !/^\d+$/.test(val)) return;
+                          const copy = [...newPasscode];
+                          copy[index] = val;
+                          setNewPasscode(copy);
+                          if (val && index < 3) newPasscodeRefs.current[index + 1]?.focus();
+                        }}
+                        onKeyDown={(e) => {
+                          if (modalError) setModalError('');
+                          if (e.key === 'Backspace' && !newPasscode[index] && index > 0) {
+                            newPasscodeRefs.current[index - 1]?.focus();
+                          }
+                        }}
+                        className="w-11 h-12 text-center text-xl font-bold border rounded-xl outline-none transition-all bg-hs-card-bg border-hs-border-color text-[#FF6A00] focus:border-[#FF6A00]"
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPasscodeText(!showNewPasscodeText)}
+                    className="p-1.5 text-hs-secondary-text hover:text-[#FF6A00] transition-colors cursor-pointer rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
+                    title={showNewPasscodeText ? "Hide Passcode" : "Show Passcode"}
+                  >
+                    {showNewPasscodeText ? <FiEyeOff className="w-4 h-4 text-[#FF6A00]" /> : <FiEye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-hs-secondary-text mb-1.5 text-center">
+                  Confirm Passcode
+                </label>
+                <div className="flex items-center justify-center gap-2.5">
+                  <div className="flex gap-2.5">
+                    {confirmPasscode.map((digit, index) => (
+                      <input
+                        key={index}
+                        ref={(el) => (confirmPasscodeRefs.current[index] = el)}
+                        type={showConfirmPasscodeText ? "text" : "password"}
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) => {
+                          if (modalError) setModalError('');
+                          const val = e.target.value;
+                          if (val && !/^\d+$/.test(val)) return;
+                          const copy = [...confirmPasscode];
+                          copy[index] = val;
+                          setConfirmPasscode(copy);
+                          if (val && index < 3) confirmPasscodeRefs.current[index + 1]?.focus();
+                        }}
+                        onKeyDown={(e) => {
+                          if (modalError) setModalError('');
+                          if (e.key === 'Backspace' && !confirmPasscode[index] && index > 0) {
+                            confirmPasscodeRefs.current[index - 1]?.focus();
+                          }
+                        }}
+                        className="w-11 h-12 text-center text-xl font-bold border rounded-xl outline-none transition-all bg-hs-card-bg border-hs-border-color text-[#FF6A00] focus:border-[#FF6A00]"
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPasscodeText(!showConfirmPasscodeText)}
+                    className="p-1.5 text-hs-secondary-text hover:text-[#FF6A00] transition-colors cursor-pointer rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
+                    title={showConfirmPasscodeText ? "Hide Passcode" : "Show Passcode"}
+                  >
+                    {showConfirmPasscodeText ? <FiEyeOff className="w-4 h-4 text-[#FF6A00]" /> : <FiEye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {modalError && (
+                <p className="text-center text-xs font-bold text-red-500 my-1 animate-pulse">
+                  ⚠️ {modalError}
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={handleUpdatePasscode}
+                disabled={isUpdatingPasscode}
+                className="w-full py-3 text-white font-bold rounded-2xl transition-all text-center flex justify-center items-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                style={{ background: themeColors.button }}
+              >
+                {isUpdatingPasscode ? 'Updating...' : 'Save Passcode'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
     </div>
   );
 };

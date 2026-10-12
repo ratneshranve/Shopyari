@@ -468,10 +468,22 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
     const defaultOrder = [
       'banners',
       'promos',
+<<<<<<< HEAD
       'categories',
       'curated',
       'booked',
       'ctaBanner',
+=======
+      'trustItems',
+      'categories',
+      'upcomingCategories',
+      'orderAgain',
+      'curated',
+      'noteworthy',
+      'booked',
+      'ctaBanner',
+      'categorySections',
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       'bottomSection'
     ];
     const currentOrder = home?.sectionOrder && home.sectionOrder.length > 0 ? home.sectionOrder : defaultOrder;
@@ -1702,6 +1714,425 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
           </div>
         )}
 
+<<<<<<< HEAD
+=======
+        {/* New & Noteworthy */}
+        <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-gray-200">
+            <EditableSectionTitle
+              titleKey="noteworthyTitle"
+              defaultTitle="New & Noteworthy"
+              titleClassName="text-xl font-bold text-gray-900"
+              sectionHeaders={sectionHeaders}
+              onSave={handleUpdateSectionHeader}
+              isSyncing={isSyncing}
+            />
+            {renderArrangementControls('noteworthy')}
+          </div>
+          <div className="flex items-center gap-4">
+            <ToggleSwitch
+              label="Show Noteworthy"
+              checked={home?.isNoteworthyVisible !== false}
+              onChange={() => patchHome({ isNoteworthyVisible: !home?.isNoteworthyVisible })}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                resetNoteworthyForm();
+                setIsNoteworthyModalOpen(true);
+              }}
+              className="px-5 py-3 rounded-xl text-white transition-all flex items-center gap-2 text-sm font-semibold shadow-md hover:shadow-lg"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: 'linear-gradient(to right, #2874F0, #1e5fd4)',
+                border: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <FiPlus className="w-4 h-4" style={{ display: 'block', color: '#ffffff' }} />
+              <span>Add</span>
+            </button>
+          </div>
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <ZoneFilterTabs
+              value={noteworthyZoneFilter}
+              onChange={setNoteworthyZoneFilter}
+              zonesList={zonesList}
+              allCount={noteworthyList.length}
+              globalCount={globalNoteworthyCount}
+              zoneCounts={noteworthyZoneCounts}
+              allLabel="All Noteworthy"
+              globalLabel="Global Only"
+            />
+          </div>
+          {
+            displayedNoteworthy.length === 0 ? (
+              <div className="text-base text-gray-500">{noteworthyZoneFilter === "all" ? "No items" : "No items for the selected zone."}</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b-2 border-gray-200">
+                      <th className="text-left py-3 px-4 text-sm font-bold text-gray-700 w-12">#</th>
+                      <th className="text-left py-3 px-4 text-sm font-bold text-gray-700 w-24">Image</th>
+                      <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Title</th>
+                      <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Redirect</th>
+                      <th className="text-center py-3 px-4 text-sm font-bold text-gray-700 w-32">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {displayedNoteworthy.map((s, idx) => (
+                      <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                        <td className="py-4 px-4 text-sm font-semibold text-gray-600">{idx + 1}</td>
+                        <td className="py-4 px-4">
+                          {s.imageUrl ? (
+                            <img src={s.imageUrl} alt="Preview" className="h-16 w-16 object-cover rounded-lg border border-gray-200" />
+                          ) : (
+                            <div className="h-16 w-16 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+                              <span className="text-xs text-gray-400">No img</span>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="text-sm font-semibold text-gray-900">{s.title || "—"}</div>
+                          <div className="mt-1"><ZoneBadge zoneIds={s.zoneIds} zonesList={zonesList} /></div>
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="text-sm text-gray-600">
+                            {s.slug
+                              ? `Service: ${allServices.find(svc => svc.slug === s.slug)?.title || s.slug}`
+                              : (s.targetCategoryId ? getCategoryTitle(s.targetCategoryId) : "—")
+                            }
+                          </div>
+                        </td>
+                        <td className="py-4 px-4">
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingNoteworthyId(s.id);
+                                setNoteworthyForm({ ...s, allZones: !(s.zoneIds?.length > 0), zoneIds: s.zoneIds || [] });
+                                setIsNoteworthyModalOpen(true);
+                              }}
+                              className="p-2 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 transition-colors"
+                              title="Edit"
+                            >
+                              <FiEdit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => patchHome({ newAndNoteworthy: (home.newAndNoteworthy || []).filter((x) => x.id !== s.id) })}
+                              className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                              title="Delete"
+                            >
+                              <FiTrash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+
+          {/* Most Booked */}
+          <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-gray-200">
+              <EditableSectionTitle
+                titleKey="bookedTitle"
+                defaultTitle="Most Booked Services"
+                titleClassName="text-xl font-bold text-gray-900"
+                sectionHeaders={sectionHeaders}
+                onSave={handleUpdateSectionHeader}
+                isSyncing={isSyncing}
+              />
+              {renderArrangementControls('booked')}
+            </div>
+            <div className="flex items-center gap-4">
+              <ToggleSwitch
+                label="Show Most Booked"
+                checked={home?.isBookedVisible !== false}
+                onChange={() => patchHome({ isBookedVisible: !home?.isBookedVisible })}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  resetBookedForm();
+                  setIsBookedModalOpen(true);
+                }}
+                className="px-5 py-3 rounded-xl text-white transition-all flex items-center gap-2 text-sm font-semibold shadow-md hover:shadow-lg"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: 'linear-gradient(to right, #2874F0, #1e5fd4)',
+                  border: 'none',
+                  cursor: 'pointer'
+                }}
+              >
+                <FiPlus className="w-4 h-4" style={{ display: 'block', color: '#ffffff' }} />
+                <span>Add</span>
+              </button>
+            </div>
+            <div className="mt-3 pt-3 border-t border-gray-100">
+              <ZoneFilterTabs
+                value={bookedZoneFilter}
+                onChange={setBookedZoneFilter}
+                zonesList={zonesList}
+                allCount={bookedList.length}
+                globalCount={globalBookedCount}
+                zoneCounts={bookedZoneCounts}
+                allLabel="All Booked"
+                globalLabel="Global Only"
+              />
+            </div>
+          </div>
+          {displayedBooked.length === 0 ? (
+            <div className="text-base text-gray-500">{bookedZoneFilter === "all" ? "No items" : "No items for the selected zone."}</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b-2 border-gray-200">
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700 w-12">#</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700 w-24">Image</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Title</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Rating</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Reviews</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Price</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Original</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Discount</th>
+                    <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Redirect</th>
+                    <th className="text-center py-3 px-4 text-sm font-bold text-gray-700 w-32">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayedBooked.map((s, idx) => (
+                    <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                      <td className="py-4 px-4 text-sm font-semibold text-gray-600">{idx + 1}</td>
+                      <td className="py-4 px-4">
+                        {s.imageUrl ? (
+                          <img src={s.imageUrl} alt="Preview" className="h-16 w-16 object-cover rounded-lg border border-gray-200" />
+                        ) : (
+                          <div className="h-16 w-16 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+                            <span className="text-xs text-gray-400">No img</span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm font-semibold text-gray-900">{s.title || "—"}</div>
+                        <div className="mt-1"><ZoneBadge zoneIds={s.zoneIds} zonesList={zonesList} /></div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm text-gray-600">{s.rating || "—"}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm text-gray-600">{s.reviews || "—"}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm font-semibold text-gray-900">{s.price ? `₹${s.price}` : "—"}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm text-gray-500 line-through">{s.originalPrice ? `₹${s.originalPrice}` : "—"}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm text-gray-600">{s.discount || "—"}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm text-gray-600">
+                          {s.slug
+                            ? `Service: ${allServices.find(svc => svc.slug === s.slug)?.title || s.slug}`
+                            : (s.targetCategoryId ? getCategoryTitle(s.targetCategoryId) : "—")
+                          }
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBookedId(s.id);
+                              setBookedForm({ ...s, allZones: !(s.zoneIds?.length > 0), zoneIds: s.zoneIds || [] });
+                              setIsBookedModalOpen(true);
+                            }}
+                            className="p-2 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 transition-colors"
+                            title="Edit"
+                          >
+                            <FiEdit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => patchHome({ mostBooked: (home.mostBooked || []).filter((x) => x.id !== s.id) })}
+                            className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                            title="Delete"
+                          >
+                            <FiTrash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Category Sections (Cleaning essentials style) */}
+          {/* Category Sections (Modern Card Grid) */}
+          <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-4 pb-4 mb-6 border-b border-gray-100">
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">Category Sections</h3>
+                <p className="text-sm text-gray-500 mt-1">Horizontal scrollable sections like "Cleaning Essentials"</p>
+              </div>
+              {renderArrangementControls('categorySections')}
+            </div>
+            <div className="flex items-center gap-4">
+              <ToggleSwitch
+                label="Show Sections"
+                checked={home?.isCategorySectionsVisible !== false}
+                onChange={() => patchHome({ isCategorySectionsVisible: !home?.isCategorySectionsVisible })}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  resetCategorySectionForm();
+                  setIsCategorySectionModalOpen(true);
+                }}
+                className="px-5 py-2.5 text-white rounded-xl font-semibold shadow-md hover:shadow-lg transition-all flex items-center gap-2"
+                style={{ backgroundColor: '#2874F0' }}
+                onMouseEnter={(e) => e.target.style.backgroundColor = '#1e5fd4'}
+                onMouseLeave={(e) => e.target.style.backgroundColor = '#2874F0'}
+              >
+                <FiPlus className="w-5 h-5" />
+                <span>Add Section</span>
+              </button>
+            </div>
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <ZoneFilterTabs
+                value={categorySectionZoneFilter}
+                onChange={setCategorySectionZoneFilter}
+                zonesList={zonesList}
+                allCount={categorySectionList.length}
+                globalCount={globalCategorySectionCount}
+                zoneCounts={categorySectionZoneCounts}
+                allLabel="All Sections"
+                globalLabel="Global Only"
+              />
+            </div>
+          </div>
+
+          {
+            displayedCategorySections.length === 0 ? (
+              <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                <FiGrid className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                <p className="text-gray-500 font-medium">
+                  {categorySectionZoneFilter === "all" ? "No category sections added yet" : "No category sections for the selected zone."}
+                </p>
+                <button
+                  onClick={() => setIsCategorySectionModalOpen(true)}
+                  className="mt-2 font-semibold hover:underline text-sm"
+                  style={{ color: '#2874F0' }}
+                >
+                  Create one now
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {displayedCategorySections.map((sec) => (
+                  <div
+                    key={sec.id}
+                    className="group bg-white rounded-xl border border-gray-200 hover:shadow-md transition-all duration-300 flex flex-col overflow-hidden relative"
+                    style={{ borderColor: 'transparent' }}
+                  >
+                    <div className="absolute inset-0 pointer-events-none border border-gray-200 group-hover:border-orange-400 rounded-xl transition-colors duration-300"></div>
+
+                    <div className="p-4 flex-1 relative z-10">
+                      <div className="flex justify-between items-start mb-3">
+                        <div>
+                          <h4 className="font-bold text-lg text-gray-900 line-clamp-1" title={sec.title}>{sec.title || "Untitled"}</h4>
+                          <div className="mt-1"><ZoneBadge zoneIds={sec.zoneIds} zonesList={zonesList} /></div>
+                        </div>
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button
+                            onClick={() => {
+                              setEditingCategorySectionId(sec.id);
+                              setCategorySectionForm({
+                                title: sec.title || "",
+                                seeAllTargetCategoryId: sec.seeAllTargetCategoryId || "",
+                                seeAllSlug: sec.seeAllSlug || "",
+                                seeAllTargetServiceId: sec.seeAllTargetServiceId || "",
+                                cards: sec.cards || [],
+                                allZones: !(sec.zoneIds?.length > 0),
+                                zoneIds: sec.zoneIds || []
+                              });
+                              setIsCategorySectionModalOpen(true);
+                            }}
+                            className="p-1.5 text-orange-600 hover:bg-orange-50 rounded-lg transition-colors"
+                            title="Edit"
+                          >
+                            <FiEdit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() =>
+                              patchHome({
+                                categorySections: (home.categorySections || []).filter((x) => x.id !== sec.id),
+                              })
+                            }
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete"
+                          >
+                            <FiTrash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                          <span className="px-2 py-0.5 bg-gray-100 rounded text-xs font-semibold text-gray-500 uppercase tracking-wider">Redirect</span>
+                          <span className="truncate flex-1 font-medium text-gray-800">
+                            {sec.seeAllTargetCategoryId ? getCategoryTitle(sec.seeAllTargetCategoryId) : "None"}
+                          </span>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Content Preview</span>
+                            <span className="bg-orange-50 text-orange-700 px-2 py-0.5 rounded-md text-xs font-bold">{(sec.cards || []).length} Cards</span>
+                          </div>
+                          <div className="flex -space-x-2 overflow-hidden py-1 h-12 items-center">
+                            {(sec.cards || []).length === 0 && (
+                              <span className="text-xs text-gray-400 italic pl-1">No content</span>
+                            )}
+                            {(sec.cards || []).slice(0, 5).map((c, i) => (
+                              <div key={i} className="relative w-10 h-10 rounded-full border-2 border-white bg-gray-100 flex-shrink-0">
+                                {c.imageUrl ? (
+                                  <img src={c.imageUrl} alt="" className="w-full h-full rounded-full object-cover" />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-[10px] text-gray-400 font-bold">?</div>
+                                )}
+                              </div>
+                            ))}
+                            {(sec.cards || []).length > 5 && (
+                              <div className="w-10 h-10 rounded-full border-2 border-white bg-gray-50 flex items-center justify-center text-xs font-bold text-gray-500 z-10">
+                                +{(sec.cards || []).length - 5}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          }
+        </div>
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       </CardShell>
       <CardShell icon={FiGrid} title="Home Categories" action={renderArrangementControls('categories')}>
         <div className="flex flex-col gap-3 bg-gray-50 p-3 rounded-2xl border border-gray-200 mb-4">
@@ -1961,6 +2392,80 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
         )}
       </CardShell>
 
+<<<<<<< HEAD
+=======
+      {/* ── Trust Section ──────────────────────────────────────────────────── */}
+
+      <CardShell icon={FiGrid} title="Trust Section" action={renderArrangementControls('trustItems')}>
+        <div className="flex items-center justify-between mb-4">
+          <div className="text-sm text-gray-500">Items shown in the "Why Choose Us" strip</div>
+          <button
+            type="button"
+            onClick={() => { resetTrustForm(); setIsTrustModalOpen(true); }}
+            className="px-4 py-2 rounded-xl text-white text-sm font-semibold flex items-center gap-2 shadow-md hover:shadow-lg"
+            style={{ background: 'linear-gradient(to right, #2874F0, #1e5fd4)' }}
+          >
+            <FiPlus className="w-4 h-4" />
+            <span>Add Item</span>
+          </button>
+        </div>
+        {(home?.trustItems || []).length === 0 ? (
+          <div className="text-center py-8 text-gray-400">No trust items yet. Add one to show on the home page.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b-2 border-gray-200">
+                  <th className="text-left py-3 px-4 text-sm font-bold text-gray-700 w-12">#</th>
+                  <th className="text-left py-3 px-4 text-sm font-bold text-gray-700 w-16">Icon</th>
+                  <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Title</th>
+                  <th className="text-left py-3 px-4 text-sm font-bold text-gray-700">Description</th>
+                  <th className="text-left py-3 px-4 text-sm font-bold text-gray-700 w-20">Color</th>
+                  <th className="text-center py-3 px-4 text-sm font-bold text-gray-700 w-24">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(home.trustItems || []).map((t, idx) => (
+                  <tr key={t.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td className="py-3 px-4 text-sm font-semibold text-gray-600">{idx + 1}</td>
+                    <td className="py-3 px-4 text-2xl">{t.icon || '✓'}</td>
+                    <td className="py-3 px-4 font-semibold text-gray-900">{t.title || '—'}</td>
+                    <td className="py-3 px-4 text-sm text-gray-600 max-w-xs truncate">{t.description || '—'}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-5 h-5 rounded-full border border-gray-200" style={{ backgroundColor: t.color || '#2874F0' }} />
+                        <span className="text-xs text-gray-500">{t.color || '—'}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => { setEditingTrustId(t.id); setTrustForm({ icon: t.icon || '✓', title: t.title || '', description: t.description || '', color: t.color || '#2874F0' }); setIsTrustModalOpen(true); }}
+                          className="p-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 transition-colors"
+                          title="Edit"
+                        >
+                          <FiEdit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => patchHome({ trustItems: (home.trustItems || []).filter(x => x.id !== t.id) })}
+                          className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                          title="Delete"
+                        >
+                          <FiTrash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardShell>
+
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       {/* ── CTA Banner ─────────────────────────────────────────────────────── */}
       <CardShell icon={FiGrid} title="CTA Banner" action={renderArrangementControls('ctaBanner')}>
         <div className="space-y-4">
@@ -2087,16 +2592,51 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
         </div>
       </CardShell>
 
+<<<<<<< HEAD
+=======
+      {/* ── System Generated / Automatic Sections ─────────────────────────── */}
+      <CardShell icon={FiGrid} title="Upcoming Services Stack" action={renderArrangementControls('upcomingCategories')}>
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-gray-500">Displays services flagged with "COMING SOON" status to generate pre-launch user interest.</p>
+          <ToggleSwitch
+            label="Show Section"
+            checked={home?.isUpcomingCategoriesVisible !== false}
+            onChange={() => patchHome({ isUpcomingCategoriesVisible: !home?.isUpcomingCategoriesVisible })}
+          />
+        </div>
+      </CardShell>
+
+      <CardShell icon={FiGrid} title="Order Again (Past Bookings)" action={renderArrangementControls('orderAgain')}>
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-gray-500">Displays previous bookings to returning users to allow quick re-ordering.</p>
+          <ToggleSwitch
+            label="Show Section"
+            checked={home?.isOrderAgainVisible !== false}
+            onChange={() => patchHome({ isOrderAgainVisible: !home?.isOrderAgainVisible })}
+          />
+        </div>
+      </CardShell>
+
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       {/* ── Section Header Manager ─────────────────────────────────────────── */}
       <CardShell icon={FiGrid} title="Section Headers">
         <div className="space-y-4">
           <p className="text-sm text-gray-500">Customise the title and subtitle displayed above each home page section.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
+<<<<<<< HEAD
               { key: 'sectionsTitle', sub: null, label: 'Home Categories', hint: 'Heading above the category icons on the home screen. Leave empty to show "Categories".' },
               { key: 'curatedTitle', sub: 'curatedSubtitle', label: 'Thoughtful Curations' },
               { key: 'bookedTitle', sub: null, label: 'Most Booked' },
             ].map(({ key, sub, label, hint }) => (
+=======
+              { key: 'curatedTitle', sub: 'curatedSubtitle', label: 'Thoughtful Curations' },
+              { key: 'noteworthyTitle', sub: null, label: 'New & Noteworthy' },
+              { key: 'bookedTitle', sub: null, label: 'Most Booked' },
+              { key: 'sectionsTitle', sub: null, label: 'Category Sections' },
+              { key: 'trustTitle', sub: null, label: 'Trust Section' },
+            ].map(({ key, sub, label }) => (
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
               <div key={key} className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{label}</p>
                 <input
@@ -2105,7 +2645,10 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                   placeholder={`${label} title`}
                 />
+<<<<<<< HEAD
                 {hint && <p className="text-[11px] text-gray-500">{hint}</p>}
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
                 {sub && (
                   <input
                     value={sectionHeaders[sub] || ''}
@@ -2188,6 +2731,90 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
         </div>
       </CardShell>
 
+<<<<<<< HEAD
+=======
+      {/* ── Trust Section Modal ────────────────────────────────────────────── */}
+      <Modal
+        isOpen={isTrustModalOpen}
+        onClose={resetTrustForm}
+        title={editingTrustId ? 'Edit Trust Item' : 'Add Trust Item'}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-base font-bold text-gray-900 mb-2">Icon (emoji)</label>
+            <input
+              value={trustForm.icon}
+              onChange={e => setTrustForm(p => ({ ...p, icon: e.target.value }))}
+              className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white text-2xl"
+              placeholder="✓"
+              maxLength={4}
+            />
+          </div>
+          <div>
+            <label className="block text-base font-bold text-gray-900 mb-2">Title *</label>
+            <input
+              value={trustForm.title}
+              onChange={e => setTrustForm(p => ({ ...p, title: e.target.value }))}
+              className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white"
+              placeholder="Verified Professionals"
+            />
+          </div>
+          <div>
+            <label className="block text-base font-bold text-gray-900 mb-2">Description</label>
+            <textarea
+              value={trustForm.description}
+              onChange={e => setTrustForm(p => ({ ...p, description: e.target.value }))}
+              rows={3}
+              className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white resize-none"
+              placeholder="All our professionals are background-checked and trained."
+            />
+          </div>
+          <div>
+            <label className="block text-base font-bold text-gray-900 mb-2">Accent Color</label>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={trustForm.color}
+                onChange={e => setTrustForm(p => ({ ...p, color: e.target.value }))}
+                className="w-12 h-12 rounded-lg border border-gray-300 cursor-pointer p-1"
+              />
+              <input
+                value={trustForm.color}
+                onChange={e => setTrustForm(p => ({ ...p, color: e.target.value }))}
+                className="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 bg-white font-mono text-sm"
+                placeholder="#2874F0"
+              />
+              <div className="flex gap-2">
+                {['#2874F0', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'].map(c => (
+                  <button key={c} type="button" onClick={() => setTrustForm(p => ({ ...p, color: c }))}
+                    className="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110"
+                    style={{ backgroundColor: c, borderColor: trustForm.color === c ? '#1f2937' : 'transparent' }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-3 pt-4">
+            <button
+              onClick={saveTrust}
+              disabled={isSyncing}
+              className={`flex-1 py-3.5 text-white rounded-xl font-semibold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg ${isSyncing ? 'opacity-50 cursor-not-allowed' : ''}`}
+              style={{ backgroundColor: isSyncing ? '#cbd5e1' : '#2874F0' }}
+            >
+              {isSyncing ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" /> : <FiSave className="w-5 h-5" />}
+              {isSyncing ? 'Saving...' : (editingTrustId ? 'Update Item' : 'Add Item')}
+            </button>
+            <button
+              onClick={resetTrustForm}
+              disabled={isSyncing}
+              className="px-6 py-3.5 text-gray-700 rounded-xl font-medium hover:bg-gray-100 transition-all border border-gray-200 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Modal>
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
       <Modal
         isOpen={isBannerModalOpen}
@@ -2624,6 +3251,133 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
         </div>
       </Modal>
 
+<<<<<<< HEAD
+=======
+      <Modal
+        isOpen={isNoteworthyModalOpen}
+        onClose={resetNoteworthyForm}
+        title={editingNoteworthyId ? "Edit New & Noteworthy" : "Add New & Noteworthy"}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-base font-bold text-gray-900 mb-2">Title</label>
+            <input
+              value={noteworthyForm.title}
+              onChange={(e) => setNoteworthyForm((p) => ({ ...p, title: e.target.value }))}
+              className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white"
+              placeholder="Bathroom & Kitchen Cleaning"
+            />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center justify-between mb-2 gap-1">
+              <label className="block text-base font-bold text-gray-900">Image</label>
+              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
+                Recommended Size: 500 × 500 px (1:1)
+              </span>
+            </div>
+            <div className="space-y-3">
+              <input
+                type="file"
+                accept="image/*"
+                disabled={uploading}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setUploading(true);
+                    setUploadProgress(0);
+                    try {
+                      const response = await serviceService.uploadImage(file, 'noteworthy', (progress) => {
+                        setUploadProgress(progress);
+                      });
+                      if (response.success) {
+                        setNoteworthyForm((p) => ({ ...p, imageUrl: response.imageUrl }));
+                        toast.success("Image uploaded!");
+                      } else {
+                        toast.error(response.message || "Failed to upload image");
+                      }
+                    } catch (error) {
+                      console.error('Noteworthy upload error:', error);
+                      const msg = error.response?.data?.message || error.message || "Failed to upload image";
+                      toast.error(msg);
+                    } finally {
+                      setUploading(false);
+                      setUploadProgress(0);
+                    }
+                  }
+                }}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+              {uploading && (
+                <div className="space-y-2 mt-2">
+                  <div className="flex items-center justify-between text-orange-600 text-sm font-medium">
+                    <div className="flex items-center gap-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-orange-600"></div>
+                      Uploading...
+                    </div>
+                    <span>{uploadProgress}%</span>
+                  </div>
+                  <div className="w-full bg-orange-100 rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className="bg-orange-600 h-full transition-all duration-300 ease-out"
+                      style={{ width: `${uploadProgress}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
+              {noteworthyForm.imageUrl && !uploading && (
+                <div className="relative inline-block group">
+                  <img src={noteworthyForm.imageUrl} alt="Preview" className="h-24 w-auto object-cover rounded-lg border border-gray-200 shadow-sm" />
+                  <button
+                    onClick={() => setNoteworthyForm(p => ({ ...p, imageUrl: "" }))}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                    title="Remove image"
+                  >
+                    <FiTrash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <RedirectionSelector
+            categories={categories}
+            allServices={allServices}
+            targetCategoryId={noteworthyForm.targetCategoryId}
+            slug={noteworthyForm.slug}
+            onChange={(patch) => setNoteworthyForm((p) => ({ ...p, ...patch }))}
+            label="Redirect to..."
+          />
+
+          <ZoneTargetSelector
+            allZones={noteworthyForm.allZones}
+            zoneIds={noteworthyForm.zoneIds}
+            onChange={(patch) => setNoteworthyForm((p) => ({ ...p, ...patch }))}
+            zonesList={zonesList}
+          />
+
+          <div className="flex gap-3 pt-4">
+            <button
+              onClick={saveNoteworthy}
+              disabled={uploading || isSyncing}
+              className={`flex-1 py-3.5 text-white rounded-xl font-semibold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg ${(uploading || isSyncing) ? 'opacity-50 cursor-not-allowed bg-gray-400' : ''}`}
+              style={{ backgroundColor: (uploading || isSyncing) ? '#cbd5e1' : '#2874F0' }}
+            >
+              {(uploading || isSyncing) ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              ) : <FiSave className="w-5 h-5" />}
+              {uploading ? "Uploading..." : isSyncing ? "Saving..." : (editingNoteworthyId ? "Update" : "Add")}
+            </button>
+            <button
+              onClick={resetNoteworthyForm}
+              disabled={isSyncing}
+              className="px-6 py-3.5 text-gray-700 rounded-xl font-medium hover:bg-gray-100 transition-all border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Modal>
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
       <Modal
         isOpen={isBookedModalOpen}
@@ -2822,7 +3576,390 @@ const HomePage = ({ catalog, setCatalog, selectedCity, selectedZone }) => {
         </div>
       </Modal>
 
+<<<<<<< HEAD
 
+=======
+      {/* Category Section Modal */}
+      <Modal
+        isOpen={isCategorySectionModalOpen}
+        onClose={resetCategorySectionForm}
+        title={editingCategorySectionId ? "Edit Category Section" : "Add Category Section"}
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-base font-bold text-gray-900 mb-2">Section Title</label>
+            <input
+              value={categorySectionForm.title}
+              onChange={(e) => setCategorySectionForm((p) => ({ ...p, title: e.target.value }))}
+              className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white"
+              placeholder="e.g. Cleaning Essentials"
+            />
+          </div>
+          <RedirectionSelector
+            categories={categories}
+            allServices={allServices}
+            targetCategoryId={categorySectionForm.seeAllTargetCategoryId}
+            slug={categorySectionForm.seeAllSlug}
+            targetServiceId={categorySectionForm.seeAllTargetServiceId}
+            onChange={(patch) => setCategorySectionForm((p) => ({
+              ...p,
+              seeAllTargetCategoryId: patch.targetCategoryId,
+              seeAllSlug: patch.slug,
+              seeAllTargetServiceId: patch.targetServiceId
+            }))}
+            label="See All Redirect"
+          />
+
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="block text-base font-bold text-gray-900">Cards ({categorySectionForm.cards.length})</label>
+              <button
+                type="button"
+                onClick={() => {
+                  resetCardForm();
+                  setIsCardModalOpen(true);
+                }}
+                className="px-4 py-2 rounded-xl text-white transition-all flex items-center gap-2 text-sm font-semibold shadow-md hover:shadow-lg"
+                style={{
+                  background: 'linear-gradient(to right, #2874F0, #1e5fd4)',
+                  border: 'none',
+                  cursor: 'pointer'
+                }}
+              >
+                <FiPlus className="w-4 h-4" />
+                <span>Add Card</span>
+              </button>
+            </div>
+            {categorySectionForm.cards.length === 0 ? (
+              <div className="text-sm text-gray-500 text-center py-4 border border-gray-200 rounded-lg">
+                No cards added. Select a category above to add.
+              </div>
+            ) : (
+              <div className="space-y-2 border border-gray-200 rounded-lg p-3 max-h-96 overflow-y-auto">
+                {categorySectionForm.cards.map((card) => {
+                  const category = categories.find((c) => c.id === card.targetCategoryId);
+                  return (
+                    <div key={card.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                      <div className="flex items-center gap-3 flex-1">
+                        {card.imageUrl ? (
+                          <img src={card.imageUrl} alt={card.title} className="h-12 w-12 object-cover rounded-lg border border-gray-200" />
+                        ) : (
+                          <div className="h-12 w-12 bg-gray-200 rounded-lg border border-gray-200 flex items-center justify-center">
+                            <span className="text-xs text-gray-400">No img</span>
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <div className="text-sm font-semibold text-gray-900">{card.title || "Untitled"}</div>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
+                            {card.rating && (
+                              <span className="text-xs text-gray-600">⭐ {card.rating}</span>
+                            )}
+                            {card.reviews && (
+                              <span className="text-xs text-gray-500">{card.reviews}</span>
+                            )}
+                            {card.price && (
+                              <span className="text-xs font-semibold text-gray-900">₹{card.price}</span>
+                            )}
+                            {card.originalPrice && (
+                              <span className="text-xs text-gray-400 line-through">₹{card.originalPrice}</span>
+                            )}
+                            {card.discount && (
+                              <span className="text-xs font-semibold text-green-600">{card.discount} off</span>
+                            )}
+                            {card.slug ? (
+                              <span className="text-[10px] text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-100 font-semibold">
+                                Service: {allServices.find(s => s.slug === card.slug)?.title || card.slug}
+                              </span>
+                            ) : card.targetCategoryId ? (
+                              <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 font-semibold">
+                                Category: {categories.find(c => String(c.id || c._id) === String(card.targetCategoryId))?.title || "Category"}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCardId(card.id);
+                            setCardForm({
+                              id: card.id,
+                              title: card.title || "",
+                              imageUrl: card.imageUrl || "",
+                              rating: card.rating || "",
+                              reviews: card.reviews || "",
+                              price: card.price || "",
+                              originalPrice: card.originalPrice || "",
+                              discount: card.discount || "",
+                              targetCategoryId: card.targetCategoryId || "",
+                              slug: card.slug || "",
+                              targetServiceId: card.targetServiceId || ""
+                            });
+                            setIsCardModalOpen(true);
+                          }}
+                          className="p-2 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 transition-colors"
+                          title="Edit"
+                        >
+                          <FiEdit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeCardFromSection(card.id)}
+                          className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
+                          title="Remove"
+                        >
+                          <FiTrash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <ZoneTargetSelector
+            allZones={categorySectionForm.allZones}
+            zoneIds={categorySectionForm.zoneIds}
+            onChange={(patch) => setCategorySectionForm((p) => ({ ...p, ...patch }))}
+            zonesList={zonesList}
+          />
+          <div className="flex gap-3 pt-4">
+            <button
+              onClick={saveCategorySection}
+              disabled={isSyncing}
+              className={`flex-1 py-3.5 text-white rounded-xl font-semibold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg ${isSyncing ? 'opacity-50 cursor-not-allowed bg-gray-400' : ''}`}
+              style={{ backgroundColor: isSyncing ? '#cbd5e1' : '#2874F0' }}
+              onMouseEnter={(e) => !isSyncing && (e.target.style.backgroundColor = '#1e5fd4')}
+              onMouseLeave={(e) => !isSyncing && (e.target.style.backgroundColor = '#2874F0')}
+            >
+              {isSyncing ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              ) : <FiSave className="w-5 h-5" />}
+              {isSyncing ? "Saving..." : (editingCategorySectionId ? "Update Section" : "Add Section")}
+            </button>
+            <button
+              onClick={resetCategorySectionForm}
+              disabled={isSyncing}
+              className="px-6 py-3.5 text-gray-700 rounded-xl font-medium hover:bg-gray-100 transition-all border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Card Modal for Category Sections */}
+      <Modal
+        isOpen={isCardModalOpen}
+        onClose={resetCardForm}
+        title={editingCardId ? "Edit Card" : "Add Card"}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-base font-bold text-gray-900 mb-2">Card Title *</label>
+            <input
+              value={cardForm.title}
+              onChange={(e) => setCardForm((p) => ({ ...p, title: e.target.value }))}
+              className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white"
+              placeholder="e.g. Salon for Women"
+            />
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center justify-between mb-2 gap-1">
+              <label className="block text-base font-bold text-gray-900">Image</label>
+              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
+                Recommended Size: 600 × 450 px (4:3)
+              </span>
+            </div>
+            <div className="space-y-3">
+              <input
+                type="file"
+                accept="image/*,video/*"
+                disabled={uploading}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setUploading(true);
+                    setUploadProgress(0);
+                    try {
+                      const response = await serviceService.uploadImage(file, 'cards', (progress) => {
+                        setUploadProgress(progress);
+                      });
+                      if (response.success) {
+                        setCardForm((p) => ({ ...p, imageUrl: response.imageUrl }));
+                        toast.success("Media uploaded!");
+                      }
+                    } catch (error) {
+                      console.error('Card upload error:', error);
+                      toast.error("Failed to upload media");
+                    } finally {
+                      setUploading(false);
+                      setUploadProgress(0);
+                    }
+                  }
+                }}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+              {uploading && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-orange-600 text-sm font-medium">
+                    <div className="flex items-center gap-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-orange-600"></div>
+                      Uploading...
+                    </div>
+                    <span>{uploadProgress}%</span>
+                  </div>
+                  <div className="w-full bg-orange-100 rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className="bg-orange-600 h-full transition-all duration-300 ease-out"
+                      style={{ width: `${uploadProgress}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
+              {cardForm.imageUrl && !uploading && (
+                <div className="relative inline-block group">
+                  <img src={cardForm.imageUrl} alt="Preview" className="h-24 w-auto object-cover rounded-lg border border-gray-200 shadow-sm" />
+                  <button
+                    onClick={() => setCardForm(p => ({ ...p, imageUrl: "" }))}
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                    title="Remove image"
+                  >
+                    <FiTrash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+            <input
+              type="text"
+              value={cardForm.imageUrl}
+              onChange={(e) => setCardForm((p) => ({ ...p, imageUrl: e.target.value }))}
+              className="w-full mt-2 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              placeholder="Or paste image URL"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-base font-bold text-gray-900 mb-2">Rating (optional)</label>
+              <input
+                type="text"
+                value={cardForm.rating}
+                onChange={(e) => setCardForm((p) => ({ ...p, rating: e.target.value }))}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white"
+                placeholder="e.g. 4.79"
+              />
+            </div>
+            <div>
+              <label className="block text-base font-bold text-gray-900 mb-2">Reviews (optional)</label>
+              <input
+                type="text"
+                value={cardForm.reviews}
+                onChange={(e) => setCardForm((p) => ({ ...p, reviews: e.target.value }))}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white"
+                placeholder="e.g. 3.7M"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="block text-base font-bold text-gray-900 mb-2">Price *</label>
+              <input
+                type="text"
+                value={cardForm.price}
+                onChange={(e) => {
+                  const newPrice = e.target.value;
+                  let newDiscount = cardForm.discount;
+
+                  // Auto-calculate discount
+                  if (newPrice && cardForm.originalPrice) {
+                    const priceVal = parseFloat(newPrice.toString().replace(/[^0-9.]/g, ''));
+                    const originalVal = parseFloat(cardForm.originalPrice.toString().replace(/[^0-9.]/g, ''));
+
+                    if (!isNaN(priceVal) && !isNaN(originalVal) && originalVal > priceVal) {
+                      const discountVal = Math.round(((originalVal - priceVal) / originalVal) * 100);
+                      newDiscount = `${discountVal}% OFF`;
+                    }
+                  }
+
+                  setCardForm((p) => ({ ...p, price: newPrice, discount: newDiscount }));
+                }}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white"
+                placeholder="e.g. 950"
+              />
+            </div>
+            <div>
+              <label className="block text-base font-bold text-gray-900 mb-2">Original Price (optional)</label>
+              <input
+                type="text"
+                value={cardForm.originalPrice}
+                onChange={(e) => {
+                  const newOriginalPrice = e.target.value;
+                  let newDiscount = cardForm.discount;
+
+                  // Auto-calculate discount
+                  if (cardForm.price && newOriginalPrice) {
+                    const priceVal = parseFloat(cardForm.price.toString().replace(/[^0-9.]/g, ''));
+                    const originalVal = parseFloat(newOriginalPrice.toString().replace(/[^0-9.]/g, ''));
+
+                    if (!isNaN(priceVal) && !isNaN(originalVal) && originalVal > priceVal) {
+                      const discountVal = Math.round(((originalVal - priceVal) / originalVal) * 100);
+                      newDiscount = `${discountVal}% OFF`;
+                    }
+                  }
+
+                  setCardForm((p) => ({ ...p, originalPrice: newOriginalPrice, discount: newDiscount }));
+                }}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-white"
+                placeholder="e.g. 1,038"
+              />
+            </div>
+            <div>
+              <label className="block text-base font-bold text-gray-900 mb-2">Discount (auto)</label>
+              <input
+                type="text"
+                value={cardForm.discount}
+                onChange={(e) => setCardForm((p) => ({ ...p, discount: e.target.value }))}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-gray-50 text-gray-600"
+                placeholder="e.g. 8% OFF"
+              />
+            </div>
+          </div>
+          <RedirectionSelector
+            categories={categories}
+            allServices={allServices}
+            targetCategoryId={cardForm.targetCategoryId}
+            slug={cardForm.slug}
+            targetServiceId={cardForm.targetServiceId}
+            onChange={(patch) => setCardForm((p) => ({ ...p, ...patch }))}
+            label="Redirect to..."
+          />
+          <div className="flex gap-3 pt-4">
+            <button
+              onClick={saveCard}
+              disabled={uploading || isSyncing}
+              className={`flex-1 py-3.5 text-white rounded-xl font-semibold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg ${(uploading || isSyncing) ? 'opacity-50 cursor-not-allowed bg-gray-400' : ''}`}
+              style={{ backgroundColor: (uploading || isSyncing) ? '#cbd5e1' : '#2874F0' }}
+            >
+              {uploading ? (
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              ) : <FiSave className="w-5 h-5" />}
+              {uploading ? "Uploading..." : (editingCardId ? "Update Card" : "Add Card")}
+            </button>
+            <button
+              onClick={resetCardForm}
+              className="px-6 py-3.5 text-gray-700 rounded-xl font-medium hover:bg-gray-100 transition-all border border-gray-200"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Modal>
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
     </div>
   );
 };

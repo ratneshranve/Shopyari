@@ -64,7 +64,10 @@ export const homeServiceAdminSidebarMenu = [
           { label: 'Provider Wallets', path: `${P}/vendor-wallets`, permissionKey: 'list' },
         ],
       },
+<<<<<<< HEAD
       { type: 'link', label: 'Offline Requests', icon: 'Calendar', path: `${P}/provider-offline-requests`, permissionKey: 'list' },
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       { type: 'link', label: 'Category Requests', icon: 'FolderPlus', path: `${P}/vendor-requests`, permissionKey: 'list' },
       { type: 'link', label: 'Provider App Dashboard', icon: 'Smartphone', path: `${P}/vendor-dashboard`, permissionKey: 'list' },
     ],

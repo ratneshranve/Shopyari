@@ -44,6 +44,11 @@ const Profile = () => {
   const [profile, setProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+<<<<<<< HEAD
+=======
+  const [sosTriggering, setSosTriggering] = useState(false);
+  const [showSOSConfirm, setShowSOSConfirm] = useState(false);
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
   useLayoutEffect(() => {
     const html = document.documentElement;
@@ -62,6 +67,59 @@ const Profile = () => {
     };
   }, []);
 
+<<<<<<< HEAD
+=======
+  // Native window.confirm() is unreliable inside the Flutter WebView this app runs in as a
+  // mobile app — many WebView embeds don't implement the JS confirm dialog at all (or the app's
+  // native side never wired one up), so the call can silently resolve falsy and the whole SOS
+  // flow dies right here with no error shown at all: tapping the button visibly does nothing.
+  // An in-app confirm (state + modal below) works identically in the browser and any WebView.
+  const handleSOSClick = () => {
+    setShowSOSConfirm(true);
+  };
+
+  const handleConfirmSOS = () => {
+    setShowSOSConfirm(false);
+    setSosTriggering(true);
+    const loadingToast = toast.loading('Activating SOS Alert...');
+
+    const sendAlert = async (lat = null, lng = null) => {
+      try {
+        // This screen is shared by both the vendor and worker apps (see `isWorker` above) — it
+        // always posted to the vendor-only endpoint regardless of who was logged in, so a worker's
+        // token (no vendor role) got silently rejected and the SOS button did nothing for them.
+        const res = await api.post(isWorker ? '/workers/sos' : '/vendors/profile/sos', { lat, lng });
+        toast.dismiss(loadingToast);
+        if (res.data.success) {
+          toast.error('🚨 SOS Alert Triggered! Help is on the way. Our team will contact you shortly.', { duration: 30000 });
+        } else {
+          toast.error(res.data.message || 'Failed to trigger SOS');
+        }
+      } catch (err) {
+        toast.dismiss(loadingToast);
+        toast.error('Failed to contact emergency support. Please call emergency services directly.');
+      } finally {
+        setSosTriggering(false);
+      }
+    };
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          sendAlert(position.coords.latitude, position.coords.longitude);
+        },
+        (error) => {
+          console.warn('Geolocation failed, triggering SOS without coordinates:', error.message);
+          sendAlert();
+        },
+        { enableHighAccuracy: true, timeout: 5000 }
+      );
+    } else {
+      sendAlert();
+    }
+  };
+
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
   useEffect(() => {
     const fetchProfile = async () => {
       // Try to load from local storage first for immediate display
@@ -417,6 +475,57 @@ const Profile = () => {
           })}
         </div>
 
+<<<<<<< HEAD
+=======
+        {/* SOS Button */}
+        <div className="mb-2.5">
+          <button
+            type="button"
+            disabled={sosTriggering}
+            onClick={handleSOSClick}
+            className="w-full font-bold py-2.5 md:py-3 rounded-md active:scale-98 transition-all text-white flex items-center justify-center gap-2 text-xs md:text-sm"
+            style={{
+              backgroundColor: '#DC2626',
+              boxShadow: '0 3px 10px rgba(220, 38, 38, 0.3)',
+              cursor: 'pointer'
+            }}
+          >
+            <span className="text-sm">🚨</span>
+            {sosTriggering ? 'Sending SOS Alert...' : 'SOS Emergency Alert'}
+          </button>
+        </div>
+
+        {/* SOS Confirm Modal — see handleSOSClick's comment for why this replaced window.confirm */}
+        {showSOSConfirm && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
+            <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+              <div className="text-3xl mb-2">🚨</div>
+              <h3 className="text-base font-bold text-gray-900 mb-1.5">Emergency SOS</h3>
+              <p className="text-sm text-gray-600 mb-5 leading-relaxed">
+                Are you in danger? Tapping "Yes, Alert Now" will immediately notify our emergency response team and admins with your live coordinates.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowSOSConfirm(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm active:scale-95 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmSOS}
+                  className="flex-1 py-2.5 rounded-xl text-white font-bold text-sm active:scale-95 transition-all"
+                  style={{ backgroundColor: '#DC2626' }}
+                >
+                  Yes, Alert Now
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
         {/* Logout Button */}
         <div className="mb-3">
           <button

@@ -25,6 +25,7 @@ const zoneSchema = new mongoose.Schema({
       required: [true, 'Coordinates polygon is required']
     }
   },
+<<<<<<< HEAD
   // Distance unit the admin works in for this zone's radius (km or miles)
   unit: {
     type: String,
@@ -47,17 +48,22 @@ const zoneSchema = new mongoose.Schema({
     lat: { type: Number, default: null },
     lng: { type: Number, default: null }
   },
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
   isActive: {
     type: Boolean,
     default: true,
     index: true
   },
+<<<<<<< HEAD
   // Poster customers see while the zone is "Coming Soon" (uploaded by the admin in Zone Setup)
   comingSoonImage: {
     type: String,
     trim: true,
     default: ''
   },
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
   isComingSoon: {
     type: Boolean,
     default: false,
@@ -92,10 +98,13 @@ const zoneSchema = new mongoose.Schema({
 // Index the coordinates array for fast 2dsphere queries (point in polygon matching)
 zoneSchema.index({ coordinates: '2dsphere' });
 
+<<<<<<< HEAD
 /** The zone's radius in kilometres (0 when the radius is off or not set up). */
 zoneSchema.methods.radiusKm = function radiusKm() {
   if (!this.radiusEnabled || !(this.radius > 0)) return 0;
   return this.unit === 'mile' ? this.radius * 1.609344 : this.radius;
 };
 
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 module.exports = mongoose.model('HomeServiceZone', zoneSchema, 'home_service_zones');

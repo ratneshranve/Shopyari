@@ -64,7 +64,10 @@ const createHomeServiceRouter = () => {
   router.use('/admin', r('admin-routes/dashboard.routes'));
   router.use('/admin', r('admin-routes/userManagement.routes'));
   router.use('/admin', r('admin-routes/vendorManagement.routes'));
+<<<<<<< HEAD
   router.use('/admin', r('admin-routes/adminVendorOfflineRequest.routes'));
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
   router.use('/admin/vendor-dashboard', r('admin-routes/vendorDashboard.routes'));
   router.use('/admin', r('admin-routes/categoryManagement.routes'));
   router.use('/admin/professions', r('admin-routes/profession.routes'));

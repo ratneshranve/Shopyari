@@ -10,7 +10,13 @@ const {
   logout,
   verifyLogin,
   getRegistrationStatus,
+<<<<<<< HEAD
   checkStatus
+=======
+  checkStatus,
+  loginWithPasscode,
+  setPasscode
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 } = require('../../controllers/vendorControllers/vendorAuthController');
 const { authenticate } = require('../../middleware/authMiddleware');
 const { isVendor } = require('../../middleware/roleMiddleware');
@@ -48,6 +54,11 @@ const loginValidation = [
 
 // Routes
 router.post('/check-status', checkStatus);
+<<<<<<< HEAD
+=======
+router.post('/login-with-passcode', loginWithPasscode);
+router.post('/set-passcode', setPasscode);
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 router.post('/send-otp', sendOTPValidation, sendOTP);
 router.post('/register/send-otp', registerOTPValidation, sendRegisterOTP);
 router.post('/register/verify-otp', verifyRegisterOTPValidation, verifyRegisterOTP);

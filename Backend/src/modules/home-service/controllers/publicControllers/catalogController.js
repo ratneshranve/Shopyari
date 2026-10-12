@@ -103,13 +103,21 @@ const getPublicCategories = async (req, res) => {
                 }
               }
             }
+<<<<<<< HEAD
           }).select('_id name isActive isComingSoon comingSoonImage coordinates').lean();
+=======
+          }).select('_id name isActive isComingSoon coordinates').lean();
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
           // Fallback to Ray-Casting over all candidate zones
           if (!targetZone) {
             const candidateZones = await Zone.find({
               $or: [{ isActive: true }, { isComingSoon: true }]
+<<<<<<< HEAD
             }).select('_id name isActive isComingSoon comingSoonImage coordinates').lean();
+=======
+            }).select('_id name isActive isComingSoon coordinates').lean();
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
             for (const z of candidateZones) {
               if (z.coordinates && z.coordinates.coordinates && z.coordinates.coordinates[0]) {
@@ -121,10 +129,13 @@ const getPublicCategories = async (req, res) => {
             }
           }
 
+<<<<<<< HEAD
           if (!targetZone) {
             targetZone = await require('../../services/zoneService').findRadiusZone(pLat, pLng, { includeComingSoon: true });
           }
 
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           if (targetZone) {
             targetZoneId = targetZone._id.toString();
           } else {
@@ -136,7 +147,11 @@ const getPublicCategories = async (req, res) => {
       }
     } else if (targetZoneId && mongoose.isValidObjectId(targetZoneId)) {
       // 2. If no coordinates, lookup targetZone by targetZoneId
+<<<<<<< HEAD
       targetZone = await Zone.findById(targetZoneId).select('_id name isActive isComingSoon comingSoonImage').lean();
+=======
+      targetZone = await Zone.findById(targetZoneId).select('_id name isActive isComingSoon').lean();
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
     }
 
     // 3. Evaluate targetZone status
@@ -148,12 +163,19 @@ const getPublicCategories = async (req, res) => {
         categories: [],
         outsideZone: true,
         isComingSoonMode: true,
+<<<<<<< HEAD
         comingSoonImage: targetZone.comingSoonImage || '',
         zone: {
           id: targetZone._id.toString(),
           name: targetZone.name,
           isComingSoon: true,
           comingSoonImage: targetZone.comingSoonImage || ''
+=======
+        zone: {
+          id: targetZone._id.toString(),
+          name: targetZone.name,
+          isComingSoon: true
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
         },
         nearestZone,
         message: `Services in ${targetZone.name} are coming soon!`
@@ -1149,7 +1171,11 @@ const getPublicServices = async (req, res) => {
     if (!resolvedZoneId && lat && lng) {
       try {
         const Zone = require('../../models/Zone');
+<<<<<<< HEAD
         let matchedZone = await Zone.findOne({
+=======
+        const matchedZone = await Zone.findOne({
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           isActive: true,
           coordinates: {
             $geoIntersects: {
@@ -1160,7 +1186,10 @@ const getPublicServices = async (req, res) => {
             }
           }
         }).select('_id').lean();
+<<<<<<< HEAD
         if (!matchedZone) matchedZone = await require('../../services/zoneService').findRadiusZone(parseFloat(lat), parseFloat(lng));
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
         if (matchedZone) {
           resolvedZoneId = matchedZone._id.toString();
         }
@@ -1512,7 +1541,11 @@ const getPublicHomeData = async (req, res) => {
     if (!targetZoneId && lat && lng) {
       try {
         const Zone = require('../../models/Zone');
+<<<<<<< HEAD
         let matchedZone = await Zone.findOne({
+=======
+        const matchedZone = await Zone.findOne({
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           isActive: true,
           coordinates: {
             $geoIntersects: {
@@ -1523,7 +1556,10 @@ const getPublicHomeData = async (req, res) => {
             }
           }
         }).select('_id').lean();
+<<<<<<< HEAD
         if (!matchedZone) matchedZone = await require('../../services/zoneService').findRadiusZone(parseFloat(lat), parseFloat(lng));
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
         if (matchedZone) {
           targetZoneId = matchedZone._id.toString();
         }
@@ -2175,7 +2211,11 @@ const getPublicServiceDynamicDetails = async (req, res) => {
     if (!targetZoneId && lat && lng) {
       try {
         const Zone = require('../../models/Zone');
+<<<<<<< HEAD
         let matchedZone = await Zone.findOne({
+=======
+        const matchedZone = await Zone.findOne({
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           isActive: true,
           coordinates: {
             $geoIntersects: {
@@ -2186,7 +2226,10 @@ const getPublicServiceDynamicDetails = async (req, res) => {
             }
           }
         }).select('_id').lean();
+<<<<<<< HEAD
         if (!matchedZone) matchedZone = await require('../../services/zoneService').findRadiusZone(parseFloat(lat), parseFloat(lng));
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
         if (matchedZone) {
           targetZoneId = matchedZone._id.toString();
         }
@@ -2418,13 +2461,21 @@ const resolveZoneByCoordinates = async (req, res) => {
           }
         }
       }
+<<<<<<< HEAD
     }).select('_id name isActive isComingSoon comingSoonImage coordinates').lean();
+=======
+    }).select('_id name isActive isComingSoon coordinates').lean();
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
     // 2. Fallback to Ray-Casting over candidate zones if $geoIntersects returns null
     if (!zone) {
       const candidateZones = await Zone.find({
         $or: [{ isActive: true }, { isComingSoon: true }]
+<<<<<<< HEAD
       }).select('_id name isActive isComingSoon comingSoonImage coordinates').lean();
+=======
+      }).select('_id name isActive isComingSoon coordinates').lean();
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       for (const z of candidateZones) {
         if (z.coordinates && z.coordinates.coordinates && z.coordinates.coordinates[0]) {
           if (isPointInPolygon([parsedLng, parsedLat], z.coordinates.coordinates[0])) {
@@ -2436,10 +2487,13 @@ const resolveZoneByCoordinates = async (req, res) => {
     }
 
     if (!zone) {
+<<<<<<< HEAD
       zone = await require('../../services/zoneService').findRadiusZone(parsedLat, parsedLng, { includeComingSoon: true });
     }
 
     if (!zone) {
+=======
+>>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       const nearestZone = await findNearestZoneInfo(parsedLat, parsedLng);
 
       return res.status(200).json({
