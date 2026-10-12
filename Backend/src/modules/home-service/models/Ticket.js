@@ -1,0 +1,132 @@
+const mongoose = require('mongoose');
+
+const messageSchema = new mongoose.Schema({
+  sender: {
+    type: String,
+    enum: ['vendor', 'admin', 'user', 'worker'],
+    required: true
+  },
+  senderId: {
+    type: mongoose.Schema.Types.ObjectId,
+    refPath: 'senderModel',
+    required: true
+  },
+  senderModel: {
+    type: String,
+    enum: ['HomeServiceProvider', 'HomeServiceAdmin', 'HomeServiceCustomer', 'HomeServiceWorker'],
+    required: true
+  },
+  message: {
+    type: String,
+    required: true
+  },
+  attachment: {
+    type: String, // URL to cloudinary
+    default: null
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
+});
+
+const ticketSchema = new mongoose.Schema({
+  ticketNumber: {
+    type: String,
+    unique: true
+  },
+  creatorRole: {
+    type: String,
+    enum: ['vendor', 'user', 'worker'],
+    required: true
+  },
+  creatorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    refPath: 'creatorModel',
+    required: true
+  },
+  creatorModel: {
+    type: String,
+    enum: ['HomeServiceProvider', 'HomeServiceCustomer', 'HomeServiceWorker'],
+    required: true
+  },
+  // Best-effort zone of the creator (vendor/worker's own zone, or resolved from the user's most
+  // recent booking) at creation time, so a Zone Admin's complaint/support views can be scoped.
+  // Null when it couldn't be determined — visible to Super Admin only, same as any other
+  // pre-migration zoneless record.
+  zoneId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'HomeServiceZone',
+    default: null,
+    index: true
+  },
+  subject: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  category: {
+    type: String,
+    enum: [
+      'general', 'payout', 'booking', 'account', 'technical', 'other', // legacy values, kept so old tickets still validate
+      'service_issue', 'booking_issue', 'refund_issue', 'payment_issue', 'complaint',
+      'worker_vendor_issue', 'cancellation_issue', 'technical_issue', 'account_profile_issue',
+      'wallet_issue', 'pricing_charges', 'feedback_suggestion'
+    ],
+    default: 'general'
+  },
+  priority: {
+    type: String,
+    enum: ['low', 'medium', 'high', 'urgent'],
+    default: 'medium'
+  },
+  status: {
+    type: String,
+    enum: ['open', 'in_progress', 'waiting_on_user', 'resolved', 'closed'],
+    default: 'open'
+  },
+  messages: [messageSchema],
+  relatedBookingId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'HomeServiceBooking',
+    default: null
+  },
+  /**
+   * Set when an admin opened this ticket on the recipient's behalf rather than the recipient
+   * raising it themselves. The ticket still BELONGS to the recipient — creatorId/creatorRole
+   * point at them so it appears under their "My Support Requests" and they can reply — this
+   * field only records who actually started the conversation, which matters for auditing and
+   * for telling a genuine complaint apart from an outreach message.
+   */
+  createdByAdmin: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'HomeServiceAdmin',
+    default: null,
+    index: true
+  },
+  /**
+   * Shared id across every ticket created by one "send to all users" action, so a broadcast can
+   * be filtered or counted as a single event instead of N unrelated tickets.
+   */
+  broadcastId: {
+    type: String,
+    default: null,
+    index: true
+  }
+}, {
+  timestamps: true
+});
+
+// Generate ticket number before saving
+ticketSchema.pre('save', async function (next) {
+  if (!this.ticketNumber) {
+    const date = new Date();
+    const dateStr = `${date.getFullYear()}${(date.getMonth() + 1).toString().padStart(2, '0')}${date.getDate().toString().padStart(2, '0')}`;
+    const random = Math.floor(1000 + Math.random() * 9000);
+    const prefix = this.creatorRole === 'vendor' ? 'V' : this.creatorRole === 'worker' ? 'W' : 'U';
+    this.ticketNumber = `TKT-${prefix}-${dateStr}-${random}`;
+  }
+  next();
+});
+
+module.exports = mongoose.model('HomeServiceTicket', ticketSchema, 'home_service_tickets');

@@ -1,0 +1,466 @@
+const Settings = require('../../models/Settings');
+const Vendor = require('../../models/Vendor');
+
+// Get Global Settings
+exports.getSettings = async (req, res, next) => {
+  try {
+    let settings = await Settings.findOne({ type: 'global' });
+
+    // If no settings exist yet, create default
+    if (!settings) {
+      settings = await Settings.create({ type: 'global' });
+    }
+
+    res.status(200).json({
+      success: true,
+      settings
+    });
+  } catch (error) {
+    console.error('Error fetching settings:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch settings'
+    });
+  }
+};
+
+// Update Global Settings
+exports.updateSettings = async (req, res, next) => {
+  try {
+    const {
+      visitedCharges,
+      serviceGstPercentage,
+      partsGstPercentage,
+      vendorCgstPercentage,
+      vendorSgstPercentage,
+      vendorTaxRatesByType,
+      servicePayoutPercentage,
+      providerPayoutPercent,
+      partsPayoutPercentage,
+      tdsPercentage,
+      vendorCashLimit, // Add this
+      walletCreditValue,
+      walletCreditsEnabled,
+      cancellationPenalty,
+      razorpayKeyId,
+      razorpayKeySecret,
+      razorpayWebhookSecret,
+      cloudinaryCloudName,
+      cloudinaryApiKey,
+      cloudinaryApiSecret,
+      // Billing Settings
+      companyName, companyGSTIN, companyPAN, companyAddress, companyCity, companyState, companyPincode, companyPhone, companyEmail, companyCIN, companyWebsite, invoicePrefix, sacCode,
+      platformSacCode, partnerInvoicePrefix, invoiceTitle, partnerInvoiceTitle, companyLogo, companySignature,
+      // Support Settings
+      supportEmail, supportPhone, supportWhatsapp, privacyPolicy, termsAndConditions,
+      twitterUrl, instagramUrl, youtubeUrl, linkedinUrl,
+      // Booking Timing
+      maxSearchTime, waveDuration, searchRadius,
+      // Payment Control
+      isOnlinePaymentEnabled,
+      // Commission & Platform Fees
+      commissionRates, platformFeeRates,
+      // Police Verification
+      policeVerificationDays,
+      // MCQ Test
+      mcqTimeLimitMinutes,
+      mcqMinScoreL1,
+      mcqMinScoreL2,
+      commissionPercentage,
+      loyaltyPointsEarningRate,
+      loyaltyPointsRedemptionRate,
+      loyaltyPointsCancellationPenalty,
+      loyaltyPointsFixedCompletionAward,
+      referralRewardReferrer,
+      referralRewardReferee,
+      maxWalletUsagePercentage,
+      // Vendor Job Buffer / Reschedule / Reminder timing — previously vendorBusyBufferHours was
+      // rendered and editable in the admin UI but never actually reached this destructure, so
+      // saving it silently did nothing; fixed here alongside the two new fields.
+      vendorBusyBufferHours,
+      vendorStaleJobHours,
+      rescheduleResponseTimeoutMinutes,
+      bookingReminderMinutes,
+      isInstantBookingEnabled,
+      instantBookingMarkup,
+      instantBookingWaitTime,
+      showArrivalTime,
+      instantBookingWindowHours,
+      instantBookingVendorShare,
+      paintingRates,
+      propertyLayouts,
+      paintingPageConfig,
+      aboutPageConfig,
+      shopReferralRewardShopOwner,
+      shopReferralRewardVendor,
+      shopReferralQrCodeUrl,
+      levelConfig,
+      cancellationPageConfig,
+      userPlanPageConfig,
+      // Booking Slot Configuration
+      slotsStartTime,
+      slotsEndTime,
+      slotIntervalGap
+    } = req.body;
+
+    let settings = await Settings.findOne({ type: 'global' });
+
+    if (!settings) {
+      settings = await Settings.create({
+        type: 'global',
+        visitedCharges: visitedCharges !== undefined ? Number(visitedCharges) : 29,
+        serviceGstPercentage: serviceGstPercentage !== undefined ? Number(serviceGstPercentage) : 18,
+        partsGstPercentage: partsGstPercentage !== undefined ? Number(partsGstPercentage) : 0,
+        servicePayoutPercentage: servicePayoutPercentage !== undefined ? Number(servicePayoutPercentage) : 80,
+        partsPayoutPercentage: partsPayoutPercentage !== undefined ? Number(partsPayoutPercentage) : 80,
+        tdsPercentage: tdsPercentage !== undefined ? Number(tdsPercentage) : 1,
+        vendorCashLimit: vendorCashLimit !== undefined ? Number(vendorCashLimit) : 5000,
+        walletCreditValue: walletCreditValue !== undefined ? Number(walletCreditValue) : 10,
+        cancellationPenalty: cancellationPenalty !== undefined ? Number(cancellationPenalty) : 50,
+        razorpayKeyId,
+        razorpayKeySecret,
+        razorpayWebhookSecret,
+        cloudinaryCloudName,
+        cloudinaryApiKey,
+        cloudinaryApiSecret,
+        supportEmail,
+        supportPhone,
+        supportWhatsapp,
+        twitterUrl,
+        instagramUrl,
+        youtubeUrl,
+        linkedinUrl,
+        privacyPolicy,
+        companyName,
+        companyAddress,
+        companyCity,
+        companyState,
+        companyPincode,
+        companyPhone,
+        companyEmail,
+        companyCIN,
+        companyWebsite,
+        isOnlinePaymentEnabled: isOnlinePaymentEnabled !== undefined ? isOnlinePaymentEnabled : true,
+        providerPayoutPercent: providerPayoutPercent !== undefined ? Math.min(100, Math.max(0, Number(providerPayoutPercent) || 0)) : 80,
+        commissionPercentage: providerPayoutPercent !== undefined
+          ? parseFloat((100 - Math.min(100, Math.max(0, Number(providerPayoutPercent) || 0))).toFixed(2))
+          : (commissionPercentage !== undefined ? Number(commissionPercentage) : 20),
+        // No hardcoded fallback numbers here — when a field isn't provided, leave it undefined
+        // and let the Settings schema's own default apply (the single place these defaults
+        // should be declared). Previously this hardcoded 10/50 for the penalty/fixed-award
+        // fields while the schema itself defaults to 0/0 — three different defaults for the
+        // same two fields across schema/here/the admin config page.
+        loyaltyPointsEarningRate: loyaltyPointsEarningRate !== undefined ? Number(loyaltyPointsEarningRate) : undefined,
+        loyaltyPointsRedemptionRate: loyaltyPointsRedemptionRate !== undefined ? Number(loyaltyPointsRedemptionRate) : undefined,
+        loyaltyPointsCancellationPenalty: loyaltyPointsCancellationPenalty !== undefined ? Number(loyaltyPointsCancellationPenalty) : undefined,
+        loyaltyPointsFixedCompletionAward: loyaltyPointsFixedCompletionAward !== undefined ? Number(loyaltyPointsFixedCompletionAward) : undefined,
+        referralRewardReferrer: referralRewardReferrer !== undefined ? Number(referralRewardReferrer) : 100,
+        referralRewardReferee: referralRewardReferee !== undefined ? Number(referralRewardReferee) : 100,
+        maxWalletUsagePercentage: maxWalletUsagePercentage !== undefined ? Number(maxWalletUsagePercentage) : 30,
+        vendorBusyBufferHours: vendorBusyBufferHours !== undefined ? Number(vendorBusyBufferHours) : undefined,
+        vendorStaleJobHours: vendorStaleJobHours !== undefined ? Number(vendorStaleJobHours) : undefined,
+        rescheduleResponseTimeoutMinutes: rescheduleResponseTimeoutMinutes !== undefined ? Number(rescheduleResponseTimeoutMinutes) : undefined,
+        bookingReminderMinutes: bookingReminderMinutes !== undefined ? Number(bookingReminderMinutes) : undefined,
+        isInstantBookingEnabled: isInstantBookingEnabled !== undefined ? isInstantBookingEnabled : true,
+        instantBookingMarkup: instantBookingMarkup !== undefined ? Number(instantBookingMarkup) : 99,
+        instantBookingWaitTime: instantBookingWaitTime !== undefined ? Number(instantBookingWaitTime) : 45,
+        showArrivalTime: showArrivalTime !== undefined ? showArrivalTime : true,
+        instantBookingWindowHours: instantBookingWindowHours !== undefined ? Number(instantBookingWindowHours) : 4,
+        instantBookingVendorShare: instantBookingVendorShare !== undefined ? Number(instantBookingVendorShare) : 50,
+        paintingRates: paintingRates !== undefined ? paintingRates : undefined,
+        propertyLayouts: propertyLayouts !== undefined ? propertyLayouts : undefined,
+        paintingPageConfig: paintingPageConfig !== undefined ? paintingPageConfig : undefined,
+        aboutPageConfig: aboutPageConfig !== undefined ? aboutPageConfig : undefined,
+        shopReferralRewardShopOwner: shopReferralRewardShopOwner !== undefined ? Number(shopReferralRewardShopOwner) : 100,
+        shopReferralRewardVendor: shopReferralRewardVendor !== undefined ? Number(shopReferralRewardVendor) : 50,
+        shopReferralQrCodeUrl: shopReferralQrCodeUrl !== undefined ? shopReferralQrCodeUrl : '',
+        levelConfig: levelConfig !== undefined ? levelConfig : undefined,
+        cancellationPageConfig: cancellationPageConfig !== undefined ? cancellationPageConfig : undefined,
+        userPlanPageConfig: userPlanPageConfig !== undefined ? userPlanPageConfig : undefined,
+        vendorCgstPercentage: vendorCgstPercentage !== undefined ? Number(vendorCgstPercentage) : undefined,
+        vendorSgstPercentage: vendorSgstPercentage !== undefined ? Number(vendorSgstPercentage) : undefined,
+        vendorTaxRatesByType: vendorTaxRatesByType !== undefined ? vendorTaxRatesByType : undefined
+      });
+    } else {
+      // Update fields if provided
+      if (visitedCharges !== undefined) settings.visitedCharges = visitedCharges;
+      if (serviceGstPercentage !== undefined) settings.serviceGstPercentage = serviceGstPercentage;
+      if (partsGstPercentage !== undefined) settings.partsGstPercentage = partsGstPercentage;
+      if (servicePayoutPercentage !== undefined) settings.servicePayoutPercentage = servicePayoutPercentage;
+      if (partsPayoutPercentage !== undefined) settings.partsPayoutPercentage = partsPayoutPercentage;
+      if (tdsPercentage !== undefined) settings.tdsPercentage = tdsPercentage;
+      if (vendorCashLimit !== undefined) settings.vendorCashLimit = vendorCashLimit;
+      if (walletCreditValue !== undefined) settings.walletCreditValue = Number(walletCreditValue);
+      if (walletCreditsEnabled !== undefined) settings.walletCreditsEnabled = walletCreditsEnabled === true || walletCreditsEnabled === 'true';
+      if (cancellationPenalty !== undefined) settings.cancellationPenalty = cancellationPenalty;
+      // Was never wired into this update path — the admin "Vendor CGST/SGST" fields (and the new
+      // per-registration-type rates) looked editable but never actually persisted.
+      if (vendorCgstPercentage !== undefined) settings.vendorCgstPercentage = Number(vendorCgstPercentage);
+      if (vendorSgstPercentage !== undefined) settings.vendorSgstPercentage = Number(vendorSgstPercentage);
+      if (vendorTaxRatesByType !== undefined) {
+        settings.vendorTaxRatesByType = {
+          unregistered: vendorTaxRatesByType.unregistered !== undefined ? Number(vendorTaxRatesByType.unregistered) : settings.vendorTaxRatesByType?.unregistered ?? 5,
+          registered: vendorTaxRatesByType.registered !== undefined ? Number(vendorTaxRatesByType.registered) : settings.vendorTaxRatesByType?.registered ?? 5,
+          composite: vendorTaxRatesByType.composite !== undefined ? Number(vendorTaxRatesByType.composite) : settings.vendorTaxRatesByType?.composite ?? 5
+        };
+      }
+      if (razorpayKeyId !== undefined) settings.razorpayKeyId = razorpayKeyId;
+      if (razorpayKeySecret !== undefined) settings.razorpayKeySecret = razorpayKeySecret;
+      if (razorpayWebhookSecret !== undefined) settings.razorpayWebhookSecret = razorpayWebhookSecret;
+      if (cloudinaryCloudName !== undefined) settings.cloudinaryCloudName = cloudinaryCloudName;
+      if (cloudinaryApiKey !== undefined) settings.cloudinaryApiKey = cloudinaryApiKey;
+      if (cloudinaryApiSecret !== undefined) settings.cloudinaryApiSecret = cloudinaryApiSecret;
+
+      // Billing update
+      if (companyName !== undefined) settings.companyName = companyName;
+      if (companyGSTIN !== undefined) settings.companyGSTIN = companyGSTIN;
+      if (companyPAN !== undefined) settings.companyPAN = companyPAN;
+      if (companyAddress !== undefined) settings.companyAddress = companyAddress;
+      if (companyCity !== undefined) settings.companyCity = companyCity;
+      if (companyState !== undefined) settings.companyState = companyState;
+      if (companyPincode !== undefined) settings.companyPincode = companyPincode;
+      if (companyPhone !== undefined) settings.companyPhone = companyPhone;
+      if (companyEmail !== undefined) settings.companyEmail = companyEmail;
+      if (companyCIN !== undefined) settings.companyCIN = companyCIN;
+      if (companyWebsite !== undefined) settings.companyWebsite = companyWebsite;
+      if (invoicePrefix !== undefined) settings.invoicePrefix = invoicePrefix;
+      if (sacCode !== undefined) settings.sacCode = sacCode;
+      if (platformSacCode !== undefined) settings.platformSacCode = platformSacCode;
+      if (partnerInvoicePrefix !== undefined) settings.partnerInvoicePrefix = partnerInvoicePrefix;
+      if (invoiceTitle !== undefined) settings.invoiceTitle = invoiceTitle;
+      if (partnerInvoiceTitle !== undefined) settings.partnerInvoiceTitle = partnerInvoiceTitle;
+      if (companyLogo !== undefined) settings.companyLogo = companyLogo;
+      if (companySignature !== undefined) settings.companySignature = companySignature;
+
+      // Support update
+      if (supportEmail !== undefined) settings.supportEmail = supportEmail;
+      if (supportPhone !== undefined) settings.supportPhone = supportPhone;
+      if (supportWhatsapp !== undefined) settings.supportWhatsapp = supportWhatsapp;
+      if (privacyPolicy !== undefined) settings.privacyPolicy = privacyPolicy;
+      if (termsAndConditions !== undefined) settings.termsAndConditions = termsAndConditions;
+      if (twitterUrl !== undefined) settings.twitterUrl = twitterUrl;
+      if (instagramUrl !== undefined) settings.instagramUrl = instagramUrl;
+      if (youtubeUrl !== undefined) settings.youtubeUrl = youtubeUrl;
+      if (linkedinUrl !== undefined) settings.linkedinUrl = linkedinUrl;
+
+      // Booking Timing update
+      if (maxSearchTime !== undefined) settings.maxSearchTime = maxSearchTime;
+      if (waveDuration !== undefined) settings.waveDuration = waveDuration;
+      if (searchRadius !== undefined) settings.searchRadius = searchRadius;
+      if (isOnlinePaymentEnabled !== undefined) settings.isOnlinePaymentEnabled = isOnlinePaymentEnabled;
+
+      // Commission & Platform Fees update
+      if (commissionRates !== undefined) settings.commissionRates = commissionRates;
+      if (platformFeeRates !== undefined) settings.platformFeeRates = platformFeeRates;
+
+      // Police Verification update
+      if (policeVerificationDays !== undefined) settings.policeVerificationDays = policeVerificationDays;
+
+      // MCQ Test update
+      if (mcqTimeLimitMinutes !== undefined) settings.mcqTimeLimitMinutes = mcqTimeLimitMinutes;
+      if (mcqMinScoreL1 !== undefined) settings.mcqMinScoreL1 = mcqMinScoreL1;
+      if (mcqMinScoreL2 !== undefined) settings.mcqMinScoreL2 = mcqMinScoreL2;
+      if (commissionPercentage !== undefined) settings.commissionPercentage = Number(commissionPercentage);
+      if (loyaltyPointsEarningRate !== undefined) settings.loyaltyPointsEarningRate = Number(loyaltyPointsEarningRate);
+      if (loyaltyPointsRedemptionRate !== undefined) settings.loyaltyPointsRedemptionRate = Number(loyaltyPointsRedemptionRate);
+      if (loyaltyPointsCancellationPenalty !== undefined) settings.loyaltyPointsCancellationPenalty = Number(loyaltyPointsCancellationPenalty);
+      if (loyaltyPointsFixedCompletionAward !== undefined) settings.loyaltyPointsFixedCompletionAward = Number(loyaltyPointsFixedCompletionAward);
+      if (referralRewardReferrer !== undefined) settings.referralRewardReferrer = Number(referralRewardReferrer);
+      if (referralRewardReferee !== undefined) settings.referralRewardReferee = Number(referralRewardReferee);
+      if (maxWalletUsagePercentage !== undefined) settings.maxWalletUsagePercentage = Number(maxWalletUsagePercentage);
+      // One flat split: the provider gets this % of every booking, the platform keeps the rest.
+      // Mirrored onto the older fields other code still reads; price rows are re-derived below.
+      if (providerPayoutPercent !== undefined) {
+        const { clampPercent } = require('../../utils/providerPayout');
+        const pct = clampPercent(providerPayoutPercent);
+        settings.providerPayoutPercent = pct;
+        settings.servicePayoutPercentage = pct;
+        settings.commissionPercentage = parseFloat((100 - pct).toFixed(2));
+      }
+      // Previously missing from this update path entirely — the admin UI's "Vendor Job Buffer
+      // Time (Hours)" field looked editable but never actually persisted a change.
+      if (vendorBusyBufferHours !== undefined) settings.vendorBusyBufferHours = Number(vendorBusyBufferHours);
+      if (vendorStaleJobHours !== undefined) settings.vendorStaleJobHours = Number(vendorStaleJobHours);
+      if (rescheduleResponseTimeoutMinutes !== undefined) settings.rescheduleResponseTimeoutMinutes = Number(rescheduleResponseTimeoutMinutes);
+      if (bookingReminderMinutes !== undefined) settings.bookingReminderMinutes = Number(bookingReminderMinutes);
+      if (isInstantBookingEnabled !== undefined) settings.isInstantBookingEnabled = isInstantBookingEnabled;
+      if (instantBookingMarkup !== undefined) settings.instantBookingMarkup = Number(instantBookingMarkup);
+      if (instantBookingWaitTime !== undefined) settings.instantBookingWaitTime = Number(instantBookingWaitTime);
+      if (showArrivalTime !== undefined) settings.showArrivalTime = showArrivalTime;
+      if (instantBookingWindowHours !== undefined) settings.instantBookingWindowHours = Number(instantBookingWindowHours);
+      if (instantBookingVendorShare !== undefined) settings.instantBookingVendorShare = Number(instantBookingVendorShare);
+      if (paintingRates !== undefined) settings.paintingRates = paintingRates;
+      if (propertyLayouts !== undefined) settings.propertyLayouts = propertyLayouts;
+      if (paintingPageConfig !== undefined) settings.paintingPageConfig = paintingPageConfig;
+      if (aboutPageConfig !== undefined) settings.aboutPageConfig = aboutPageConfig;
+      if (shopReferralRewardShopOwner !== undefined) settings.shopReferralRewardShopOwner = Number(shopReferralRewardShopOwner);
+      if (shopReferralRewardVendor !== undefined) settings.shopReferralRewardVendor = Number(shopReferralRewardVendor);
+      if (shopReferralQrCodeUrl !== undefined) settings.shopReferralQrCodeUrl = shopReferralQrCodeUrl;
+      if (levelConfig !== undefined) settings.levelConfig = levelConfig;
+      if (cancellationPageConfig !== undefined) settings.cancellationPageConfig = cancellationPageConfig;
+      if (userPlanPageConfig !== undefined) settings.userPlanPageConfig = userPlanPageConfig;
+
+      // Booking Slot Configuration
+      if (slotsStartTime !== undefined) settings.slotsStartTime = slotsStartTime;
+      if (slotsEndTime !== undefined) settings.slotsEndTime = slotsEndTime;
+      if (slotIntervalGap !== undefined) settings.slotIntervalGap = Number(slotIntervalGap);
+
+      await settings.save();
+
+      if (providerPayoutPercent !== undefined) {
+        try {
+          const { recomputeAllPricing } = require('../../utils/providerPayout');
+          const updated = await recomputeAllPricing();
+          console.log(`[Settings] Provider payout ${settings.providerPayoutPercent}% re-applied to ${updated} price row(s)`);
+        } catch (payoutErr) {
+          console.error('[Settings] Failed to re-apply provider payout to price rows:', payoutErr);
+        }
+      }
+
+      if (slotsStartTime !== undefined || slotsEndTime !== undefined || slotIntervalGap !== undefined) {
+        try {
+          const { invalidateBookingSlotCache } = require('../../services/vendorOfflineService');
+          invalidateBookingSlotCache();
+        } catch (_) { /* non-critical */ }
+      }
+    }
+
+    // Propagate vendorCashLimit to all existing vendors if it was changed
+    if (vendorCashLimit !== undefined) {
+      console.log(`Updating all vendors with new cash limit: ${vendorCashLimit}`);
+      await Vendor.updateMany(
+        {}, // Filter: all vendors
+        { $set: { 'wallet.cashLimit': vendorCashLimit } }
+      );
+    }
+
+    // Propagate searchRadius to all existing vendors if it was changed
+    if (searchRadius !== undefined) {
+      console.log(`Updating all vendors with new service range: ${searchRadius}`);
+      await Vendor.updateMany(
+        {},
+        { $set: { 'settings.serviceRange': searchRadius } }
+      );
+    }
+
+    // Propagate updated commission rates to all existing PricingConfig records if updated
+    if (commissionRates !== undefined || commissionPercentage !== undefined) {
+      try {
+        const PricingConfig = require('../../models/PricingConfig');
+        const globalPlat = commissionPercentage !== undefined ? Number(commissionPercentage) : settings.commissionPercentage;
+        const globalL1 = (commissionRates && commissionRates.level1 !== undefined) ? Number(commissionRates.level1) : settings.commissionRates.level1;
+        const globalL2 = (commissionRates && commissionRates.level2 !== undefined) ? Number(commissionRates.level2) : settings.commissionRates.level2;
+        const globalL3 = (commissionRates && commissionRates.level3 !== undefined) ? Number(commissionRates.level3) : settings.commissionRates.level3;
+
+        console.log(`Propagating commission settings to PricingConfigs: Plat=${globalPlat}%, L1=${globalL1}%, L2=${globalL2}%, L3=${globalL3}%`);
+
+        // Find all pricing configurations
+        const pricings = await PricingConfig.find({});
+        for (const prc of pricings) {
+          prc.platformCommission = globalPlat;
+          prc.l1Commission = globalL1;
+          prc.l2Commission = globalL2;
+          prc.l3Commission = globalL3;
+          await prc.save(); // Save individually to trigger mongoose post-save hooks for synchronization
+        }
+      } catch (propError) {
+        console.error('Error propagating commission rates to PricingConfig:', propError);
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'System settings updated successfully',
+      settings
+    });
+  } catch (error) {
+    console.error('Error updating settings:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update settings'
+    });
+  }
+};
+// Get Public Settings (Visited Charges, GST)
+exports.getPublicSettings = async (req, res, next) => {
+  try {
+    let settings = await Settings.findOne({ type: 'global' }).select('visitedCharges serviceGstPercentage partsGstPercentage supportEmail supportPhone supportWhatsapp twitterUrl instagramUrl youtubeUrl linkedinUrl privacyPolicy termsAndConditions cancellationPenalty tdsPercentage companyName companyAddress companyCity companyState companyPincode companyPhone companyEmail companyGSTIN companyPAN companyCIN companyWebsite vendorCgstPercentage vendorSgstPercentage sacCode platformSacCode invoicePrefix partnerInvoicePrefix invoiceTitle partnerInvoiceTitle companyLogo companySignature isOnlinePaymentEnabled loyaltyPointsEarningRate loyaltyPointsRedemptionRate loyaltyPointsCancellationPenalty loyaltyPointsFixedCompletionAward referralRewardReferrer referralRewardReferee maxWalletUsagePercentage isInstantBookingEnabled instantBookingMarkup instantBookingWaitTime instantBookingWindowHours showArrivalTime instantBookingVendorShare commissionPercentage providerPayoutPercent paintingRates propertyLayouts paintingPageConfig aboutPageConfig levelConfig cancellationPageConfig userPlanPageConfig');
+
+    // Default if not found (fallback values)
+    if (!settings) {
+      settings = { visitedCharges: 29, serviceGstPercentage: 18, partsGstPercentage: 0, commissionPercentage: 20, referralRewardReferrer: 100, referralRewardReferee: 100, maxWalletUsagePercentage: 30, aboutPageConfig: { title: 'Welcome to SMS Pro', subtitle: 'Your trusted partner for premium home and personal care services.', happyCustomers: '10K+', servicePartners: '500+', appRating: '4.8', mission: 'SMS Pro is dedicated to revolutionizing how you experience home services. We connect you with top-tier professionals to deliver safe, reliable, and high-quality services right at your doorstep. We believe in making life simpler, one service at a time.' } };
+    }
+
+    res.status(200).json({
+      success: true,
+      settings
+    });
+  } catch (error) {
+    console.error('Error fetching public settings:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch settings'
+    });
+  }
+};
+
+// Loyalty Points Analytics (Admin Only) — computed fresh from the Transaction ledger + live
+// User balances on every request, so it always reflects the latest transactions with no caching
+// to go stale. Earning now creates a 'credit' Transaction (models/Booking.js post-save hook) the
+// same way redeem/refund/penalty already did, so this ledger sees every loyalty event.
+exports.getLoyaltyAnalytics = async (req, res) => {
+  try {
+    const Transaction = require('../../models/Transaction');
+    const User = require('../../models/User');
+
+    const byType = await Transaction.aggregate([
+      { $match: { 'metadata.type': 'loyalty_points' } },
+      {
+        $group: {
+          _id: '$type',
+          totalPoints: { $sum: '$amount' },
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const totals = { credit: 0, debit: 0, refund: 0, penalty: 0 };
+    const counts = { credit: 0, debit: 0, refund: 0, penalty: 0 };
+    byType.forEach(t => {
+      if (totals[t._id] !== undefined) {
+        totals[t._id] = t.totalPoints;
+        counts[t._id] = t.count;
+      }
+    });
+
+    const [balanceAgg] = await User.aggregate([
+      { $group: { _id: null, totalOutstandingBalance: { $sum: '$loyaltyPoints' } } }
+    ]);
+
+    // Sum the actual ₹ amount snapshotted on each booking at redemption time (loyaltyDiscountAmount)
+    // rather than re-deriving it from the current rate — a rate change since redemption would make
+    // that wrong for historical bookings, exactly the thing this whole feature is meant to avoid.
+    const Booking = require('../../models/Booking');
+    const [redemptionValueAgg] = await Booking.aggregate([
+      { $match: { loyaltyDiscountAmount: { $gt: 0 } } },
+      { $group: { _id: null, total: { $sum: '$loyaltyDiscountAmount' } } }
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalPointsIssued: totals.credit,
+        totalEarnTransactions: counts.credit,
+        totalPointsRedeemed: totals.debit,
+        totalRedeemTransactions: counts.debit,
+        totalRedemptionValueGiven: parseFloat((redemptionValueAgg?.total || 0).toFixed(2)),
+        totalPointsRefunded: totals.refund,
+        totalPenaltyPointsDeducted: totals.penalty,
+        totalOutstandingBalance: balanceAgg?.totalOutstandingBalance || 0
+      }
+    });
+  } catch (error) {
+    console.error('Error computing loyalty analytics:', error);
+    res.status(500).json({ success: false, message: 'Failed to compute loyalty analytics' });
+  }
+};

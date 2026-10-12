@@ -40,6 +40,10 @@ export const AuthProvider = ({ children }) => {
         if (path.startsWith('/seller')) return 'seller';
         if (path.startsWith('/admin')) return 'admin';
         if (path.startsWith('/delivery')) return 'delivery';
+        // The Home Service provider app signs in with its own provider token (own API client),
+        // so there is no SMSPRO customer profile to load there — asking /auth/me with a stale
+        // customer token only produced 401s and a redirect loop.
+        if (path.startsWith('/service-provider')) return 'service_provider';
         return 'customer';
     };
 

@@ -51,10 +51,16 @@ let hasRedirected = false;
 
 export function redirectToModuleLogin(module, message = 'Your session has expired. Please log in again.') {
   if (hasRedirected) return;
+
+  const loginPath = MODULE_LOGIN_PATHS[module] || MODULE_LOGIN_PATHS.user;
+
+  // Already on that login screen: a full reload to the same URL only re-runs the failing request
+  // and loops forever.
+  if (typeof window !== 'undefined' && window.location.pathname === loginPath) return;
+
   hasRedirected = true;
   setAuthFlashMessage(message);
 
-  const loginPath = MODULE_LOGIN_PATHS[module] || MODULE_LOGIN_PATHS.user;
   if (module === 'user' || module === 'customer') {
     redirectToLoginWithReturn(loginPath);
     return;

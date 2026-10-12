@@ -354,6 +354,12 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Home Service provider screens manage their own session (own API client); a 401 from this shared
+    // client there must never trigger a logout / page reload.
+    if (currentModule === 'service_provider') {
+      return Promise.reject(error);
+    }
+
     const moduleForRefresh = requestModule || currentModule;
     const refreshToken = getRefreshTokenForModule(moduleForRefresh);
     const hadAccessToken = Boolean(originalRequest.headers?.Authorization);

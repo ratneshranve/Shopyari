@@ -1,0 +1,417 @@
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation, Link } from '../../../../lib/router';
+import { motion } from 'framer-motion';
+import { FiTrendingUp, FiUsers, FiShoppingBag, FiDownload, FiPieChart, FiBarChart2, FiArrowRight, FiActivity, FiBriefcase } from 'react-icons/fi';
+import { FaRupeeSign } from 'react-icons/fa';
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, Legend
+} from 'recharts';
+import { toast } from 'react-hot-toast';
+import dashboardService from '../../services/dashboardService';
+import CardShell from '../UserCategories/components/CardShell';
+
+// Import sub-report components
+import RevenueReport from './RevenueReport';
+import BookingReport from './BookingReport';
+import VendorReport from './VendorReport';
+import WorkerReport from './WorkerReport';
+
+import { hsLocal } from '../../../../lib/storage';
+
+import { HS_API_BASE } from '../../../../services/api';
+
+const ReportsOverview = () => {
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState(null);
+  const [revenueData, setRevenueData] = useState([]);
+  const [bookingTrends, setBookingTrends] = useState([]);
+  const [growthData, setGrowthData] = useState([]);
+  const [period, setPeriod] = useState('monthly');
+
+  // Export reports state hooks
+  const [exportType, setExportType] = useState('gst');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [exportLoading, setExportLoading] = useState(false);
+
+  const handleExport = (format) => {
+    const token = hsLocal.getItem('adminAccessToken');
+    const baseUrl = HS_API_BASE;
+    const query = new URLSearchParams({
+      reportType: exportType,
+      startDate,
+      endDate
+    });
+    
+    setExportLoading(true);
+    fetch(`${baseUrl}/admin/reports/export/${format}?${query.toString()}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+    .then(async (res) => {
+      if (!res.ok) throw new Error('Failed to generate report');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${exportType}_report_${Date.now()}.${format === 'excel' ? 'csv' : 'pdf'}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Report downloaded successfully!');
+    })
+    .catch((err) => {
+      console.error(err);
+      toast.error('Failed to download report. Please verify date range.');
+    })
+    .finally(() => {
+      setExportLoading(false);
+    });
+  };
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [statsRes, revenueRes, trendsRes, growthRes] = await Promise.all([
+        dashboardService.getStats(),
+        dashboardService.getRevenue({ period }),
+        dashboardService.getBookingTrends({ days: 30 }),
+        dashboardService.getGrowthMetrics({ days: 30 })
+      ]);
+
+      if (statsRes.success) setStats(statsRes.data.stats);
+      if (revenueRes.success) setRevenueData(revenueRes.data.revenueData);
+      if (trendsRes.success) setBookingTrends(trendsRes.data.trends);
+      if (growthRes.success) {
+        const merged = growthRes.data.userGrowth.map(ug => {
+          const vg = growthRes.data.vendorGrowth.find(v => v._id === ug._id);
+          return {
+            date: ug._id,
+            users: ug.count,
+            vendors: vg ? vg.count : 0
+          };
+        });
+        setGrowthData(merged);
+      }
+    } catch (error) {
+      console.error('Fetch reports error:', error);
+      toast.error('Failed to load report data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [period]);
+
+  const kpis = [
+    {
+      title: 'Total Revenue',
+      value: `₹${stats?.totalRevenue?.toLocaleString() || 0}`,
+      icon: FaRupeeSign,
+      color: 'text-green-600',
+      bg: 'bg-green-50',
+      link: '/admin/reports/revenue'
+    },
+    {
+      title: 'Platform Comm.',
+      value: `₹${stats?.platformCommission?.toLocaleString() || 0}`,
+      icon: FiTrendingUp,
+      color: 'text-orange-600',
+      bg: 'bg-orange-50',
+      link: '/admin/reports/revenue'
+    },
+    {
+      title: 'Total Bookings',
+      value: stats?.totalBookings || 0,
+      icon: FiShoppingBag,
+      color: 'text-amber-600',
+      bg: 'bg-amber-50',
+      link: '/admin/reports/bookings'
+    },
+    {
+      title: 'Active Users',
+      value: stats?.totalUsers || 0,
+      icon: FiUsers,
+      color: 'text-indigo-600',
+      bg: 'bg-indigo-50',
+      link: '/admin/reports/workers' // Just as an example link
+    }
+  ];
+
+  if (loading && !stats) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Quick Action Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link to="/admin/reports/bookings" className="group">
+          <CardShell className="bg-gradient-to-br from-orange-600 to-orange-700 text-white border-none hover:shadow-xl hover:-translate-y-1 transition-all duration-300 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-orange-100 font-bold uppercase tracking-wider text-[10px]">Analyze Performance</p>
+                <h3 className="text-lg font-black mt-0.5">Booking Reports</h3>
+              </div>
+              <div className="bg-white/20 p-2.5 rounded-xl">
+                <FiShoppingBag size={20} />
+              </div>
+            </div>
+            <div className="mt-4 flex items-center gap-2 text-xs font-bold">
+              View Details <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
+            </div>
+          </CardShell>
+        </Link>
+
+        <Link to="/admin/reports/vendors" className="group">
+          <CardShell className="bg-gradient-to-br from-amber-500 to-amber-600 text-white border-none hover:shadow-xl hover:-translate-y-1 transition-all duration-300 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-amber-100 font-bold uppercase tracking-wider text-[10px]">Partner Insights</p>
+                <h3 className="text-lg font-black mt-0.5">Service Provider Reports</h3>
+              </div>
+              <div className="bg-white/20 p-2.5 rounded-xl">
+                <FiBriefcase size={20} />
+              </div>
+            </div>
+            <div className="mt-4 flex items-center gap-2 text-xs font-bold">
+              View Details <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
+            </div>
+          </CardShell>
+        </Link>
+
+        <Link to="/admin/reports/workers" className="group">
+          <CardShell className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white border-none hover:shadow-xl hover:-translate-y-1 transition-all duration-300 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-indigo-100 font-bold uppercase tracking-wider text-[10px]">Force Analytics</p>
+                <h3 className="text-lg font-black mt-0.5">Worker Reports</h3>
+              </div>
+              <div className="bg-white/20 p-2.5 rounded-xl">
+                <FiUsers size={20} />
+              </div>
+            </div>
+            <div className="mt-4 flex items-center gap-2 text-xs font-bold">
+              View Details <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
+            </div>
+          </CardShell>
+        </Link>
+      </div>
+
+      {/* Export Reports Widget */}
+      <CardShell className="bg-white border-slate-200 p-5 shadow-sm">
+        <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+          <FiDownload className="text-orange-600" />
+          Export Financial & Operational Reports
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <div>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Report Type</label>
+            <select
+              value={exportType}
+              onChange={(e) => setExportType(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+            >
+              <option value="gst">GST Tax Collection Report</option>
+              <option value="profit">Net Platform Profit Report</option>
+              <option value="payout">Service Provider Net Payout Report</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Start Date</label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">End Date</label>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => handleExport('excel')}
+              disabled={exportLoading}
+              className="flex-1 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+            >
+              <FiDownload size={14} />
+              Excel (CSV)
+            </button>
+            <button
+              onClick={() => handleExport('pdf')}
+              disabled={exportLoading}
+              className="flex-1 px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+            >
+              <FiDownload size={14} />
+              PDF
+            </button>
+          </div>
+        </div>
+      </CardShell>
+
+      {/* Overview Filters */}
+      <div className="flex justify-between items-center">
+        <h2 className="text-lg font-bold text-slate-800 uppercase tracking-tight">Overview Statistics</h2>
+        <div className="bg-white p-1 rounded-xl shadow-sm border border-slate-200 flex">
+          {['daily', 'weekly', 'monthly'].map((p) => (
+            <button
+              key={p}
+              onClick={() => setPeriod(p)}
+              className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-all ${period === p
+                ? 'bg-orange-600 text-white shadow-md'
+                : 'text-slate-500 hover:text-slate-700'
+                }`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map((kpi, index) => (
+          <Link key={index} to={kpi.link}>
+            <CardShell className="bg-white hover:shadow-lg transition-shadow cursor-pointer h-full p-4">
+              <div className="flex items-center gap-3">
+                <div className={`p-3 rounded-xl ${kpi.bg} ${kpi.color}`}>
+                  <kpi.icon size={22} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{kpi.title}</p>
+                  <p className="text-xl font-black text-slate-900 mt-0.5">{kpi.value}</p>
+                </div>
+              </div>
+            </CardShell>
+          </Link>
+        ))}
+      </div>
+
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <CardShell className="bg-white border-slate-200 p-4">
+          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-6">
+            <FaRupeeSign className="text-orange-600" />
+            Revenue Trends
+          </h3>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={revenueData}>
+                <defs>
+                  <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#2874F0" stopOpacity={0.1} />
+                    <stop offset="95%" stopColor="#2874F0" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis dataKey="_id" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }} dy={10} />
+                <YAxis domain={[0, 'auto']} axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }} tickFormatter={(val) => `₹${val}`} />
+                <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} itemStyle={{ fontWeight: 700 }} />
+                <Area type="monotone" dataKey="revenue" stroke="#2874F0" strokeWidth={2.5} dot={{ r: 3, fill: '#2874F0' }} activeDot={{ r: 5 }} fillOpacity={1} fill="url(#colorRev)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </CardShell>
+
+        <CardShell className="bg-white border-slate-200 p-4">
+          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-6">
+            <FiShoppingBag className="text-amber-600" />
+            Booking Status
+          </h3>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={bookingTrends}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis dataKey="_id" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }} />
+                <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                <Legend iconType="circle" wrapperStyle={{ paddingTop: '10px' }} />
+                <Bar dataKey="completed" name="Completed" fill="#10B981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="cancelled" name="Cancelled" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" name="Total" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardShell>
+
+        <CardShell className="bg-white border-gray-200 lg:col-span-2 p-4">
+          <h3 className="text-base font-bold text-gray-900 flex items-center gap-2 mb-6">
+            <FiUsers className="text-orange-600" />
+            Growth Metrics (Last 30 Days)
+          </h3>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={growthData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }} />
+                <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                <Legend iconType="circle" wrapperStyle={{ paddingTop: '10px' }} />
+                <Area type="monotone" dataKey="users" name="New Users" stroke="#4F46E5" fill="#4F46E5" fillOpacity={0.1} strokeWidth={3} />
+                <Area type="monotone" dataKey="vendors" name="New Service Providers" stroke="#EC4899" fill="#EC4899" fillOpacity={0.1} strokeWidth={3} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </CardShell>
+      </div>
+    </div>
+  );
+};
+
+const Reports = () => {
+  const location = useLocation();
+  const currentPath = location.pathname.split('/').pop();
+
+  const getPageTitle = () => {
+    switch (currentPath) {
+      case 'revenue': return 'Revenue Report';
+      case 'bookings': return 'Booking Report';
+      case 'vendors': return 'Service Provider Report';
+      case 'workers': return 'Worker Report';
+      default: return 'Analytics & Reports';
+    }
+  };
+
+  const navTabs = [
+    { name: 'Overview', path: '/admin/reports', icon: FiActivity, exact: true },
+    { name: 'Revenue', path: '/admin/reports/revenue', icon: FaRupeeSign },
+    { name: 'Bookings', path: '/admin/reports/bookings', icon: FiShoppingBag },
+    { name: 'Service Providers', path: '/admin/reports/vendors', icon: FiUsers },
+    { name: 'Workers', path: '/admin/reports/workers', icon: FiBriefcase },
+  ];
+
+  const isTabActive = (tab) => {
+    if (tab.exact) return location.pathname === tab.path;
+    return location.pathname === tab.path;
+  };
+
+  return (
+    <div className="space-y-4">
+      <Routes>
+        <Route index element={<ReportsOverview />} />
+        <Route path="revenue" element={<RevenueReport />} />
+        <Route path="bookings" element={<BookingReport />} />
+        <Route path="vendors" element={<VendorReport />} />
+        <Route path="workers" element={<WorkerReport />} />
+      </Routes>
+    </div>
+  );
+};
+
+export default Reports;

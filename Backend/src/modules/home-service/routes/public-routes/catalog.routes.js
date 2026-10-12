@@ -1,0 +1,45 @@
+const express = require('express');
+const router = express.Router();
+const { authenticate } = require('../../middleware/authMiddleware');
+const { isUser } = require('../../middleware/roleMiddleware');
+const {
+  getPublicCategories,
+  getPublicSubCategories,
+  getPublicBrands,
+  getPublicBrandBySlug,
+  getPublicServices,
+  getPublicHomeContent,
+  getPublicHomeData,
+  getPublicBookingHierarchy,
+  getPublicProfessions,
+  getPublicTrainingData,
+  registerInterest,
+  getPublicServiceDynamicDetails,
+  resolveZoneByCoordinates,
+  getPublicConsultantProducts,
+  getPublicConsultantPage,
+  getPublicInteriorStorefront
+} = require('../../controllers/publicControllers/catalogController');
+
+// Public routes - no authentication required
+router.get('/training-data', getPublicTrainingData);
+router.get('/categories', getPublicCategories);
+router.get('/subcategories', getPublicSubCategories);
+router.get('/brands', getPublicBrands); // Formerly services
+router.get('/brands/slug/:slug', getPublicBrandBySlug);
+router.get('/services', getPublicServices); // New services
+router.get('/services/:id/dynamic-details', getPublicServiceDynamicDetails);
+router.get('/home-content', getPublicHomeContent);
+router.get('/home-data', getPublicHomeData);
+router.get('/booking-hierarchy', getPublicBookingHierarchy);
+router.get('/professions', getPublicProfessions);
+router.get('/zones/resolve', resolveZoneByCoordinates);
+router.get('/consultant-products', getPublicConsultantProducts);
+router.get('/consultant-page', getPublicConsultantPage);
+router.get('/painting/survey-target', require('../../controllers/publicControllers/paintingSurveyController').getPaintingSurveyTarget);
+router.get('/interior-storefront', getPublicInteriorStorefront);
+
+// Authenticated user category interest registration
+router.post('/categories/:categoryId/interested', authenticate, isUser, registerInterest);
+
+module.exports = router;

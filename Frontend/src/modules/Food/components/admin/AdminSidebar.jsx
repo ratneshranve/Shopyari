@@ -6,7 +6,7 @@ import { quickAdminSidebarMenu } from "@food/utils/quickAdminSidebarMenu";
 import { commonAdminSidebarMenu } from "@food/utils/commonAdminSidebarMenu";
 import { porterAdminSidebarMenu } from "@/modules/porter/admin/utils/porterAdminSidebarMenu";
 import { taxiAdminSidebarMenu } from "@/modules/taxi/admin/utils/taxiAdminSidebarMenu";
-import { serviceProviderAdminSidebarMenu } from "@/modules/serviceProvider/admin/utils/serviceProviderAdminSidebarMenu";
+import { homeServiceAdminSidebarMenu as serviceProviderAdminSidebarMenu } from "@/modules/homeService/admin/homeServiceAdminSidebarMenu";
 import { constructionAdminSidebarMenu } from "@/modules/construction/admin/utils/constructionAdminSidebarMenu";
 import {
   Search,
@@ -388,7 +388,7 @@ export default function AdminSidebar({
   const isCommonAdmin = location.pathname.startsWith("/admin/global-settings");
   const isPorterAdmin = location.pathname.startsWith("/admin/porter");
   const isTaxiAdmin = location.pathname.startsWith("/admin/taxi");
-  const isServiceProviderAdmin = location.pathname.startsWith("/admin/service-provider");
+  const isServiceProviderAdmin = location.pathname.startsWith("/admin/home-service");
   const isConstructionAdmin = location.pathname.startsWith("/admin/construction");
 
   const { user: authUser } = useAuth();
@@ -599,12 +599,12 @@ export default function AdminSidebar({
     } else if (target === "serviceProvider") {
       const targetPath =
         user?.role === "ADMIN"
-          ? "/admin/service-provider"
+          ? "/admin/home-service"
           : getFirstAccessibleAdminPath(
               serviceProviderAdminSidebarMenu,
               resolvedPermissions,
               "serviceProvider",
-            ) || "/admin/service-provider";
+            ) || "/admin/home-service";
       navigate(targetPath);
     } else if (target === "construction") {
       const targetPath =
