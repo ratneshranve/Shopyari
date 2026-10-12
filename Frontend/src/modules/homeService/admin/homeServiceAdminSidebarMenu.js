@@ -64,6 +64,7 @@ export const homeServiceAdminSidebarMenu = [
           { label: 'Provider Wallets', path: `${P}/vendor-wallets`, permissionKey: 'list' },
         ],
       },
+      { type: 'link', label: 'Offline Requests', icon: 'Calendar', path: `${P}/provider-offline-requests`, permissionKey: 'list' },
       { type: 'link', label: 'Category Requests', icon: 'FolderPlus', path: `${P}/vendor-requests`, permissionKey: 'list' },
       { type: 'link', label: 'Provider App Dashboard', icon: 'Smartphone', path: `${P}/vendor-dashboard`, permissionKey: 'list' },
     ],

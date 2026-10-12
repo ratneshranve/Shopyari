@@ -112,7 +112,8 @@ const findZoneByLocation = async (lat, lng) => {
       }
     });
 
-    if (matches.length === 0) return null;
+    // No polygon contains the point — a zone with a centre radius may still cover it.
+    if (matches.length === 0) return findRadiusZone(lat, lng);
     if (matches.length === 1) return matches[0];
 
     const ranked = [...matches].sort((a, b) => {
@@ -133,6 +134,43 @@ const findZoneByLocation = async (lat, lng) => {
     return ranked[0];
   } catch (error) {
     console.error('[ZoneService] findZoneByLocation error:', error);
+    return null;
+  }
+};
+
+/**
+ * Finds the zone whose centre radius covers a point (zones with "Enable radius" on).
+ * The closest centre wins when several radii overlap. `includeComingSoon` also accepts zones that
+ * are marked coming-soon but not active yet (used by the public zone check).
+ */
+const findRadiusZone = async (lat, lng, { includeComingSoon = false } = {}) => {
+  try {
+    lat = Number(lat);
+    lng = Number(lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+    const zones = await Zone.find({
+      radiusEnabled: true,
+      radius: { $gt: 0 },
+      $or: includeComingSoon ? [{ isActive: true }, { isComingSoon: true }] : [{ isActive: true }]
+    });
+
+    let best = null;
+    let bestDistance = Infinity;
+    for (const zone of zones) {
+      const centre = zone.center && Number.isFinite(zone.center.lat) && Number.isFinite(zone.center.lng)
+        ? zone.center
+        : calculatePolygonCentroid(zone.coordinates && zone.coordinates.coordinates);
+      if (!centre) continue;
+      const distance = calculateDistance(lat, lng, centre.lat, centre.lng);
+      if (distance <= zone.radiusKm() && distance < bestDistance) {
+        best = zone;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  } catch (error) {
+    console.error('[ZoneService] findRadiusZone error:', error);
     return null;
   }
 };
@@ -181,6 +219,7 @@ const findNearestZone = async (lat, lng) => {
 
 module.exports = {
   findZoneByLocation,
+  findRadiusZone,
   findNearestZone,
   calculatePolygonCentroid,
   polygonArea

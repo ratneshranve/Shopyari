@@ -75,6 +75,7 @@ const Home = () => {
   const [isLocationSupported, setIsLocationSupported] = useState(true);
   const [outsideZone, setOutsideZone] = useState(() => hsLocal.getItem('user_zone_coming_soon') === 'true');
   const [isComingSoonMode, setIsComingSoonMode] = useState(() => hsLocal.getItem('user_zone_coming_soon') === 'true');
+  const [comingSoonImage, setComingSoonImage] = useState(() => hsLocal.getItem('user_zone_coming_soon_image') || '');
   const [nearestZoneInfo, setNearestZoneInfo] = useState(null);
   const [detectedCityName, setDetectedCityName] = useState(hsLocal.getItem('currentCity') || null);
 
@@ -563,6 +564,10 @@ const Home = () => {
         if (response.outsideZone || response.isComingSoonMode) {
           setOutsideZone(true);
           setIsComingSoonMode(!!response.isComingSoonMode);
+          const csImage = response.isComingSoonMode ? (response.comingSoonImage || response.zone?.comingSoonImage || '') : '';
+          setComingSoonImage(csImage);
+          if (csImage) hsLocal.setItem('user_zone_coming_soon_image', csImage);
+          else hsLocal.removeItem('user_zone_coming_soon_image');
           setCategories([]);
           setHomeContent(null);
           setOfferBanners([]);
@@ -1063,7 +1068,7 @@ const Home = () => {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={handleLocationClick}
-                  className="px-8 py-4 text-white rounded-2xl font-bold shadow-xl shadow-orange-700/25 transition-all text-base flex items-center justify-center gap-2.5 cursor-pointer bg-gradient-to-r from-orange-700 via-indigo-600 to-purple-600 hover:brightness-110"
+                  className="px-8 py-4 text-white rounded-2xl font-bold shadow-xl shadow-orange-700/25 transition-all text-base flex items-center justify-center gap-2.5 cursor-pointer bg-gradient-to-r from-orange-600 to-orange-500 hover:brightness-110"
                 >
                   📍 Change Location
                 </motion.button>
@@ -1073,33 +1078,68 @@ const Home = () => {
             {/* Right Poster Card */}
             <div className="flex-1 flex justify-center max-w-md">
               <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border border-orange-100 bg-white p-2">
-                <img
-                  src="/assets/images/coming-soon-city.png"
-                  alt={`Coming Soon to Your City - ${__hsBrandName()}`}
-                  className="w-full h-auto object-contain rounded-2xl"
-                />
+                {comingSoonImage ? (
+                  <img
+                    src={toAssetUrl(comingSoonImage)}
+                    alt={`Coming Soon to Your City - ${__hsBrandName()}`}
+                    className="w-full h-auto object-contain rounded-2xl"
+                  />
+                ) : (
+                  <div className="aspect-[4/5] rounded-2xl bg-gradient-to-br from-orange-500 via-orange-400 to-amber-300 flex flex-col items-center justify-center text-white text-center p-8">
+                    <div className="w-24 h-24 rounded-3xl bg-white/20 backdrop-blur flex items-center justify-center text-5xl mb-6">🛠️</div>
+                    <p className="text-sm font-bold uppercase tracking-[0.25em] opacity-90">Coming Soon</p>
+                    <p className="text-2xl font-extrabold mt-2 leading-tight">Home services are on their way</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
           {/* Mobile View Layout (md:hidden) */}
-          <div className="md:hidden flex-1 relative w-full h-[calc(100dvh-120px)] overflow-hidden">
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleLocationClick}
-              className="absolute top-3 right-3 z-30 px-3.5 py-1.5 bg-gradient-to-r from-orange-700 to-indigo-600 text-white font-bold text-xs rounded-full shadow-lg border border-white/40 flex items-center gap-1.5 cursor-pointer hover:brightness-110"
-            >
-              📍 Change Location
-            </motion.button>
-
-            <img
-              src="/assets/images/coming-soon-city.png"
-              alt={`Coming Soon to Your City - ${__hsBrandName()}`}
-              className="absolute top-[5px] left-0 right-0 bottom-0 w-full h-[calc(100%-5px)] object-cover object-top z-0"
-            />
+          <div className="md:hidden flex-1 relative w-full">
+            {comingSoonImage ? (
+              <div className="relative w-full h-[calc(100dvh-120px)] overflow-hidden">
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handleLocationClick}
+                  className="absolute top-3 right-3 z-30 px-3.5 py-1.5 bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold text-xs rounded-full shadow-lg border border-white/40 flex items-center gap-1.5 cursor-pointer"
+                >
+                  📍 Change Location
+                </motion.button>
+                <img
+                  src={toAssetUrl(comingSoonImage)}
+                  alt={`Coming Soon to Your City - ${__hsBrandName()}`}
+                  className="absolute inset-0 w-full h-full object-cover object-top z-0"
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col items-center text-center px-6 pt-10 pb-28">
+                <div className="w-28 h-28 rounded-[2rem] bg-gradient-to-br from-orange-500 to-amber-400 shadow-xl shadow-orange-500/30 flex items-center justify-center text-6xl">🛠️</div>
+                <span className="mt-6 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 border border-orange-200 text-orange-800 text-[11px] font-bold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-600 animate-pulse" />
+                  Coming Soon
+                </span>
+                <h1 className="mt-4 text-2xl font-extrabold text-orange-950 leading-tight">Coming Soon to Your City</h1>
+                <p className="mt-3 text-sm text-gray-600 leading-relaxed">
+                  We&apos;re working hard to bring trusted home services to your doorstep. Stay tuned, or change your location to see where we&apos;re already live.
+                </p>
+                {nearestZoneInfo && (
+                  <div className="mt-5 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-orange-200 shadow-sm text-xs font-semibold text-gray-800">
+                    Nearest active zone: <span className="text-orange-600 font-bold">{nearestZoneInfo.name}</span>
+                    <span className="text-gray-500 font-normal">({nearestZoneInfo.distanceKm} km)</span>
+                  </div>
+                )}
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  onClick={handleLocationClick}
+                  className="mt-6 px-6 py-3 text-white rounded-2xl font-bold shadow-lg shadow-orange-600/25 text-sm flex items-center gap-2 cursor-pointer bg-gradient-to-r from-orange-600 to-orange-500"
+                >
+                  📍 Change Location
+                </motion.button>
+              </div>
+            )}
           </div>
 
           <BottomNav />
@@ -1318,15 +1358,10 @@ const Home = () => {
                   let order = homeContent?.sectionOrder && homeContent.sectionOrder.length > 0 ? [...homeContent.sectionOrder] : [
                     'banners',
                     'promos',
-                    'trustItems',
                     'categories',
-                    'upcomingCategories',
-                    'orderAgain',
                     'curated',
-                    'noteworthy',
                     'booked',
                     'ctaBanner',
-                    'categorySections',
                     'bottomSection'
                   ];
                   if (!order.includes('howItWorks')) {
@@ -1365,15 +1400,7 @@ const Home = () => {
                     case 'promos':
                       return null;
                     case 'trustItems':
-                      return (
-                        homeContent?.trustItems && homeContent.trustItems.length > 0 && (
-                          <motion.section key="trustItems" variants={itemVariants}>
-                            <Suspense fallback={<div className="h-10 bg-gray-50 animate-pulse rounded-xl mx-4 my-2" />}>
-                              <TrustSection items={homeContent.trustItems} title={homeContent?.sectionHeaders?.trustTitle} />
-                            </Suspense>
-                          </motion.section>
-                        )
-                      );
+                      return null;
                     case 'categories':
                       return (
                         homeContent?.isCategoriesVisible !== false && (
@@ -1558,27 +1585,7 @@ const Home = () => {
                         )
                       );
                     case 'noteworthy':
-                      return (
-                        homeContent?.isNoteworthyVisible !== false && (
-                          <motion.div key="noteworthy" variants={itemVariants}>
-                            <Suspense fallback={<div className="h-40 bg-gray-50 animate-pulse rounded-xl mx-4" />}>
-                              <NewAndNoteworthy
-                                title={homeContent?.sectionHeaders?.noteworthyTitle}
-                                services={(homeContent?.noteworthy || []).sort((a, b) => (a.order || 0) - (b.order || 0)).map(item => ({
-                                  id: item.id || item._id,
-                                  title: item.title,
-                                  image: toAssetUrl(item.imageUrl),
-                                  slug: item.slug,
-                                  targetCategoryId: item.targetCategoryId ? (typeof item.targetCategoryId === 'object' ? (item.targetCategoryId.id || item.targetCategoryId._id || String(item.targetCategoryId)) : String(item.targetCategoryId)) : null,
-                                  targetServiceId: item.targetServiceId ? (typeof item.targetServiceId === 'object' ? (item.targetServiceId.id || item.targetServiceId._id || String(item.targetServiceId)) : String(item.targetServiceId)) : null
-                                }))}
-                                onServiceClick={handleServiceClick}
-                                onSeeAllClick={() => navigate('/user/categories')}
-                              />
-                            </Suspense>
-                          </motion.div>
-                        )
-                      );
+                      return null;
                     case 'booked':
                       return (
                         homeContent?.isBookedVisible !== false && (
@@ -1646,49 +1653,7 @@ const Home = () => {
                         )
                       );
                     case 'categorySections':
-                      return (
-                        homeContent?.isCategorySectionsVisible !== false && (homeContent?.categorySections || []).sort((a, b) => (a.order || 0) - (b.order || 0)).map((section, sIdx) => (
-                          <motion.div key={section._id || section.id || `catsec-${sIdx}`} variants={itemVariants}>
-                            <Suspense fallback={<div className="h-40 bg-gray-50 animate-pulse rounded-xl mx-4" />}>
-                              <ServiceSectionWithRating
-                                title={section.title}
-                                subtitle={section.subtitle}
-                                services={section.cards?.map((card, cIdx) => {
-                                  const processedImage = toAssetUrl(card.imageUrl);
-                                  return {
-                                    id: card._id || card.id || cIdx,
-                                    title: card.title,
-                                    rating: card.rating || null,
-                                    reviews: card.reviews || null,
-                                    price: card.price,
-                                    originalPrice: card.originalPrice,
-                                    discount: card.discount,
-                                    image: processedImage,
-                                    targetCategoryId: card.targetCategoryId,
-                                    slug: card.slug,
-                                    targetServiceId: card.targetServiceId
-                                  };
-                                }) || []}
-                                onSeeAllClick={() => {
-                                  if (section.seeAllTargetServiceId) {
-                                    navigate(`/user/service/${section.seeAllTargetServiceId}`);
-                                  } else if (section.seeAllSlug) {
-                                    navigate(`/user/service/${section.seeAllSlug}`);
-                                  } else if (section.seeAllTargetCategoryId) {
-                                    const cat = categories.find(c => String(c.id || c._id) === String(section.seeAllTargetCategoryId));
-                                    if (cat) handleCategoryClick(cat);
-                                    else navigate(`/user/category/${section.seeAllTargetCategoryId}`);
-                                  } else {
-                                    navigate('/user/categories');
-                                  }
-                                }}
-                                onServiceClick={(service) => handleServiceClick(service)}
-                                onAddClick={handleAddClick}
-                              />
-                            </Suspense>
-                          </motion.div>
-                        ))
-                      );
+                      return null;
                     case 'bottomSection':
                       return (
                         homeContent?.bottomSection && homeContent.bottomSection.isVisible !== false && (homeContent.bottomSection.title || homeContent.bottomSection.subtitle || homeContent.bottomSection.description) && (

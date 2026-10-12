@@ -73,11 +73,10 @@ const Account = () => {
           profilePhoto: u.profilePhoto || '',
           walletBalance: u.wallet?.balance ?? 0,
           plans: u.plans || null,
-          hasPasscode: Boolean(u.hasPasscode)
         };
       }
     } catch {}
-    return { name: 'Verified Customer', phone: '', email: '', isPhoneVerified: false, isEmailVerified: false, walletBalance: 0, plans: null, hasPasscode: false };
+    return { name: 'Verified Customer', phone: '', email: '', isPhoneVerified: false, isEmailVerified: false, walletBalance: 0, plans: null };
   });
 
   // Never show full-screen loader — data always available from hsLocal/cache
@@ -108,7 +107,6 @@ const Account = () => {
             walletBalance: response.user.wallet?.balance ?? 0,
             plans: response.user.plans,
             addresses: response.user.addresses || [],
-            hasPasscode: Boolean(response.user.hasPasscode)
           };
           apiCache.set(PROFILE_CACHE_KEY, freshProfile, 60); // Cache 60 seconds
           setUserProfile(freshProfile);

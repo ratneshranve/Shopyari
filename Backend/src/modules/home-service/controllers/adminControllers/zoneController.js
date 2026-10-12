@@ -1,4 +1,31 @@
 const Zone = require('../../models/Zone');
+const { calculatePolygonCentroid } = require('../../services/zoneService');
+
+const points0 = (coordinates) => (Array.isArray(coordinates) && Array.isArray(coordinates[0]) ? coordinates[0] : []);
+
+/**
+ * Reads unit / radius settings from a request body. The centre is the one the editor sent, else the
+ * middle of the polygon. Returns { value } to spread onto the zone, or { error }.
+ * Fields not present in the body are left out so an update never wipes them.
+ */
+const normalizeRadius = (body, polygonRings) => {
+  const out = {};
+  if (body.comingSoonImage !== undefined) out.comingSoonImage = String(body.comingSoonImage || '').trim();
+  if (body.unit !== undefined) out.unit = body.unit === 'mile' || body.unit === 'miles' ? 'mile' : 'kilometer';
+  if (body.radiusEnabled !== undefined) out.radiusEnabled = body.radiusEnabled === true || body.radiusEnabled === 'true';
+  if (body.radius !== undefined) out.radius = body.radius === null || body.radius === '' ? null : Number(body.radius);
+  if (body.center && Number.isFinite(Number(body.center.lat)) && Number.isFinite(Number(body.center.lng))) {
+    out.center = { lat: Number(body.center.lat), lng: Number(body.center.lng) };
+  }
+  if (out.radiusEnabled) {
+    if (!(out.radius > 0)) return { error: 'Enter a radius greater than 0 to enable the radius' };
+    if (!out.center) {
+      const centroid = calculatePolygonCentroid([polygonRings[0]]);
+      if (centroid) out.center = { lat: centroid.lat, lng: centroid.lng };
+    }
+  }
+  return { value: out };
+};
 
 /**
  * Create a new service zone
@@ -6,6 +33,8 @@ const Zone = require('../../models/Zone');
 const createZone = async (req, res) => {
   try {
     const { name, coordinates, isActive, isComingSoon, displayOrder, isOrderingPaused, pausedMessage } = req.body;
+    const radiusFields = normalizeRadius(req.body, [points0(coordinates)]);
+    if (radiusFields.error) return res.status(400).json({ success: false, message: radiusFields.error });
 
     if (!name || !coordinates || !coordinates.length) {
       return res.status(400).json({ success: false, message: 'Name and coordinates polygon are required' });
@@ -31,6 +60,7 @@ const createZone = async (req, res) => {
         type: 'Polygon',
         coordinates: [points]
       },
+      ...radiusFields.value,
       isActive: isActive !== undefined ? isActive : true,
       isComingSoon: isComingSoon !== undefined ? isComingSoon : false,
       isOrderingPaused: isOrderingPaused !== undefined ? isOrderingPaused : false,
@@ -137,6 +167,11 @@ const updateZone = async (req, res) => {
     if (displayOrder !== undefined) zone.displayOrder = displayOrder;
     if (isOrderingPaused !== undefined) zone.isOrderingPaused = isOrderingPaused;
     if (pausedMessage !== undefined) zone.pausedMessage = pausedMessage;
+
+    const ring = points0(coordinates).length ? points0(coordinates) : points0(zone.coordinates && zone.coordinates.coordinates);
+    const radiusFields = normalizeRadius(req.body, [ring]);
+    if (radiusFields.error) return res.status(400).json({ success: false, message: radiusFields.error });
+    Object.assign(zone, radiusFields.value);
 
     if (coordinates) {
       if (!Array.isArray(coordinates) || !Array.isArray(coordinates[0]) || coordinates[0].length < 3) {

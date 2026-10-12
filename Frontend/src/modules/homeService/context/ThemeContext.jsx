@@ -5,15 +5,18 @@ import { hsLocal } from '../lib/storage';
 const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
+  // Home Service opens in LIGHT mode, like the rest of SMSPRO. It only changes when the customer
+  // picks something in Account → Appearance (stored under the V2 keys, so older "system"
+  // defaults from before this change no longer turn the app dark on a dark-mode phone/PC).
   const [themeMode, setThemeModeState] = useState(() => {
-    const hasChosen = hsLocal.getItem('hasChosenThemeMode');
+    const hasChosen = hsLocal.getItem('hasChosenThemeModeV2');
     if (hasChosen === 'true') {
-      const savedMode = hsLocal.getItem('themeMode');
+      const savedMode = hsLocal.getItem('themeModeV2');
       if (savedMode && ['system', 'light', 'dark'].includes(savedMode)) {
         return savedMode;
       }
     }
-    return 'system';
+    return 'light';
   });
 
   const [effectiveTheme, setEffectiveTheme] = useState(() => {
@@ -25,12 +28,15 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const root = document.documentElement;
+    // Remember how <html> looked before Home Service touched it, to put it back on the way out.
+    const hadDarkClass = root.classList.contains('dark');
+    const previousDataTheme = root.getAttribute('data-theme');
 
     const updateTheme = () => {
       const active = themeMode === 'system' ? (mediaQuery.matches ? 'dark' : 'light') : themeMode;
       setEffectiveTheme(active);
 
-      const root = document.documentElement;
       if (active === 'dark') {
         root.setAttribute('data-theme', 'dark');
         root.classList.add('dark');
@@ -39,7 +45,7 @@ export const ThemeProvider = ({ children }) => {
         root.classList.remove('dark');
       }
       hsLocal.setItem('theme', active);
-      hsLocal.setItem('themeMode', themeMode);
+      hsLocal.setItem('themeModeV2', themeMode);
     };
 
     updateTheme();
@@ -57,6 +63,11 @@ export const ThemeProvider = ({ children }) => {
     }
 
     return () => {
+      // Never leave Home Service's dark mode behind on the rest of the app.
+      if (hadDarkClass) root.classList.add('dark');
+      else root.classList.remove('dark');
+      if (previousDataTheme) root.setAttribute('data-theme', previousDataTheme);
+      else root.removeAttribute('data-theme');
       if (mediaQuery.removeEventListener) {
         mediaQuery.removeEventListener('change', handleChange);
       } else if (mediaQuery.removeListener) {
@@ -67,7 +78,7 @@ export const ThemeProvider = ({ children }) => {
 
   const setThemeMode = (mode) => {
     if (['system', 'light', 'dark'].includes(mode)) {
-      hsLocal.setItem('hasChosenThemeMode', 'true');
+      hsLocal.setItem('hasChosenThemeModeV2', 'true');
       setThemeModeState(mode);
     }
   };

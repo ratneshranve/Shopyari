@@ -78,7 +78,6 @@ const ManageAddresses = () => {
           walletBalance: response.user.wallet?.balance ?? 0,
           plans: response.user.plans,
           addresses: response.user.addresses,
-          hasPasscode: Boolean(response.user.hasPasscode)
         };
         apiCache.set('user:profile', freshProfile, 60);
         try { hsLocal.setItem('userData', JSON.stringify(response.user)); } catch {}

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useLocation } from '../../../lib/router';
 import { FiPhone, FiArrowRight, FiChevronLeft, FiLock, FiEye, FiEyeOff, FiCheckCircle, FiX } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
-import { sendOTP, verifyLogin, checkStatus, loginWithPasscode, setPasscode } from '../services/authService';
+import { sendOTP, verifyLogin } from '../services/authService';
 import Logo from '../../../components/common/Logo';
 import LogoLoader from '../../../components/common/LogoLoader';
 import loginIllustration from '../../../assets/images/loginpage.png';
@@ -36,25 +36,13 @@ const VendorLogin = () => {
     const vendorToken = hsLocal.getItem('vendorAccessToken') || hsSession.getItem('vendorAccessToken');
     return !!(workerToken || vendorToken);
   });
-  const [step, setStep] = useState('phone'); // 'phone', 'passcode', or 'otp'
+  const [step, setStep] = useState('phone'); // 'phone' or 'otp'
   const [phoneNumber, setPhoneNumber] = useState(location.state?.phone || '');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [otpToken, setOtpToken] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
   const toastShownRef = useRef(false);
-
-  // Passcode state
-  const [passcode, setPasscodeVal] = useState(['', '', '', '']);
-  const [passcodeError, setPasscodeError] = useState('');
-  const [showPasscodeText, setShowPasscodeText] = useState(false);
-  const [showSetPasscodeModal, setShowSetPasscodeModal] = useState(false);
-  const [newPasscode, setNewPasscode] = useState(['', '', '', '']);
-  const [confirmPasscode, setConfirmPasscode] = useState(['', '', '', '']);
-  const [showNewPasscodeText, setShowNewPasscodeText] = useState(false);
-  const [showConfirmPasscodeText, setShowConfirmPasscodeText] = useState(false);
-  const [verifiedVendorData, setVerifiedVendorData] = useState(null);
-  const [passcodeModalError, setPasscodeModalError] = useState('');
 
   // Show prefill toast
   useEffect(() => {
@@ -78,9 +66,6 @@ const VendorLogin = () => {
   // Refs for auto-focus
   const phoneInputRef = useRef(null);
   const otpInputRefs = useRef([]);
-  const passcodeRefs = useRef([]);
-  const newPasscodeRefs = useRef([]);
-  const confirmPasscodeRefs = useRef([]);
 
   // Auto-focus and session restore logic
   useEffect(() => {
@@ -100,8 +85,6 @@ const VendorLogin = () => {
 
     if (step === 'phone' && phoneInputRef.current) {
       setTimeout(() => phoneInputRef.current?.focus(), 100);
-    } else if (step === 'passcode' && passcodeRefs.current[0]) {
-      setTimeout(() => passcodeRefs.current[0]?.focus(), 100);
     } else if (step === 'otp' && otpInputRefs.current[0]) {
       setTimeout(() => otpInputRefs.current[0]?.focus(), 100);
     }
@@ -120,20 +103,6 @@ const VendorLogin = () => {
     const cleanPhone = phoneNumber.replace(/\D/g, '');
     setIsLoading(true);
     try {
-      // Check if vendor exists and has passcode set
-      try {
-        const statusRes = await checkStatus(cleanPhone);
-        if (statusRes?.success && statusRes?.exists && statusRes?.hasPasscode) {
-          setIsLoading(false);
-          setStep('passcode');
-          setPasscodeVal(['', '', '', '']);
-          setPasscodeError('');
-          return;
-        }
-      } catch (statusErr) {
-        console.warn('Check status fallback to OTP:', statusErr);
-      }
-
       const response = await sendOTP(cleanPhone);
       if (response.success) {
         if (response.vendor?.adminApproval?.toLowerCase() === 'pending') {
@@ -166,125 +135,6 @@ const VendorLogin = () => {
         const errorMessage = err.response?.data?.message || 'Failed to send OTP. Please try again.';
         toast.error(errorMessage);
       }
-    }
-  };
-
-  const handlePasscodeChange = (index, value) => {
-    if (passcodeError) setPasscodeError('');
-    const raw = value.replace(/\D/g, '');
-    if (raw.length > 1) {
-      if (index === 0 && raw.length === 4) {
-        setPasscodeVal(raw.split(''));
-        passcodeRefs.current[3]?.focus();
-        return;
-      }
-    }
-    const cleanValue = raw ? raw.slice(-1) : '';
-    const updated = [...passcode];
-    updated[index] = cleanValue;
-    setPasscodeVal(updated);
-
-    if (cleanValue && index < 3) {
-      passcodeRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handlePasscodeKeyDown = (index, e) => {
-    if (passcodeError) setPasscodeError('');
-    if (e.key === 'Backspace' && !passcode[index] && index > 0) {
-      passcodeRefs.current[index - 1]?.focus();
-    }
-  };
-
-  // Auto-submit passcode on 4th digit
-  useEffect(() => {
-    const code = passcode.join('');
-    if (code.length === 4 && !isLoading && step === 'passcode') {
-      handlePasscodeSubmit(null, code);
-    }
-  }, [passcode, step]);
-
-  const handlePasscodeSubmit = async (e, directCode = null) => {
-    if (e && e.preventDefault) e.preventDefault();
-    const code = directCode || passcode.join('');
-    if (code.length !== 4) {
-      toast.error('Please enter complete 4-digit passcode');
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const response = await loginWithPasscode({
-        phone: phoneNumber.replace(/\D/g, ''),
-        passcode: code
-      });
-
-      if (response.success) {
-        // loginWithPasscode() (the service function) already stored the right tokens under the
-        // right hsLocal keys for whichever role logged in — this just needs to navigate
-        // correctly. Workers have no approval-status gate to check, unlike vendors below.
-        if (response.isWorker) {
-          navigate('/worker', { replace: true });
-          toast.success('Welcome Back! Logged in successfully.');
-          return;
-        }
-
-        clearOtherRoleTokens('worker');
-
-        if (response.vendor?.adminApproval === 'rejected' || response.vendor?.approvalStatus === 'REJECTED') {
-          setIsLoading(false);
-          toast.error('Your application has been rejected.');
-          return;
-        }
-
-        const isApproved = response.vendor?.approvalStatus?.toLowerCase() === 'approved';
-        if (!isApproved) {
-          if (response.vendor?._id || response.vendor?.id) {
-            hsSession.setItem('pendingVendorId', (response.vendor._id || response.vendor.id).toString());
-          }
-          navigate('/vendor/verification');
-          return;
-        }
-
-        navigate('/vendor', { replace: true });
-        toast.success('Welcome Back! Logged in successfully.');
-      } else {
-        const errMsg = response.message || 'Incorrect passcode';
-        setIsLoading(false);
-        setPasscodeError(errMsg);
-        setPasscodeVal(['', '', '', '']);
-        setTimeout(() => passcodeRefs.current[0]?.focus(), 50);
-        toast.error(errMsg);
-      }
-    } catch (error) {
-      setIsLoading(false);
-      const errMsg = error.response?.data?.message || 'Incorrect passcode. Please try again.';
-      setPasscodeError(errMsg);
-      setPasscodeVal(['', '', '', '']);
-      setTimeout(() => passcodeRefs.current[0]?.focus(), 50);
-      toast.error(errMsg);
-    }
-  };
-
-  const handleRequestOtpFallback = async () => {
-    setIsLoading(true);
-    try {
-      const cleanPhone = phoneNumber.replace(/\D/g, '');
-      const response = await sendOTP(cleanPhone);
-      if (response.success) {
-        setOtpToken(response.token);
-        setStep('otp');
-        setResendTimer(120);
-        setOtp(['', '', '', '', '', '']);
-        setPasscodeVal(['', '', '', '']);
-        setPasscodeError('');
-        toast.success('OTP sent for verification!');
-      } else {
-        toast.error(response.message || 'Failed to send OTP');
-      }
-    } catch (err) {
-      toast.error('Error sending OTP');
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -379,14 +229,6 @@ const VendorLogin = () => {
           hsLocal.setItem('vendorData', JSON.stringify(response.vendor));
           hsLocal.setItem('role', 'vendor');
 
-          // If vendor doesn't have a passcode yet, prompt to create one
-          if (!response.vendor?.hasPasscode) {
-            setVerifiedVendorData(response.vendor);
-            setIsLoading(false);
-            setShowSetPasscodeModal(true);
-            return;
-          }
-
           navigate('/vendor', { replace: true });
           toast.success('Welcome Back! Logged in successfully.');
         }
@@ -399,61 +241,6 @@ const VendorLogin = () => {
       const errorMessage = error.response?.data?.message || 'Verification failed. Please try again.';
       toast.error(errorMessage);
     }
-  };
-
-  const handleSaveNewPasscode = async (e, directP1 = null, directP2 = null) => {
-    if (e && e.preventDefault) e.preventDefault();
-    setPasscodeModalError('');
-    const p1 = directP1 || newPasscode.join('');
-    const p2 = directP2 || confirmPasscode.join('');
-
-    if (p1.length !== 4 || p2.length !== 4) {
-      const msg = 'Please enter 4-digit passcode in both fields.';
-      setPasscodeModalError(msg);
-      toast.error(msg);
-      return;
-    }
-    if (p1 !== p2) {
-      const msg = 'Passcodes do not match! Please enter correct passcode.';
-      setPasscodeModalError(msg);
-      setConfirmPasscode(['', '', '', '']);
-      setTimeout(() => confirmPasscodeRefs.current[0]?.focus(), 50);
-      toast.error(msg);
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const cleanPhone = phoneNumber.replace(/\D/g, '');
-      let localVendor = {};
-      try {
-        localVendor = JSON.parse(hsLocal.getItem('vendorData') || '{}');
-      } catch (e) {}
-
-      const vendorId = verifiedVendorData?._id || verifiedVendorData?.id || localVendor?.id || localVendor?._id;
-      const res = await setPasscode({
-        phone: cleanPhone,
-        vendorId,
-        passcode: p1
-      });
-
-      if (res.success) {
-        toast.success('Passcode created successfully!');
-        setShowSetPasscodeModal(false);
-        navigate('/vendor', { replace: true });
-      } else {
-        toast.error(res.message || 'Failed to set passcode');
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to set passcode');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSkipSetPasscode = () => {
-    setShowSetPasscodeModal(false);
-    navigate('/vendor', { replace: true });
   };
 
   if (isCheckingAuth) {
@@ -482,15 +269,11 @@ const VendorLogin = () => {
             <h2 className="text-xl font-bold text-gray-900 tracking-tight">
               {step === 'phone'
                 ? 'Service Provider Sign In'
-                : step === 'passcode'
-                ? 'Enter Security Passcode'
                 : 'Verify Identity'}
             </h2>
             <p className="mt-1 text-xs text-gray-500 font-normal">
               {step === 'phone'
                 ? 'Manage your services and bookings'
-                : step === 'passcode'
-                ? `Enter your 4-digit PIN for ${phoneNumber}`
                 : `We've sent a 6-digit code to ${phoneNumber}`
               }
             </p>
@@ -549,85 +332,6 @@ const VendorLogin = () => {
                     ) : (
                       <>
                         <span>Continue</span>
-                        <FiArrowRight />
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
-
-              {/* STEP 2: PASSCODE */}
-              {step === 'passcode' && (
-                <form className="space-y-5" onSubmit={handlePasscodeSubmit}>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-2 text-center">
-                      Enter 4-Digit Passcode
-                    </label>
-                    <div className="flex items-center justify-center gap-2 py-1">
-                      <div className="flex gap-2.5">
-                        {passcode.map((digit, index) => (
-                          <input
-                            key={index}
-                            ref={(el) => (passcodeRefs.current[index] = el)}
-                            type={showPasscodeText ? "text" : "password"}
-                            inputMode="numeric"
-                            maxLength={1}
-                            value={digit}
-                            onChange={(e) => handlePasscodeChange(index, e.target.value)}
-                            onKeyDown={(e) => handlePasscodeKeyDown(index, e)}
-                            className="w-12 h-13 text-center text-2xl font-bold bg-[#FFF5F5] border border-[#FCD7D9] rounded-xl focus:bg-white focus:border-[#FF6A00] focus:ring-1 focus:ring-[#FF6A00] outline-none transition-all text-[#FF6A00]"
-                          />
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowPasscodeText(!showPasscodeText)}
-                        className="p-2 text-gray-400 hover:text-[#FF6A00] transition-colors cursor-pointer rounded-lg hover:bg-gray-100"
-                        title={showPasscodeText ? "Hide Digits" : "Show Digits"}
-                      >
-                        {showPasscodeText ? <FiEyeOff className="w-4 h-4 text-[#FF6A00]" /> : <FiEye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                    {passcodeError && (
-                      <p className="text-center text-xs font-semibold text-red-500 mt-2">
-                        {passcodeError}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] font-medium pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStep('phone');
-                        setPasscodeVal(['', '', '', '']);
-                        setPasscodeError('');
-                      }}
-                      className="flex items-center text-gray-500 hover:text-[#FF6A00] transition-colors gap-0.5 cursor-pointer"
-                    >
-                      <FiChevronLeft /> Change Number
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleRequestOtpFallback}
-                      disabled={isLoading}
-                      className="text-[#FF6A00] hover:text-[#E85D04] font-semibold transition-colors cursor-pointer"
-                    >
-                      Forgot Passcode? Login with OTP
-                    </button>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={isLoading || passcode.join('').length !== 4}
-                    className="w-full py-3 bg-[#FF6A00] hover:bg-[#E85D04] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-2xl transition-all duration-300 text-center flex justify-center items-center gap-2 shadow-lg shadow-[#FF6A00]/20 cursor-pointer active:scale-[0.98]"
-                  >
-                    {isLoading ? (
-                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <span>Login to Dashboard</span>
                         <FiArrowRight />
                       </>
                     )}
@@ -741,171 +445,6 @@ const VendorLogin = () => {
 
       </div>
 
-      {/* Set Passcode Popup Modal (after OTP login) */}
-      {showSetPasscodeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm rounded-3xl p-6 shadow-2xl relative bg-white text-gray-900 border border-gray-100">
-            <button
-              onClick={handleSkipSetPasscode}
-              className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
-            >
-              <FiX className="w-5 h-5" />
-            </button>
-
-            <div className="text-center mb-5">
-              <div className="w-12 h-12 rounded-full bg-[#FF6A00]/10 text-[#FF6A00] flex items-center justify-center mx-auto mb-3">
-                <FiLock className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold">Set Your Passcode</h3>
-              <p className="text-xs text-gray-500 mt-1">
-                Create a 4-digit passcode for faster instant login next time.
-              </p>
-            </div>
-
-            <form onSubmit={handleSaveNewPasscode} className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5 text-center">
-                  Enter 4-Digit Passcode
-                </label>
-                <div className="flex items-center justify-center gap-2.5">
-                  <div className="flex gap-2.5">
-                    {newPasscode.map((digit, index) => (
-                      <input
-                        key={index}
-                        ref={(el) => (newPasscodeRefs.current[index] = el)}
-                        type={showNewPasscodeText ? "text" : "password"}
-                        inputMode="numeric"
-                        maxLength={2}
-                        value={digit}
-                        onChange={(e) => {
-                          if (passcodeModalError) setPasscodeModalError('');
-                          const raw = e.target.value.replace(/\D/g, '');
-                          if (index === 0 && raw.length === 4) {
-                            setNewPasscode(raw.split(''));
-                            newPasscodeRefs.current[3]?.focus();
-                            return;
-                          }
-                          const val = raw ? raw.slice(-1) : '';
-                          const copy = [...newPasscode];
-                          copy[index] = val;
-                          setNewPasscode(copy);
-                          if (val && index < 3) {
-                            newPasscodeRefs.current[index + 1]?.focus();
-                          } else if (val && index === 3) {
-                            confirmPasscodeRefs.current[0]?.focus();
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (passcodeModalError) setPasscodeModalError('');
-                          if (e.key === 'Backspace' && !newPasscode[index] && index > 0) {
-                            newPasscodeRefs.current[index - 1]?.focus();
-                          }
-                        }}
-                        className="w-11 h-12 text-center text-xl font-bold border rounded-xl outline-none transition-all bg-[#FFF5F5] border-[#FCD7D9] text-[#FF6A00] focus:border-[#FF6A00]"
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPasscodeText(!showNewPasscodeText)}
-                    className="p-1.5 text-gray-400 hover:text-[#FF6A00] transition-colors cursor-pointer rounded-lg hover:bg-gray-100"
-                    title={showNewPasscodeText ? "Hide Digits" : "Show Digits"}
-                  >
-                    {showNewPasscodeText ? <FiEyeOff className="w-4 h-4 text-[#FF6A00]" /> : <FiEye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5 text-center">
-                  Confirm Passcode
-                </label>
-                <div className="flex items-center justify-center gap-2.5">
-                  <div className="flex gap-2.5">
-                    {confirmPasscode.map((digit, index) => (
-                      <input
-                        key={index}
-                        ref={(el) => (confirmPasscodeRefs.current[index] = el)}
-                        type={showConfirmPasscodeText ? "text" : "password"}
-                        inputMode="numeric"
-                        maxLength={2}
-                        value={digit}
-                        onChange={(e) => {
-                          if (passcodeModalError) setPasscodeModalError('');
-                          const raw = e.target.value.replace(/\D/g, '');
-                          if (index === 0 && raw.length === 4) {
-                            const chars = raw.split('');
-                            setConfirmPasscode(chars);
-                            confirmPasscodeRefs.current[3]?.focus();
-                            if (newPasscode.join('').length === 4) {
-                              handleSaveNewPasscode(null, newPasscode.join(''), chars.join(''));
-                            }
-                            return;
-                          }
-                          const val = raw ? raw.slice(-1) : '';
-                          const copy = [...confirmPasscode];
-                          copy[index] = val;
-                          setConfirmPasscode(copy);
-                          if (val && index < 3) {
-                            confirmPasscodeRefs.current[index + 1]?.focus();
-                          } else if (val && index === 3) {
-                            if (newPasscode.join('').length === 4 && copy.join('').length === 4) {
-                              handleSaveNewPasscode(null, newPasscode.join(''), copy.join(''));
-                            }
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (passcodeModalError) setPasscodeModalError('');
-                          if (e.key === 'Backspace' && !confirmPasscode[index] && index > 0) {
-                            confirmPasscodeRefs.current[index - 1]?.focus();
-                          }
-                        }}
-                        className="w-11 h-12 text-center text-xl font-bold border rounded-xl outline-none transition-all bg-[#FFF5F5] border-[#FCD7D9] text-[#FF6A00] focus:border-[#FF6A00]"
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPasscodeText(!showConfirmPasscodeText)}
-                    className="p-1.5 text-gray-400 hover:text-[#FF6A00] transition-colors cursor-pointer rounded-lg hover:bg-gray-100"
-                    title={showConfirmPasscodeText ? "Hide Digits" : "Show Digits"}
-                  >
-                    {showConfirmPasscodeText ? <FiEyeOff className="w-4 h-4 text-[#FF6A00]" /> : <FiEye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {passcodeModalError && (
-                <p className="text-center text-xs font-bold text-red-500 my-1">
-                  ⚠️ {passcodeModalError}
-                </p>
-              )}
-
-              <div className="pt-2 space-y-2">
-                <button
-                  type="button"
-                  onClick={handleSaveNewPasscode}
-                  disabled={isLoading}
-                  className="w-full py-3 bg-[#FF6A00] hover:bg-[#E85D04] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-2xl transition-all text-center flex justify-center items-center gap-2 cursor-pointer shadow-lg shadow-[#FF6A00]/20"
-                >
-                  {isLoading ? (
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <span>Save Passcode & Continue</span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSkipSetPasscode}
-                  className="w-full py-2 text-xs font-medium text-gray-500 hover:text-gray-800 transition"
-                >
-                  Skip for now
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

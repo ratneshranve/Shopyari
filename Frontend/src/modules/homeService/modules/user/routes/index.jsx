@@ -94,8 +94,6 @@ const CategoryPage = lazyLoad(() => import('../pages/PremiumCategoryPage'));
 const CategoriesPage = lazyLoad(() => import('../pages/PremiumCategoriesPage'));
 const BrandPage = lazyLoad(() => import('../pages/PremiumBrandPage'));
 const ServiceDetailPage = lazyLoad(() => import('../pages/PremiumServiceDetailPage'));
-const Login = lazyLoad(() => import('../pages/login'));
-const Signup = lazyLoad(() => import('../pages/signup'));
 const Notifications = lazyLoad(() => import('../pages/Notifications'));
 const HelpSupport = lazyLoad(() => import('../pages/HelpSupport'));
 const SupportTickets = lazyLoad(() => import('../pages/SupportTickets'));
