@@ -153,6 +153,10 @@ export const createWalletTopupOrder = async (userId, amountInr) => {
         };
     } catch (error) {
         console.error('Razorpay Wallet Topup Error:', error);
+        const isAuthError = Number(error?.statusCode) === 401 || /authentication failed/i.test(String(error?.description || error?.message || ''));
+        if (isAuthError) {
+            throw new Error('Payment gateway authentication failed: Invalid or expired RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET in Backend/.env');
+        }
         throw new Error(error.description || error.message || 'Failed to create payment order');
     }
 };

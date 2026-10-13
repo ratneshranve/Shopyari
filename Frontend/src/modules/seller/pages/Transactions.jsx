@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import SellerPageHeader from "../components/SellerPageHeader";
 import Card from "@shared/components/ui/Card";
 import Badge from "@shared/components/ui/Badge";
 import Input from "@shared/components/ui/Input";
@@ -152,21 +153,17 @@ const Transactions = () => {
   return (
     <div className="space-y-8 pb-16">
       <BlurFade delay={0.1}>
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2 flex-wrap">
-              Transaction Ledger
-              <Badge
-                variant="primary"
-                className="text-[10px] sm:text-xs px-1.5 py-0 font-bold tracking-wider uppercase bg-primary/10 text-primary">
-                Audit Trail
-              </Badge>
-            </h1>
-            <p className="text-slate-600 text-sm mt-0.5 font-medium">
-              Keep track of all financial movements, payouts, and settlements.
-            </p>
-          </div>
+        <SellerPageHeader
+          title="Transaction Ledger"
+          badge={
+            <Badge
+              variant="primary"
+              className="text-[10px] sm:text-xs px-1.5 py-0 font-bold tracking-wider uppercase bg-primary/10 text-primary">
+              Audit Trail
+            </Badge>
+          }
+          description="Keep track of all financial movements, payouts, and settlements."
+          actions={
           <div className="flex items-center gap-3">
             <Button
               onClick={() => {
@@ -208,7 +205,8 @@ const Transactions = () => {
               <span className="sm:hidden">{isDownloading ? "..." : "Export"}</span>
             </Button>
           </div>
-        </div>
+          }
+        />
       </BlurFade>
 
       {/* Stats Cards */}

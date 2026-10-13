@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import SellerPageHeader from "../components/SellerPageHeader";
 import { useNavigate } from "react-router-dom";
 import Card from "@shared/components/ui/Card";
 import Badge from "@shared/components/ui/Badge";
@@ -252,23 +253,18 @@ const Analytics = () => {
   return (
     <div className="space-y-6 sm:space-y-8 pb-20 sm:pb-16">
       <BlurFade delay={0.1}>
-        {/* Header */}
-        <div className="flex flex-col gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-2">
-              Advanced Analytics
-              <Badge
-                variant="success"
-                className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-emerald-100 text-emerald-700">
-                Real-time Insights
-              </Badge>
-            </h1>
-            <p className="text-slate-600 text-sm sm:text-base mt-0.5 font-medium">
-              Detailed breakdown of your business performance and customer
-              behavior.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <SellerPageHeader
+          title="Advanced Analytics"
+          badge={
+            <Badge
+              variant="success"
+              className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-emerald-100 text-emerald-700">
+              Real-time Insights
+            </Badge>
+          }
+          description="Detailed breakdown of your business performance and customer behavior."
+          actions={
+          <div className="flex w-full flex-col sm:w-auto sm:flex-row sm:items-center gap-3">
             <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 w-full sm:w-auto overflow-x-auto scrollbar-hide min-w-0">
               {["Overview", "Sales", "Customers"].map((tab) => (
                 <button
@@ -293,7 +289,8 @@ const Analytics = () => {
               <span>{isExporting ? "DOWNLOADING..." : "DOWNLOAD REPORT"}</span>
             </ShimmerButton>
           </div>
-        </div>
+          }
+        />
       </BlurFade>
 
       {/* Quick Stats Grid - show for all tabs */}

@@ -34,7 +34,10 @@ export const authMiddleware = (req, res, next) => {
                     return sendError(res, 401, 'User account is deactivated');
                 }
                 privateRateLimiter(req, res, next);
-            }).catch(() => sendError(res, 401, 'Authentication failed'));
+            }).catch((err) => {
+                console.error('[authMiddleware:USER]', err?.message || err);
+                return sendError(res, 401, 'Authentication failed');
+            });
             return;
         }
         if (decoded.role === 'DELIVERY_PARTNER') {

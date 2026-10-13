@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import SellerPageHeader from "../components/SellerPageHeader";
 import Card from '@shared/components/ui/Card';
 import Badge from '@shared/components/ui/Badge';
 import Modal from '@shared/components/ui/Modal';
@@ -207,16 +208,11 @@ const Withdrawals = () => {
     return (
         <div className="space-y-8 pb-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <BlurFade delay={0.1}>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-black text-slate-900 flex items-center gap-3">
-                            Money Requests
-                            <div className="p-1.5 bg-primary/10 rounded-lg">
-                                <Wallet className="h-5 w-5 text-primary" />
-                            </div>
-                        </h1>
-                        <p className="text-slate-600 text-base mt-1 font-medium">Request payouts and track your withdrawal history.</p>
-                    </div>
+                <SellerPageHeader
+                    title="Money Requests"
+                    icon={Wallet}
+                    description="Request payouts and track your withdrawal history."
+                    actions={
                     <button
                         onClick={() => setIsModalOpen(true)}
                         disabled={!canRequestWithdrawal}
@@ -225,7 +221,8 @@ const Withdrawals = () => {
                         <ArrowUpRight className="h-4 w-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                         New Request
                     </button>
-                </div>
+                    }
+                />
             </BlurFade>
 
             <BlurFade delay={0.15}>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import SellerPageHeader from "../components/SellerPageHeader";
 import Card from "@shared/components/ui/Card";
 import Badge from "@shared/components/ui/Badge";
 import {
@@ -259,21 +260,17 @@ const DeliveryTracking = () => {
   return (
     <div className="space-y-6 pb-16">
       <BlurFade delay={0.1}>
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-              Delivery Tracking
-              <Badge
-                variant="primary"
-                className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-primary/10 text-primary">
-                Live Fleet
-              </Badge>
-            </h1>
-            <p className="text-slate-600 text-base mt-0.5 font-medium">
-              Monitor active deliveries, return pickups and assigned delivery partners.
-            </p>
-          </div>
-        </div>
+        <SellerPageHeader
+          title="Delivery Tracking"
+          badge={
+            <Badge
+              variant="primary"
+              className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-primary/10 text-primary">
+              Live Fleet
+            </Badge>
+          }
+          description="Monitor active deliveries, return pickups and assigned delivery partners."
+        />
       </BlurFade>
 
       {/* Stats Grid */}

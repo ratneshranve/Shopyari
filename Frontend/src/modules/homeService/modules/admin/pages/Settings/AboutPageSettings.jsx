@@ -31,6 +31,7 @@ const AboutPageSettings = () => {
       { title: 'Relax', desc: 'Enjoy high-quality service', iconName: 'FiSmile' }
     ]
   });
+  const [isLoadingAbout, setIsLoadingAbout] = useState(true);
   const [aboutLoading, setAboutLoading] = useState(false);
 
   useEffect(() => {
@@ -62,6 +63,13 @@ const AboutPageSettings = () => {
         }
       } catch (error) {
         console.error('Error loading about page settings:', error);
+      } finally {
+        // Inter can finish loading after the lazy page chunk, which otherwise changes the
+        // apparent text size once the browser swaps from its fallback font.
+        if (typeof document !== 'undefined' && document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+        setIsLoadingAbout(false);
       }
     };
     loadAboutSettings();
@@ -85,6 +93,20 @@ const AboutPageSettings = () => {
     }
   };
 
+  // Do not briefly paint the local defaults before the saved configuration arrives. Besides
+  // showing stale content, that made title-cased defaults visibly switch to the saved casing.
+  if (isLoadingAbout) {
+    return (
+      <div className="max-w-3xl mx-auto bg-white rounded-xl p-8 shadow-sm border border-gray-100 min-h-[320px] flex items-center justify-center">
+        <div
+          className="w-8 h-8 border-2 border-pink-200 border-t-pink-600 rounded-full animate-spin"
+          role="status"
+          aria-label="Loading about page settings"
+        />
+      </div>
+    );
+  }
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
       className="max-w-3xl mx-auto bg-white rounded-xl p-8 shadow-sm border border-gray-100">
@@ -94,7 +116,7 @@ const AboutPageSettings = () => {
         </div>
         <div>
           <h2 className="text-lg font-bold text-gray-800">About Page Config</h2>
-          <p className="text-xs text-gray-500">Customize the `Welcome to ${__hsBrandName()}` screen contents</p>
+          <p className="text-xs text-gray-500">Customize the “Welcome to {__hsBrandName()}” screen contents</p>
         </div>
       </div>
 

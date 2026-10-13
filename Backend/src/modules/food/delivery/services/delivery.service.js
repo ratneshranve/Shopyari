@@ -1167,6 +1167,17 @@ export const getDeliveryPartnerWallet = async (deliveryPartnerId) => {
   };
 };
 
+/**
+ * Normalizes the `module` filter the delivery app sends (food / quick-commerce / porter …).
+ * Returns null when no filter applies.
+ */
+const normalizeModuleFilter = (raw) => {
+  const key = String(raw || "").toLowerCase().trim().replace(/_/g, "-");
+  if (!key || key === "all") return null;
+  if (key === "quick" || key === "quickcommerce") return "quick-commerce";
+  return key;
+};
+
 // ----- Delivery partner earnings summary (Pocket / requests page) -----
 export const getDeliveryPartnerEarnings = async (
   deliveryPartnerId,
@@ -1207,19 +1218,35 @@ export const getDeliveryPartnerEarnings = async (
     match["deliveryState.deliveredAt"] = { $gte: range.start, $lte: range.end };
   }
 
-  const [totalOrders, agg, returnPickupEarnings] = await Promise.all([
-    FoodOrder.countDocuments(match),
-    FoodOrder.aggregate([
-      { $match: match },
-      {
-        $group: {
-          _id: null,
-          totalEarnings: { $sum: { $ifNull: ["$riderEarning", 0] } },
-        },
-      },
-    ]),
-    sumReturnPickupEarnings(partnerId, range),
-  ]);
+  // Module filter. Mirrors the trip-history labels: mixed orders and return
+  // pickups count as food. Other modules (porter, taxi…) aren't FoodOrders.
+  const moduleFilter = normalizeModuleFilter(query.module);
+  const isOrderModule =
+    !moduleFilter || moduleFilter === "food" || moduleFilter === "quick-commerce";
+  if (moduleFilter === "food") {
+    match.orderType = { $in: ["food", "mixed"] };
+  } else if (moduleFilter === "quick-commerce") {
+    match.orderType = "quick";
+  }
+  const includeReturnPickups = !moduleFilter || moduleFilter === "food";
+
+  const [totalOrders, agg, returnPickupEarnings] = isOrderModule
+    ? await Promise.all([
+        FoodOrder.countDocuments(match),
+        FoodOrder.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: null,
+              totalEarnings: { $sum: { $ifNull: ["$riderEarning", 0] } },
+            },
+          },
+        ]),
+        includeReturnPickups
+          ? sumReturnPickupEarnings(partnerId, range)
+          : Promise.resolve(null),
+      ])
+    : [0, [], null];
 
   const totalEarnings =
     (Number(agg?.[0]?.totalEarnings) || 0) +
@@ -1543,7 +1570,10 @@ export const getDeliveryPartnerTripHistory = async (
 
   const forwardTrips = (orders || []).map(toTripDto);
   const returnTrips = (returnPickups || []).map(toReturnPickupTripDto);
+  // Module filter uses the same `module` key the app shows on each trip card.
+  const moduleFilter = normalizeModuleFilter(query.module);
   const mergedTrips = [...forwardTrips, ...returnTrips]
+    .filter((trip) => !moduleFilter || trip.module === moduleFilter)
     .sort(
       (a, b) =>
         new Date(b.completedAt || b.deliveredAt || b.createdAt) -

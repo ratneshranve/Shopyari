@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "@shared/components/ui/Card";
-import PageHeader from "@shared/components/ui/PageHeader";
+import SellerPageHeader from "../components/SellerPageHeader";
 import Badge from "@shared/components/ui/Badge";
 import StatCard from "@shared/components/ui/StatCard";
 import {
@@ -308,16 +308,17 @@ const Dashboard = () => {
 
   return (
     <div className="ds-section-spacing relative">
-      <PageHeader
+      <SellerPageHeader
         title="Dashboard"
         description="Welcome back! Here's what's happening with your store today."
       />
 
-      {/* Stats Grid */}
-      <div className="ds-grid-stats">
+      {/* Stats Grid — 3 per row on mobile; trend/description hidden there to fit */}
+      <div className="ds-grid-stats max-sm:grid-cols-3! max-sm:gap-2!">
         {stats.map((stat) => (
           <StatCard
             key={stat.label}
+            className="max-sm:p-2! max-sm:[&_.ds-stat-card-trend]:hidden! max-sm:[&_.ds-description]:hidden! max-sm:[&_.ds-stat-card-icon]:p-1.5! max-sm:[&_.ds-caption]:text-[9px]! max-sm:[&_.ds-caption]:leading-3! max-sm:[&_.ds-caption]:tracking-normal! max-sm:[&_.ds-stat-large]:text-sm! max-sm:[&_.ds-stat-large]:leading-5! max-sm:[&_.ds-stat-large]:break-all"
             label={stat.label}
             value={stat.value}
             icon={stat.icon}
@@ -331,7 +332,7 @@ const Dashboard = () => {
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-1 sm:gap-6 md:grid-cols-3">
         {quickActions.map((action) => {
           const isPrimary = action.variant === "primary";
           const isEmerald = action.variant === "outline-emerald";
@@ -340,7 +341,7 @@ const Dashboard = () => {
               key={action.title}
               onClick={() => navigate(action.path)}
               className={cn(
-                "p-6 rounded-xl text-left transition-all duration-200 shadow-sm hover:shadow-md border-2",
+                "p-3 sm:p-6 rounded-xl text-left transition-all duration-200 shadow-sm hover:shadow-md border-2",
                 isPrimary &&
                 "bg-primary border-primary text-white hover:bg-primary/90 hover:border-primary/90",
                 action.variant === "outline" &&
@@ -348,10 +349,10 @@ const Dashboard = () => {
                 isEmerald &&
                 "bg-white border-slate-200 text-slate-900 hover:border-emerald-500 hover:bg-emerald-50",
               )}>
-              <div className="flex items-start gap-4">
+              <div className="flex flex-col sm:flex-row items-start gap-2 sm:gap-4">
                 <div
                   className={cn(
-                    "p-2 rounded-lg",
+                    "p-1.5 sm:p-2 rounded-lg",
                     isPrimary
                       ? "bg-white/20"
                       : isEmerald
@@ -372,14 +373,14 @@ const Dashboard = () => {
                 <div className="flex-1 min-w-0">
                   <h3
                     className={cn(
-                      "font-semibold text-sm",
+                      "font-semibold text-xs sm:text-sm leading-tight",
                       isPrimary ? "text-white" : "text-slate-900",
                     )}>
                     {action.title}
                   </h3>
                   <p
                     className={cn(
-                      "text-xs mt-1",
+                      "hidden sm:block text-xs mt-1",
                       isPrimary ? "text-white/90" : "text-slate-600",
                     )}>
                     {action.description}
@@ -387,7 +388,7 @@ const Dashboard = () => {
                 </div>
                 <ArrowUpRight
                   className={cn(
-                    "h-4 w-4 shrink-0",
+                    "hidden sm:block h-4 w-4 shrink-0",
                     isPrimary ? "text-white/70" : "text-slate-600",
                   )}
                 />
@@ -519,7 +520,7 @@ const Dashboard = () => {
               <ArrowUpRight className="h-4 w-4" />
             </button>
           }>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-4">
             {[
               {
                 label: "Awaiting approval",
@@ -544,11 +545,11 @@ const Dashboard = () => {
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-                <p className="text-xs font-semibold text-slate-500">
+                className="rounded-xl border border-slate-100 bg-slate-50/60 p-2 sm:p-3">
+                <p className="text-[10px] sm:text-xs font-semibold leading-tight text-slate-500">
                   {item.label}
                 </p>
-                <p className={`mt-1 text-lg font-bold ${item.tone}`}>
+                <p className={`mt-1 text-sm sm:text-lg font-bold break-all ${item.tone}`}>
                   {item.value}
                 </p>
               </div>

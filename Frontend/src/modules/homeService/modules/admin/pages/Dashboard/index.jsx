@@ -1,430 +1,975 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from '../../../../lib/router';
-import { FiUser, FiBriefcase, FiUsers, FiShoppingBag, FiActivity, FiCreditCard, FiPercent, FiTrendingDown, FiClock, FiFileText } from 'react-icons/fi';
-import RevenueLineChart from '../../components/dashboard/RevenueLineChart';
-import BookingsBarChart from '../../components/dashboard/BookingsBarChart';
-import BookingStatusPieChart from '../../components/dashboard/BookingStatusPieChart';
-import PaymentBreakdownPieChart from '../../components/dashboard/PaymentBreakdownPieChart';
-import RevenueVsBookingsChart from '../../components/dashboard/RevenueVsBookingsChart';
-import TimePeriodFilter from '../../components/dashboard/TimePeriodFilter';
-import { formatCurrency } from '../../utils/adminHelpers';
-import CustomerGrowthAreaChart from '../../components/dashboard/CustomerGrowthAreaChart';
-import TopServices from '../../components/dashboard/TopServices';
-import RecentBookings from '../../components/dashboard/RecentBookings';
-import { getDashboardStats, getRevenueAnalytics } from '../../../../services/adminDashboardService';
-import { FaRupeeSign } from 'react-icons/fa';
+import { useEffect, useMemo, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@food/components/ui/select";
+import {
+  PageHeader,
+  SectionCard,
+  StatCard,
+  EmptyState,
+  KpiGridSkeleton,
+  JUST_ORDER_CHART,
+} from "@/shared/components/admin";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  Activity,
+  ShoppingBag,
+  CreditCard,
+  Truck,
+  Receipt,
+  IndianRupee,
+  Store,
+  UserCheck,
+  Package,
+  UserCircle,
+  Clock,
+  CheckCircle,
+  XCircle,
+  Percent,
+  FileText,
+  TrendingDown,
+} from "lucide-react";
+import { getDashboardStats, getRevenueAnalytics } from "../../../../services/adminDashboardService";
+import api from "../../../../services/api";
+import { categoryService } from "../../../../services/catalogService";
+import { useAuth } from "@core/context/AuthContext";
+import { getCurrentUser } from "@food/utils/auth";
+import {
+  canAccessAdminPath,
+  extractAdminPermissions,
+  extractAdminRoleId,
+  fetchAdminRolePermissions,
+} from "@food/utils/adminPermissions";
 
-import { brandName as __hsBrandName } from '../../../../lib/brand';
+const INR_SYMBOL = "\u20B9";
 
-const AdminDashboard = () => {
+function formatCurrency(amount, options = {}) {
+  const numericAmount = Number(amount || 0);
+  const formattedAmount = numericAmount.toLocaleString("en-IN", options);
+  return `${INR_SYMBOL}${formattedAmount}`;
+}
+
+export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [period, setPeriod] = useState('month');
-  const [customDates, setCustomDates] = useState({
-    start: new Date(new Date().setDate(new Date().getDate() - 7)).toISOString().split('T')[0],
-    end: new Date().toISOString().split('T')[0]
-  });
-  const [revenueData, setRevenueData] = useState([]);
-  const [recentBookingsList, setRecentBookingsList] = useState([]);
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    totalVendors: 0,
-    totalWorkers: 0,
-    activeBookings: 0,
-    completedBookings: 0,
-    totalRevenue: 0,
-    todayRevenue: 0,
-    finance: {},
-    pendingWithdrawalAmount: 0,
-    pendingSettlementAmount: 0,
-  });
+  const { user: authUser } = useAuth();
+  const user = useMemo(() => authUser || getCurrentUser("admin"), [authUser]);
+  const [selectedZone, setSelectedZone] = useState("all");
+  const [selectedPeriod, setSelectedPeriod] = useState("overall");
+  const [isLoading, setIsLoading] = useState(true);
+  const [dashboardData, setDashboardData] = useState(null);
+  const [revenueAnalyticsData, setRevenueAnalyticsData] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [totalServicesCount, setTotalServicesCount] = useState(0);
+  const [resolvedPermissions, setResolvedPermissions] = useState({});
 
+  // Permissions resolving (matching AdminHome)
   useEffect(() => {
-    const fetchData = async () => {
+    let isMounted = true;
+
+    const resolvePermissions = async () => {
+      if (!user || user.role === "ADMIN") {
+        if (isMounted) setResolvedPermissions({});
+        return;
+      }
+
+      const existingPermissions = extractAdminPermissions(user);
+      if (Object.keys(existingPermissions).length > 0) {
+        if (isMounted) setResolvedPermissions(existingPermissions);
+        return;
+      }
+
+      const roleId = extractAdminRoleId(user);
+      if (!roleId) {
+        if (isMounted) setResolvedPermissions({});
+        return;
+      }
+
       try {
-        // 1. Calculate Period Dates
-        let apiPeriod = 'monthly';
-        let startDate = new Date();
-        let endDate = new Date().toISOString();
-
-        if (period === 'today') {
-          apiPeriod = 'daily';
-          startDate.setHours(0, 0, 0, 0);
-        } else if (period === 'week') {
-          apiPeriod = 'daily';
-          const day = startDate.getDay();
-          const diff = startDate.getDate() - day + (day === 0 ? -6 : 1); // Monday of current week
-          startDate = new Date(startDate.setDate(diff));
-          startDate.setHours(0, 0, 0, 0);
-        } else if (period === 'month') {
-          apiPeriod = 'daily';
-          startDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-        } else if (period === 'year') {
-          apiPeriod = 'monthly';
-          startDate = new Date(startDate.getFullYear(), 0, 1);
-        } else if (period === 'custom') {
-          apiPeriod = 'daily';
-          startDate = new Date(customDates.start);
-          const customEndDate = new Date(customDates.end);
-          customEndDate.setHours(23, 59, 59, 999);
-          endDate = customEndDate.toISOString();
-        }
-
-        const startIso = startDate.toISOString();
-
-        // 2. Fetch Stats & Recent Bookings (Filtered)
-        const statsRes = await getDashboardStats({
-          startDate: startIso,
-          endDate
-        });
-        
-        if (statsRes.success) {
-          const s = statsRes.data.stats;
-          setStats({
-            totalUsers: s.totalUsers,
-            totalVendors: s.totalVendors,
-            totalWorkers: s.totalWorkers,
-            activeBookings: s.pendingBookings,
-            completedBookings: s.completedBookings,
-            totalRevenue: s.totalRevenue,
-            todayRevenue: 0,
-            finance: s.finance || {},
-            pendingWithdrawalAmount: s.pendingWithdrawalAmount || 0,
-            pendingSettlementAmount: s.pendingSettlementAmount || 0,
-          });
-          setRecentBookingsList(statsRes.data.recentBookings || []);
-        }
-
-        // 3. Fetch Revenue Analytics based on Period
-        const revRes = await getRevenueAnalytics({
-          period: apiPeriod,
-          startDate: startIso,
-          endDate
-        });
-
-        if (revRes.success) {
-          const mapped = revRes.data.revenueData.map(item => ({
-            date: item._id,
-            revenue: item.revenue,
-            orders: item.bookings
-          }));
-          mapped.sort((a, b) => new Date(a.date) - new Date(b.date));
-          setRevenueData(mapped);
-        }
-      } catch (error) {
-        console.error('Error fetching dashboard data:', error);
+        const rolePermissions = await fetchAdminRolePermissions(roleId);
+        if (isMounted) setResolvedPermissions(rolePermissions);
+      } catch {
+        if (isMounted) setResolvedPermissions({});
       }
     };
 
-    fetchData();
-  }, [period, customDates.start, customDates.end]);
+    resolvePermissions();
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
 
-  const handleExportCsv = () => {
-    try {
-      const rows = revenueData.map((r) => ({
-        date: r.date,
-        bookings: r.orders,
-        revenue: r.revenue,
-      }));
+  const canAccessPath = useCallback(
+    (path) => canAccessAdminPath(user, resolvedPermissions, path),
+    [user, resolvedPermissions]
+  );
 
-      const headers = ['date', 'bookings', 'revenue'];
-      const csv = [
-        headers.join(','),
-        ...rows.map((row) => headers.map((h) => JSON.stringify(row[h] ?? '')).join(',')),
-      ].join('\n');
+  // Fetch zones for Home Service filter
+  useEffect(() => {
+    const fetchZones = async () => {
+      try {
+        const res = await api.get("/admin/zones");
+        const list =
+          res.data?.data?.zones ||
+          res.data?.zones ||
+          (Array.isArray(res.data) ? res.data : []);
+        setZones(Array.isArray(list) ? list : []);
+      } catch (err) {
+        console.warn("Error fetching zones:", err);
+        setZones([]);
+      }
+    };
 
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `admin_dashboard_${period}_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      console.error('CSV export failed', e);
-      alert('Export failed.');
+    fetchZones();
+  }, []);
+
+  // Fetch catalog / categories count
+  useEffect(() => {
+    const fetchCatalogCount = async () => {
+      try {
+        const res = await categoryService.getAll();
+        const list =
+          res?.data?.categories ||
+          res?.categories ||
+          (Array.isArray(res?.data) ? res.data : []);
+        setTotalServicesCount(Array.isArray(list) ? list.length : 0);
+      } catch {
+        setTotalServicesCount(0);
+      }
+    };
+
+    fetchCatalogCount();
+  }, []);
+
+  // Fetch dashboard stats from backend when filters change
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchStats = async () => {
+      try {
+        setIsLoading(true);
+
+        let apiPeriod = "monthly";
+        let startDate = new Date();
+        let endDate = new Date().toISOString();
+
+        if (selectedPeriod === "today") {
+          apiPeriod = "daily";
+          startDate.setHours(0, 0, 0, 0);
+        } else if (selectedPeriod === "week") {
+          apiPeriod = "daily";
+          const day = startDate.getDay();
+          const diff = startDate.getDate() - day + (day === 0 ? -6 : 1);
+          startDate = new Date(startDate.setDate(diff));
+          startDate.setHours(0, 0, 0, 0);
+        } else if (selectedPeriod === "month") {
+          apiPeriod = "daily";
+          startDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+          startDate.setHours(0, 0, 0, 0);
+        } else if (selectedPeriod === "year") {
+          apiPeriod = "monthly";
+          startDate = new Date(startDate.getFullYear(), 0, 1);
+          startDate.setHours(0, 0, 0, 0);
+        } else if (selectedPeriod === "overall") {
+          apiPeriod = "monthly";
+          startDate = null;
+        }
+
+        const params = {
+          ...(startDate ? { startDate: startDate.toISOString() } : {}),
+          ...(endDate && selectedPeriod !== "overall" ? { endDate } : {}),
+          ...(selectedZone !== "all" ? { zoneId: selectedZone } : {}),
+        };
+
+        const [statsRes, revRes] = await Promise.allSettled([
+          getDashboardStats(params),
+          getRevenueAnalytics({ period: apiPeriod, ...params }),
+        ]);
+
+        if (isMounted) {
+          if (statsRes.status === "fulfilled" && statsRes.value?.success) {
+            setDashboardData(statsRes.value.data);
+          } else {
+            setDashboardData(null);
+          }
+
+          if (revRes.status === "fulfilled" && revRes.value?.success) {
+            const raw = revRes.value.data?.revenueData || [];
+            const sorted = [...raw].sort(
+              (a, b) => new Date(a._id || a.date) - new Date(b._id || b.date)
+            );
+            setRevenueAnalyticsData(sorted);
+          } else {
+            setRevenueAnalyticsData([]);
+          }
+        }
+      } catch (err) {
+        if (isMounted) {
+          setDashboardData(null);
+          setRevenueAnalyticsData([]);
+        }
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+
+    fetchStats();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedZone, selectedPeriod]);
+
+  // Extract core metrics
+  const stats = dashboardData?.stats || {};
+  const recentBookingsList = dashboardData?.recentBookings || [];
+
+  const revenueTotal = stats.totalRevenue || 0;
+  const totalBookingsCount = stats.totalBookings || 0;
+  const activeBookingsTotal = stats.pendingBookings || 0;
+  const completedBookings = stats.completedBookings || 0;
+  const cancelledBookings = stats.cancelledBookings || 0;
+  const pendingBookings = stats.pendingBookings || 0;
+
+  const totalUsers = stats.totalUsers || 0;
+  const totalVendors = stats.totalVendors || 0;
+  const pendingVendors = stats.pendingVendors || 0;
+
+  const finance = stats.finance || {};
+  const platformFeeTotal = finance.platformGross || 0;
+  const partnerNetPayout = finance.partnerNetPayout || 0;
+  const partnerGross = finance.partnerGross || 0;
+  const partnerTaxable = finance.partnerTaxable || 0;
+  const partnerGst = finance.partnerGst || 0;
+  const platformTaxable = finance.platformTaxable || 0;
+  const platformGst = finance.platformGst || 0;
+  const vendorCommission = finance.vendorCommission || 0;
+  const bookingCollections = finance.bookingCollections || revenueTotal;
+  const gstTotal = (platformGst || 0) + (partnerGst || 0);
+  const totalAdminEarnings = platformFeeTotal;
+
+  const pendingWithdrawals = stats.pendingWithdrawals || 0;
+  const pendingWithdrawalAmount = stats.pendingWithdrawalAmount || 0;
+  const pendingSettlements = stats.pendingSettlements || 0;
+  const pendingSettlementAmount = stats.pendingSettlementAmount || 0;
+
+  // Monthly data formatted for recharts
+  const monthlyData = useMemo(() => {
+    if (!revenueAnalyticsData || revenueAnalyticsData.length === 0) {
+      const monthNames = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+      ];
+      return monthNames.map((month) => ({ month, revenue: 0, orders: 0 }));
     }
+
+    return revenueAnalyticsData.map((item) => {
+      let label = item.date || item._id || "";
+      if (label.includes("-")) {
+        const parts = label.split("-");
+        if (parts.length === 2) {
+          const monthIndex = parseInt(parts[1], 10) - 1;
+          const monthNames = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+          ];
+          label = monthNames[monthIndex] || label;
+        } else if (parts.length === 3) {
+          const monthIndex = parseInt(parts[1], 10) - 1;
+          const monthNames = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+          ];
+          label = `${parts[2]} ${monthNames[monthIndex] || ""}`;
+        }
+      }
+      return {
+        month: label,
+        revenue: item.revenue || 0,
+        orders: item.bookings || item.orders || 0,
+      };
+    });
+  }, [revenueAnalyticsData]);
+
+  // Booking stats for Donut & States
+  const bookingStats = useMemo(() => {
+    return [
+      { label: "Completed", value: completedBookings, color: JUST_ORDER_CHART.success },
+      { label: "Active", value: activeBookingsTotal, color: JUST_ORDER_CHART.info },
+      { label: "Cancelled", value: cancelledBookings, color: JUST_ORDER_CHART.danger },
+      { label: "Pending", value: pendingBookings, color: JUST_ORDER_CHART.warning },
+    ];
+  }, [completedBookings, activeBookingsTotal, cancelledBookings, pendingBookings]);
+
+  const pieData = useMemo(() => {
+    return bookingStats.map((item) => ({
+      name: item.label,
+      value: item.value,
+      fill: item.color,
+    }));
+  }, [bookingStats]);
+
+  const periodLabel =
+    selectedPeriod === "overall"
+      ? "Overall"
+      : selectedPeriod === "today"
+      ? "Today's"
+      : `This ${selectedPeriod}'s`;
+
+  const totalRevenueHelper = [
+    `Platform: ${formatCurrency(platformFeeTotal)}`,
+    `GST: ${formatCurrency(gstTotal)}`,
+    `Partner Net: ${formatCurrency(partnerNetPayout)}`,
+  ].join(" + ");
+
+  const showInitialSkeleton = isLoading && !dashboardData;
+
+  const bookingRoutes = {
+    Completed: "/admin/home-service/bookings",
+    Active: "/admin/home-service/bookings",
+    Cancelled: "/admin/home-service/bookings",
+    Pending: "/admin/home-service/bookings",
   };
 
-  const onViewBooking = (booking) => {
-    if (booking?._id || booking?.id) navigate(`/admin/bookings/${booking._id || booking.id}`);
-  };
+  // Live signals activity feed from recent bookings
+  const activityFeed = useMemo(() => {
+    if (!recentBookingsList || recentBookingsList.length === 0) return [];
+    return recentBookingsList.slice(0, 15).map((b) => {
+      const isCompleted = b.status === "completed";
+      const isCancelled = b.status === "cancelled";
+      const isPending = b.status === "pending" || b.status === "requested";
+      const type = isCompleted
+        ? "order_delivered"
+        : isCancelled
+        ? "order_cancelled"
+        : isPending
+        ? "order_pending"
+        : "service";
+      const timeStr = b.createdAt
+        ? new Date(b.createdAt).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "Recent";
 
-  const statsCards = [
-    {
-      title: period === 'month' ? 'Monthly Revenue' : period === 'year' ? 'Yearly Revenue' : period === 'today' ? 'Today\'s Revenue' : period === 'week' ? 'Weekly Revenue' : 'Revenue',
-      value: formatCurrency(stats.totalRevenue || 0),
-      change: 0,
-      icon: FaRupeeSign,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-green-500 to-emerald-600',
-      cardBg: 'bg-gradient-to-br from-green-50 to-emerald-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/reports/revenue'
-    },
-    {
-      title: 'Pending Bookings',
-      value: (stats.activeBookings || 0).toLocaleString(),
-      change: 0,
-      icon: FiShoppingBag,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-orange-500 to-indigo-600',
-      cardBg: 'bg-gradient-to-br from-orange-50 to-indigo-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/reports/bookings'
-    },
-    {
-      title: 'Completed Bookings',
-      value: (stats.completedBookings || 0).toLocaleString(),
-      change: 0,
-      icon: FiActivity,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-purple-500 to-violet-600',
-      cardBg: 'bg-gradient-to-br from-purple-50 to-violet-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/reports/bookings'
-    },
-    {
-      title: 'New Users',
-      value: (stats.totalUsers || 0).toLocaleString(),
-      change: 0,
-      icon: FiUser,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-orange-500 to-amber-600',
-      cardBg: 'bg-gradient-to-br from-orange-50 to-amber-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/users/analytics'
-    },
-    {
-      title: 'Total Service Providers',
-      value: (stats.totalVendors || 0).toLocaleString(),
-      change: 0,
-      icon: FiBriefcase,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-teal-500 to-orange-600',
-      cardBg: 'bg-gradient-to-br from-teal-50 to-orange-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/vendors/all'
-    },
-  ];
-
-  const vendorStatsCards = [
-    {
-      title: 'Partner Gross Share',
-      value: formatCurrency(stats.finance?.partnerGross || 0),
-      icon: FiBriefcase,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-teal-500 to-emerald-600',
-      cardBg: 'bg-gradient-to-br from-teal-50 to-emerald-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/payments/vendors'
-    },
-    {
-      title: 'Partner Taxable Amount',
-      value: formatCurrency(stats.finance?.partnerTaxable || 0),
-      icon: FiFileText,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-orange-500 to-teal-600',
-      cardBg: 'bg-gradient-to-br from-orange-50 to-teal-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/payments/taxes'
-    },
-    {
-      title: 'Partner GST',
-      value: formatCurrency(stats.finance?.partnerGst || 0),
-      icon: FiPercent,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-amber-500 to-orange-600',
-      cardBg: 'bg-gradient-to-br from-amber-50 to-orange-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/payments/taxes'
-    },
-    {
-      title: 'Partner Net Payout',
-      value: formatCurrency(stats.finance?.partnerNetPayout || 0),
-      icon: FiTrendingDown,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-indigo-500 to-orange-600',
-      cardBg: 'bg-gradient-to-br from-indigo-50 to-orange-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/settlements/withdrawals'
-    },
-    {
-      title: 'Partner Commission Deductions',
-      value: formatCurrency(stats.finance?.vendorCommission || 0),
-      icon: FiPercent,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-orange-500 to-indigo-600',
-      cardBg: 'bg-gradient-to-br from-orange-50 to-indigo-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/commission'
-    },
-    {
-      title: 'Pending Withdrawals',
-      value: formatCurrency(stats.pendingWithdrawalAmount || 0),
-      subtitle: `${(stats.pendingWithdrawals || 0).toLocaleString()} requests`,
-      icon: FiClock,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-orange-500 to-red-500',
-      cardBg: 'bg-gradient-to-br from-orange-50 to-red-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/settlements/withdrawals'
-    }
-  ];
-
-  const adminStatsCards = [
-    {
-      title: 'Booking Collections',
-      value: formatCurrency(stats.finance?.bookingCollections || 0),
-      icon: FiCreditCard,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-sky-500 to-orange-600',
-      cardBg: 'bg-gradient-to-br from-sky-50 to-orange-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/payments/overview'
-    },
-    {
-      title: `${__hsBrandName()} Platform Fee`,
-      value: formatCurrency(stats.finance?.platformGross || 0),
-      icon: FaRupeeSign,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-violet-500 to-purple-600',
-      cardBg: 'bg-gradient-to-br from-violet-50 to-purple-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/payments/revenue'
-    },
-    {
-      title: `${__hsBrandName()} Taxable Amount`,
-      value: formatCurrency(stats.finance?.platformTaxable || 0),
-      icon: FiFileText,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-fuchsia-500 to-pink-600',
-      cardBg: 'bg-gradient-to-br from-fuchsia-50 to-pink-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/payments/revenue'
-    },
-    {
-      title: `${__hsBrandName()} GST`,
-      value: formatCurrency(stats.finance?.platformGst || 0),
-      icon: FiPercent,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-rose-500 to-red-600',
-      cardBg: 'bg-gradient-to-br from-rose-50 to-red-50',
-      iconBg: 'bg-white/20',
-      link: '/admin/payments/taxes'
-    },
-    {
-      title: 'Pending Settlements',
-      value: formatCurrency(stats.pendingSettlementAmount || 0),
-      subtitle: `${(stats.pendingSettlements || 0).toLocaleString()} requests`,
-      icon: FiClock,
-      color: 'text-white',
-      bgColor: 'bg-gradient-to-br from-slate-600 to-slate-800',
-      cardBg: 'bg-gradient-to-br from-slate-50 to-gray-100',
-      iconBg: 'bg-white/20',
-      link: '/admin/settlements/pending'
-    }
-  ];
-
-  const renderStatsCard = (card, index) => {
-    const Icon = card.icon;
-    const isPositive = (card.change || 0) >= 0;
-
-    return (
-      <motion.div
-        key={card.title}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: index * 0.08 }}
-        onClick={() => card.link && navigate(card.link)}
-        className={`${card.cardBg} rounded-xl p-3 sm:p-4 shadow-sm border border-transparent hover:shadow-md transition-all duration-300 relative overflow-hidden cursor-pointer group`}
-      >
-        <div className={`absolute top-0 right-0 w-24 h-24 ${card.bgColor} opacity-10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform`} />
-        <div className="flex items-center justify-between mb-2 sm:mb-3 relative z-10">
-          <div className={`${card.bgColor} ${card.iconBg} p-1.5 sm:p-2 rounded-lg shadow-sm`}><Icon className={`${card.color} text-base sm:text-lg`} /></div>
-          {card.change !== 0 && <div className={`text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-full ${isPositive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{isPositive ? '+' : ''}{Math.abs(card.change || 0)}%</div>}
-        </div>
-        <div className="relative z-10">
-          <h3 className="text-gray-600 text-[10px] sm:text-xs font-medium mb-0.5">{card.title}</h3>
-          <p className="text-gray-800 text-lg sm:text-xl font-bold">{card.value}</p>
-          {card.subtitle && <p className="mt-0.5 text-[10px] font-medium text-gray-500">{card.subtitle}</p>}
-        </div>
-      </motion.div>
-    );
-  };
+      return {
+        title: `Booking #${b.id || b._id?.slice?.(-6) || "N/A"} - ${
+          b.serviceType || "Home Service"
+        }`,
+        detail: `Customer: ${b.user?.name || "Customer"} • ${formatCurrency(
+          b.price || 0
+        )} • Status: ${b.status || "Active"}`,
+        time: timeStr,
+        type,
+        bookingId: b._id || b.id,
+      };
+    });
+  }, [recentBookingsList]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="space-y-4"
-    >
-      <div className="flex flex-col gap-3">
-        <div className="w-full">
-          <TimePeriodFilter
-            selectedPeriod={period}
-            onPeriodChange={setPeriod}
-            onExport={handleExportCsv}
-            customDates={customDates}
-            onCustomDateChange={setCustomDates}
+    <div className="just-order-theme-scope min-h-full bg-background">
+      <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8 max-w-[1600px]">
+        <div className="space-y-6">
+          <PageHeader
+            eyebrow="Admin Overview"
+            title="Operations Command"
+            description={`${periodLabel} performance across your service network`}
+            actions={
+              <>
+                {isLoading && (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
+                    <span className="h-2 w-2 animate-ping rounded-full bg-primary/70" />
+                    Updating metrics…
+                  </span>
+                )}
+                <Select value={selectedZone} onValueChange={setSelectedZone}>
+                  <SelectTrigger className="h-10 min-w-[160px] rounded-xl border-border bg-card text-foreground shadow-sm">
+                    <SelectValue placeholder="All zones" />
+                  </SelectTrigger>
+                  <SelectContent className="border-border bg-card text-foreground">
+                    <SelectItem value="all">All zones</SelectItem>
+                    {zones.map((zone) => (
+                      <SelectItem
+                        key={zone._id || zone.id}
+                        value={zone._id || zone.id}
+                      >
+                        {zone.zoneName || zone.name || "Unnamed Zone"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+                  <SelectTrigger className="h-10 min-w-[140px] rounded-xl border-border bg-card text-foreground shadow-sm">
+                    <SelectValue placeholder="Overall" />
+                  </SelectTrigger>
+                  <SelectContent className="border-border bg-card text-foreground">
+                    <SelectItem value="overall">Overall</SelectItem>
+                    <SelectItem value="today">Today</SelectItem>
+                    <SelectItem value="week">This week</SelectItem>
+                    <SelectItem value="month">This month</SelectItem>
+                    <SelectItem value="year">This year</SelectItem>
+                  </SelectContent>
+                </Select>
+              </>
+            }
           />
+
+          {/* Main KPI Grid */}
+          {showInitialSkeleton ? (
+            <KpiGridSkeleton count={8} />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                title="Gross revenue"
+                value={formatCurrency(revenueTotal)}
+                helper={`${periodLabel} transaction volume`}
+                icon={<ShoppingBag className="h-5 w-5" />}
+                to="/admin/home-service/reports"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Bookings processed"
+                value={activeBookingsTotal.toLocaleString("en-IN")}
+                helper="Bookings currently being processed"
+                icon={<Activity className="h-5 w-5" />}
+                to="/admin/home-service/bookings"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Platform fee"
+                value={formatCurrency(platformFeeTotal)}
+                helper={`Platform service fees: ${periodLabel}`}
+                icon={<CreditCard className="h-5 w-5" />}
+                to="/admin/home-service/payments/revenue"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Partner payouts"
+                value={formatCurrency(partnerNetPayout)}
+                helper={`Net payout to partners: ${periodLabel}`}
+                icon={<Truck className="h-5 w-5" />}
+                to="/admin/home-service/settlements"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="GST"
+                value={formatCurrency(gstTotal)}
+                helper={`Total tax collected: ${periodLabel}`}
+                icon={<Receipt className="h-5 w-5" />}
+                to="/admin/home-service/payments/gst"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Platform Total"
+                value={formatCurrency(totalAdminEarnings, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+                helper={totalRevenueHelper}
+                icon={<IndianRupee className="h-5 w-5" />}
+                to="/admin/home-service/payments/revenue"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Total service providers"
+                value={totalVendors.toLocaleString("en-IN")}
+                helper="Approved service partners"
+                icon={<Store className="h-5 w-5" />}
+                to="/admin/home-service/vendors/all"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Provider request pending"
+                value={pendingVendors.toLocaleString("en-IN")}
+                helper="Awaiting approval"
+                icon={<UserCheck className="h-5 w-5" />}
+                to="/admin/home-service/vendors/all"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Pending withdrawals"
+                value={formatCurrency(pendingWithdrawalAmount)}
+                helper={`${pendingWithdrawals} requests awaiting review`}
+                icon={<Clock className="h-5 w-5" />}
+                to="/admin/home-service/settlements/withdrawals"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Pending settlements"
+                value={formatCurrency(pendingSettlementAmount)}
+                helper={`${pendingSettlements} requests awaiting review`}
+                icon={<CreditCard className="h-5 w-5" />}
+                to="/admin/home-service/settlements/pending"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Total services"
+                value={totalServicesCount.toLocaleString("en-IN")}
+                helper="Active service categories"
+                icon={<Package className="h-5 w-5" />}
+                to="/admin/home-service/user-categories/templates/NORMAL_SERVICE/manage"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Total customers"
+                value={totalUsers.toLocaleString("en-IN")}
+                helper="Registered users"
+                icon={<UserCircle className="h-5 w-5" />}
+                to="/admin/home-service/users/all"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Pending bookings"
+                value={pendingBookings.toLocaleString("en-IN")}
+                helper="Bookings awaiting processing"
+                icon={<Clock className="h-5 w-5" />}
+                to="/admin/home-service/bookings"
+                canAccess={canAccessPath}
+              />
+              <StatCard
+                title="Completed bookings"
+                value={completedBookings.toLocaleString("en-IN")}
+                helper="Successfully fulfilled"
+                icon={<CheckCircle className="h-5 w-5" />}
+                to="/admin/home-service/bookings"
+                canAccess={canAccessPath}
+              />
+            </div>
+          )}
+
+          {/* Revenue trajectory + Booking mix */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <SectionCard
+              className="lg:col-span-2"
+              title="Revenue trajectory"
+              subtitle="Commission and gross revenue with monthly booking volume"
+            >
+              <div className="h-80 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <AreaChart
+                    data={monthlyData}
+                    margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop
+                          offset="5%"
+                          stopColor={JUST_ORDER_CHART.primary}
+                          stopOpacity={0.22}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor={JUST_ORDER_CHART.primary}
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="4 4"
+                      stroke={JUST_ORDER_CHART.grid}
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      stroke={JUST_ORDER_CHART.axis}
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                    />
+                    <YAxis
+                      stroke={JUST_ORDER_CHART.axis}
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      width={48}
+                    />
+                    <Tooltip
+                      cursor={JUST_ORDER_CHART.tooltip.cursor}
+                      contentStyle={JUST_ORDER_CHART.tooltip.contentStyle}
+                      labelStyle={JUST_ORDER_CHART.tooltip.labelStyle}
+                      itemStyle={JUST_ORDER_CHART.tooltip.itemStyle}
+                    />
+                    <Legend iconType="circle" formatter={legendFormatter} />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke={JUST_ORDER_CHART.primary}
+                      strokeWidth={2.5}
+                      fillOpacity={1}
+                      fill="url(#revFill)"
+                      name="Gross revenue"
+                    />
+                    <Bar
+                      dataKey="orders"
+                      fill={JUST_ORDER_CHART.info}
+                      radius={[6, 6, 0, 0]}
+                      name="Bookings"
+                      barSize={10}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              title="Booking mix"
+              subtitle="Distribution by state"
+              action={
+                <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                  {bookingStats.reduce((s, o) => s + o.value, 0)} bookings
+                </span>
+              }
+            >
+              <div className="h-72 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={60}
+                      outerRadius={90}
+                      paddingAngle={4}
+                    >
+                      {pieData.map((entry, index) => (
+                        <Cell key={index} fill={entry.fill} stroke="none" />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={JUST_ORDER_CHART.tooltip.contentStyle}
+                      labelStyle={JUST_ORDER_CHART.tooltip.labelStyle}
+                      itemStyle={JUST_ORDER_CHART.tooltip.itemStyle}
+                    />
+                    <Legend iconType="circle" formatter={legendFormatter} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {bookingStats.map((item) => (
+                  <div
+                    key={item.label}
+                    onClick={() =>
+                      navigate(
+                        bookingRoutes[item.label] ||
+                          "/admin/home-service/bookings"
+                      )
+                    }
+                    className="group flex cursor-pointer items-center justify-between rounded-xl border border-border bg-card px-3 py-2 transition-all hover:border-primary/30 hover:bg-secondary/60"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full transition-transform group-hover:scale-125"
+                        style={{ background: item.color }}
+                      />
+                      <p className="text-sm text-foreground">{item.label}</p>
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {item.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          </div>
+
+          {/* Momentum + Live signals + Booking states */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <SectionCard
+              title="Momentum snapshot"
+              action={
+                <span className="text-xs text-muted-foreground">
+                  Summary: {totalBookingsCount} Bookings
+                </span>
+              }
+            >
+              <div className="h-64 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <BarChart
+                    data={monthlyData.slice(-6)}
+                    margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="4 4"
+                      stroke={JUST_ORDER_CHART.grid}
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      stroke={JUST_ORDER_CHART.axis}
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                    />
+                    <YAxis
+                      stroke={JUST_ORDER_CHART.axis}
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      width={40}
+                    />
+                    <Tooltip
+                      cursor={JUST_ORDER_CHART.tooltip.cursor}
+                      contentStyle={JUST_ORDER_CHART.tooltip.contentStyle}
+                      labelStyle={JUST_ORDER_CHART.tooltip.labelStyle}
+                      itemStyle={JUST_ORDER_CHART.tooltip.itemStyle}
+                    />
+                    <Legend iconType="circle" formatter={legendFormatter} />
+                    <Bar
+                      dataKey="orders"
+                      fill={JUST_ORDER_CHART.primary}
+                      radius={[8, 8, 0, 0]}
+                      name="Bookings"
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              title="Live signals"
+              subtitle="Ops notes and service health"
+              flush
+            >
+              <div className="just-order-scroll h-[300px] space-y-3 overflow-y-auto p-5">
+                {activityFeed.length === 0 ? (
+                  <EmptyState
+                    icon={<Activity className="h-10 w-10" />}
+                    title="No recent signals"
+                    description="Live operational updates will appear here as they happen."
+                  />
+                ) : (
+                  activityFeed.map((item, idx) => {
+                    const getIcon = (type) => {
+                      switch (type) {
+                        case "order_pending":
+                          return (
+                            <Clock className="h-4 w-4 text-[var(--just-order-warning)]" />
+                          );
+                        case "order_delivered":
+                          return (
+                            <CheckCircle className="h-4 w-4 text-[var(--just-order-success)]" />
+                          );
+                        case "order_cancelled":
+                          return (
+                            <XCircle className="h-4 w-4 text-[var(--just-order-danger)]" />
+                          );
+                        default:
+                          return (
+                            <Activity className="h-4 w-4 text-muted-foreground" />
+                          );
+                      }
+                    };
+
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() => navigate("/admin/home-service/bookings")}
+                        className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card px-3 py-3 transition-all hover:border-primary/30 hover:bg-secondary/50"
+                      >
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+                          {getIcon(item.type)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {item.title}
+                            </p>
+                            <span className="whitespace-nowrap text-[10px] text-muted-foreground">
+                              {item.time}
+                            </span>
+                          </div>
+                          <p className="line-clamp-1 text-xs text-muted-foreground">
+                            {item.detail}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              title="Booking states"
+              subtitle="Quick glance by status"
+            >
+              <div className="grid gap-3">
+                {bookingStats.map((item) => (
+                  <div
+                    key={item.label}
+                    onClick={() =>
+                      navigate(
+                        bookingRoutes[item.label] ||
+                          "/admin/home-service/bookings"
+                      )
+                    }
+                    className="group flex cursor-pointer items-center justify-between rounded-xl border border-border bg-card px-3 py-3 transition-all hover:border-primary/30 hover:bg-secondary/50"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold transition-transform group-hover:scale-110"
+                        style={{
+                          background: `${item.color}1A`,
+                          color: item.color,
+                        }}
+                      >
+                        {item.label.slice(0, 2).toUpperCase()}
+                      </span>
+                      <div>
+                        <p className="text-sm text-foreground group-hover:font-medium">
+                          {item.label}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Tracked in {selectedPeriod}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {item.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          </div>
+
+          {/* Service Provider & Platform Finance Breakdown */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <SectionCard
+              title="Service Provider / Partner Finance"
+              subtitle="Partner gross, taxable amount, GST, and payouts"
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <StatCard
+                  title="Partner Gross"
+                  value={formatCurrency(partnerGross)}
+                  helper="Base earnings"
+                  icon={<Store className="h-4 w-4" />}
+                  to="/admin/home-service/payments/vendors"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Partner Taxable"
+                  value={formatCurrency(partnerTaxable)}
+                  helper="Taxable base"
+                  icon={<FileText className="h-4 w-4" />}
+                  to="/admin/home-service/payments/taxes"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Partner GST"
+                  value={formatCurrency(partnerGst)}
+                  helper="Tax deducted"
+                  icon={<Percent className="h-4 w-4" />}
+                  to="/admin/home-service/payments/gst"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Partner Net Payout"
+                  value={formatCurrency(partnerNetPayout)}
+                  helper="Disbursable"
+                  icon={<TrendingDown className="h-4 w-4" />}
+                  to="/admin/home-service/settlements/withdrawals"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Commission Deducted"
+                  value={formatCurrency(vendorCommission)}
+                  helper="Platform fees"
+                  icon={<Percent className="h-4 w-4" />}
+                  to="/admin/home-service/commission"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Pending Withdrawals"
+                  value={formatCurrency(pendingWithdrawalAmount)}
+                  helper={`${pendingWithdrawals} requests`}
+                  icon={<Clock className="h-4 w-4" />}
+                  to="/admin/home-service/settlements/withdrawals"
+                  canAccess={canAccessPath}
+                />
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              title="Admin Platform Finance"
+              subtitle="Collections, platform margins, GST, and pending settlements"
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <StatCard
+                  title="Collections"
+                  value={formatCurrency(bookingCollections)}
+                  helper="Gross collections"
+                  icon={<CreditCard className="h-4 w-4" />}
+                  to="/admin/home-service/payments/overview"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Platform Fee"
+                  value={formatCurrency(platformFeeTotal)}
+                  helper="Admin margin"
+                  icon={<IndianRupee className="h-4 w-4" />}
+                  to="/admin/home-service/payments/revenue"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Platform Taxable"
+                  value={formatCurrency(platformTaxable)}
+                  helper="Net taxable"
+                  icon={<FileText className="h-4 w-4" />}
+                  to="/admin/home-service/payments/revenue"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Platform GST"
+                  value={formatCurrency(platformGst)}
+                  helper="Tax payable"
+                  icon={<Percent className="h-4 w-4" />}
+                  to="/admin/home-service/payments/gst"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Pending Settlements"
+                  value={formatCurrency(pendingSettlementAmount)}
+                  helper={`${pendingSettlements} requests`}
+                  icon={<Clock className="h-4 w-4" />}
+                  to="/admin/home-service/settlements/pending"
+                  canAccess={canAccessPath}
+                />
+                <StatCard
+                  title="Total Margin Net"
+                  value={formatCurrency(totalAdminEarnings)}
+                  helper="Net admin earnings"
+                  icon={<IndianRupee className="h-4 w-4" />}
+                  to="/admin/home-service/reports"
+                  canAccess={canAccessPath}
+                />
+              </div>
+            </SectionCard>
+          </div>
         </div>
       </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {statsCards.map(renderStatsCard)}
-      </div>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-bold text-gray-800">Service Provider / Partner Finance</h2>
-          <p className="text-xs text-gray-500">Partner share, GST, deductions, and payout requests for the selected period</p>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {vendorStatsCards.map((card, index) => renderStatsCard(card, index + statsCards.length))}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-base font-bold text-gray-800">{__hsBrandName()} Admin Finance</h2>
-          <p className="text-xs text-gray-500">Customer collections, platform fee, GST, and service provider settlements for the selected period</p>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {adminStatsCards.map((card, index) => renderStatsCard(card, index + statsCards.length + vendorStatsCards.length))}
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <RevenueLineChart data={revenueData} period={period} />
-        <BookingsBarChart data={revenueData} period={period} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <BookingStatusPieChart bookings={recentBookingsList} />
-        <PaymentBreakdownPieChart bookings={recentBookingsList} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4">
-        <RevenueVsBookingsChart data={revenueData} period={period} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4">
-        <CustomerGrowthAreaChart timelineData={revenueData} bookings={recentBookingsList} period={period} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <TopServices
-          bookings={recentBookingsList}
-          periodLabel="Top Booked Services (Recent)"
-        />
-        <RecentBookings bookings={recentBookingsList} onViewBooking={onViewBooking} />
-      </div>
-    </motion.div>
+    </div>
   );
-};
+}
 
-export default AdminDashboard;
-
+function legendFormatter(value) {
+  return <span style={{ color: "#1A1A1A", fontSize: 12 }}>{value}</span>;
+}

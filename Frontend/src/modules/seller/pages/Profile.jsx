@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import SellerPageHeader from "../components/SellerPageHeader";
 import {
   Shield,
   Edit2,
@@ -420,16 +421,10 @@ const SellerProfile = () => {
 
   return (
     <div className="space-y-4 px-3.5 md:px-4 max-w-5xl md:max-w-none mx-auto w-full pb-20">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/60 mb-1">
-        <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#1c1c1e] tracking-tight">
-            Seller Profile
-          </h1>
-          <p className="text-xs font-normal text-slate-500 mt-0.5">
-            Manage your store details, documents, banking, and location.
-          </p>
-        </div>
-      </div>
+      <SellerPageHeader
+        title="Seller Profile"
+        description="Manage your store details, documents, banking, and location."
+      />
 
       <div className="rounded-xl border border-slate-200/80 bg-gradient-to-r from-rose-50/70 via-white to-amber-50/60 p-3 sm:p-4 shadow-xs flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">

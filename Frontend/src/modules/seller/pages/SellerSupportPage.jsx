@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import SellerPageHeader from "../components/SellerPageHeader";
 import { ChevronDown, ChevronUp, Search, HelpCircle } from 'lucide-react';
 import { useSettings } from '@core/context/SettingsContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -50,16 +51,10 @@ const SellerSupportPage = () => {
     return (
         <div className="space-y-4 px-3.5 md:px-4 max-w-5xl md:max-w-none mx-auto w-full pb-20">
             <BlurFade delay={0.1}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/60 mb-1">
-                    <div>
-                        <h1 className="text-lg sm:text-xl font-semibold text-[#1c1c1e] tracking-tight">
-                            Help Center & FAQs
-                        </h1>
-                        <p className="text-xs font-normal text-slate-500 mt-0.5">
-                            Find quick answers to common merchant queries, order flows, and payments.
-                        </p>
-                    </div>
-                </div>
+                <SellerPageHeader
+                    title="Help Center & FAQs"
+                    description="Find quick answers to common merchant queries, order flows, and payments."
+                />
             </BlurFade>
 
             <BlurFade delay={0.2}>

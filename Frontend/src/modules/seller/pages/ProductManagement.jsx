@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import SellerPageHeader from "../components/SellerPageHeader";
 import Card from "@shared/components/ui/Card";
 import Badge from "@shared/components/ui/Badge";
 import {
@@ -50,52 +51,55 @@ const ProductMobileCard = React.memo(({
     ? (Number(firstVariant.salePrice) > 0 ? firstVariant.salePrice : firstVariant.price)
     : (p.salePrice || p.price);
   return (
-    <div className="flex items-center gap-3 p-3 hover:bg-slate-50 transition-colors">
-      <div className="h-14 w-14 rounded-xl overflow-hidden bg-slate-100 ring-1 ring-slate-200 shrink-0">
-        <img
-          src={firstVariant?.images?.[0] || p.mainImage || p.image || "https://images.unsplash.com/photo-1550989460-0adf9ea622e2"}
-          alt={p.name}
-          className="h-full w-full object-cover"
-          loading="lazy"
-        />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-slate-900 truncate">{p.name}</p>
-        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          <span className="text-xs text-slate-500 font-medium">{p.categoryId?.name || "N/A"}</span>
-          <span className="text-[10px] text-slate-400">•</span>
-          <span className="text-xs font-bold text-slate-900">₹{cardPrice}</span>
+    <div className="p-3.5">
+      <div className="flex gap-3">
+        <div className="h-16 w-16 rounded-xl overflow-hidden bg-slate-100 ring-1 ring-slate-200 shrink-0">
+          <img
+            src={firstVariant?.images?.[0] || p.mainImage || p.image || "https://images.unsplash.com/photo-1550989460-0adf9ea622e2"}
+            alt={p.name}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
         </div>
-        <div className="flex items-center gap-2 mt-1">
-          <span className={cn(
-            "text-[10px] font-bold px-1.5 py-0.5 rounded",
-            totalStock === 0 ? "bg-rose-50 text-rose-600" : totalStock <= 10 ? "bg-amber-50 text-amber-600" : "bg-emerald-50 text-emerald-600"
-          )}>Stock: {totalStock}</span>
-          {p.variants?.length > 0 && (
-            <button
-              onClick={() => { setViewingVariants(p); setIsVariantsViewModalOpen(true); }}
-              className="text-[10px] font-bold text-primary bg-primary/5 px-1.5 py-0.5 rounded">
-              {p.variants.length} variants
-            </button>
-          )}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">{p.name}</p>
+          <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">{p.categoryId?.name || "N/A"}</p>
+          <div className="flex items-center justify-between gap-2 mt-1.5">
+            <span className="text-base font-black text-slate-900">₹{cardPrice}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {p.variants?.length > 0 && (
+                <button
+                  onClick={() => { setViewingVariants(p); setIsVariantsViewModalOpen(true); }}
+                  className="text-[10px] font-bold text-primary bg-primary/5 px-1.5 py-0.5 rounded">
+                  {p.variants.length} variants
+                </button>
+              )}
+              <span className={cn(
+                "text-[10px] font-bold px-1.5 py-0.5 rounded",
+                totalStock === 0 ? "bg-rose-50 text-rose-600" : totalStock <= 10 ? "bg-amber-50 text-amber-600" : "bg-emerald-50 text-emerald-600"
+              )}>Stock: {totalStock}</span>
+            </div>
+          </div>
         </div>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="grid grid-cols-3 gap-2 mt-3">
         <button
           onClick={() => openEditModal(p, true)}
-          className="p-2 hover:bg-slate-100 hover:text-slate-600 rounded-lg transition-all text-slate-400 shadow-sm ring-1 ring-slate-200"
-          title="View Details">
-          <HiOutlineEye className="h-4 w-4" />
+          className="flex items-center justify-center gap-1.5 py-2 rounded-xl ring-1 ring-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+          <HiOutlineEye className="h-3.5 w-3.5" />
+          View
         </button>
         <button
           onClick={() => openEditModal(p, false)}
-          className="p-2 hover:bg-white hover:text-primary rounded-lg transition-all text-slate-600 shadow-sm ring-1 ring-slate-200">
-          <HiOutlinePencilSquare className="h-4 w-4" />
+          className="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-primary/10 text-primary text-xs font-bold active:scale-95 transition-all">
+          <HiOutlinePencilSquare className="h-3.5 w-3.5" />
+          Edit
         </button>
         <button
           onClick={() => handleDeleteClick(p)}
-          className="p-2 hover:bg-rose-50 hover:text-rose-600 rounded-lg transition-all text-slate-600 shadow-sm ring-1 ring-slate-200">
-          <HiOutlineTrash className="h-4 w-4" />
+          className="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold active:scale-95 transition-all">
+          <HiOutlineTrash className="h-3.5 w-3.5" />
+          Delete
         </button>
       </div>
     </div>
@@ -629,37 +633,34 @@ const ProductManagement = () => {
   }, []);
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-4 sm:space-y-6 pb-16">
       <BlurFade delay={0.1}>
-        {/* Page Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2 text-slate-900">
-              Product List
-              <Badge
-                variant="primary"
-                className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-primary/10 text-primary">
-                Live
-              </Badge>
-            </h1>
-            <p className="text-slate-600 text-base mt-0.5">
-              Track your items, prices, and how many are left in stock.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
+        <SellerPageHeader
+          title="Product List"
+          badge={
+            <Badge
+              variant="primary"
+              className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-primary/10 text-primary">
+              Live
+            </Badge>
+          }
+          description="Track your items, prices, and how many are left in stock."
+          actions={
+          <div className="flex w-full items-center gap-3 sm:w-auto">
             <ShimmerButton
               onClick={() => navigate("/seller/products/add")}
-              className="px-6 py-2.5 rounded-lg text-xs font-bold shadow-xl flex items-center space-x-2 text-white"
+              className="w-full justify-center sm:w-auto px-6 py-2.5 rounded-lg text-xs font-bold shadow-xl flex items-center space-x-2 text-white"
               background="#FF6A00">
               <HiOutlinePlus className="h-4 w-4 mr-2" />
               <span>ADD NEW PRODUCT</span>
             </ShimmerButton>
           </div>
-        </div>
+          }
+        />
       </BlurFade>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           {
             label: "All Items",
@@ -714,20 +715,20 @@ const ProductManagement = () => {
                         ? "#fffbeb"
                         : "#fff1f2"
                 }>
-                <div className="flex items-center gap-3 p-4 relative z-10">
+                <div className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4 relative z-10">
                   <div
                     className={cn(
-                      "h-12 w-12 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110 duration-300 shadow-sm",
+                      "h-10 w-10 sm:h-12 sm:w-12 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110 duration-300 shadow-sm shrink-0",
                       stat.bg,
                       stat.color,
                     )}>
-                    <stat.icon className="h-6 w-6" />
+                    <stat.icon className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-600 uppercase tracking-widest">
+                  <div className="min-w-0">
+                    <p className="text-[10px] sm:text-xs font-bold text-slate-600 uppercase tracking-wide sm:tracking-widest truncate">
                       {stat.label}
                     </p>
-                    <h4 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                    <h4 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
                       {stat.val}
                     </h4>
                   </div>
@@ -949,6 +950,7 @@ const ProductManagement = () => {
 
       <div className="mt-4">
         <Pagination
+          className="flex-col gap-2 sm:flex-row sm:gap-4"
           page={page}
           totalPages={Math.ceil(total / pageSize) || 1}
           total={total}

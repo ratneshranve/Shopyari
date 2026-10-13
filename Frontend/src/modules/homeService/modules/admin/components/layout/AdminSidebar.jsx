@@ -109,7 +109,6 @@ const getChildRoute = (parentRoute, childName) => {
     },
     "/admin/bookings": {
       "All Bookings": "/admin/bookings",
-      "Create Booking": "/admin/bookings/create-self",
       "Booking Tracking": "/admin/bookings/tracking",
       "Booking Notifications": "/admin/bookings/notifications",
       "Instant Booking": "/admin/bookings/instant",

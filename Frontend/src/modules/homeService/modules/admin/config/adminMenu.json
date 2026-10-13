@@ -183,7 +183,6 @@
     ],
     "children": [
       "All Bookings",
-      "Create Booking",
       "Booking Tracking",
       "Booking Notifications",
       "Instant Booking",

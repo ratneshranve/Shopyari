@@ -299,7 +299,15 @@ const PremiumCategoryPage = () => {
         }));
 
         setCategories(mapped);
-        const found = mapped.find((item) => item.slug === slug || item.id === slug || item.title?.toLowerCase() === String(slug).toLowerCase());
+        // Slugs are the canonical route key. A group/home card can legitimately have the
+        // same title as one of its mapped categories (for example "Electrician" with the
+        // slugs `electrician-box` and `electrician`). If title matching happens in the same
+        // `find`, whichever record is returned first wins and `/category/electrician` can
+        // accidentally load the group, leaking subcategories from its other mappings.
+        const normalizedSlug = String(slug || '').toLowerCase();
+        const found = mapped.find((item) =>
+          String(item.slug || '').toLowerCase() === normalizedSlug || String(item.id || '') === String(slug || '')
+        ) || mapped.find((item) => item.title?.toLowerCase() === normalizedSlug);
         if (found) {
           setActiveCategory(found);
         } else if (mapped.length) {
