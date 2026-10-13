@@ -257,3 +257,27 @@ export const registrationRateLimiter = rateLimit({
         message: 'Too many registration attempts. Please try again later.'
     }
 });
+
+/**
+ * QR Security public scan page. No login, printed on stickers in public places,
+ * so it is the most guessable surface in the app. Reads are generous enough for
+ * a crowd at a parking lot scanning different cars; writes (alerts) are tight
+ * because each one can cost an SMS. Per-tag limits live in the service.
+ */
+export const securityPublicReadLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: config.nodeEnv === 'development' ? 300 : 30,
+    ...commonLimiterOptions,
+    store: new LazyRedisStore('rl:secread:'),
+    keyGenerator: (req) => normaliseIp(req.ip),
+    message: { success: false, message: 'Too many scans. Please wait a minute.' },
+});
+
+export const securityPublicWriteLimiter = rateLimit({
+    windowMs: 10 * 60 * 1000,
+    max: config.nodeEnv === 'development' ? 100 : 6,
+    ...commonLimiterOptions,
+    store: new LazyRedisStore('rl:secwrite:'),
+    keyGenerator: (req) => normaliseIp(req.ip),
+    message: { success: false, message: 'Too many alerts from this device. Please try again later.' },
+});

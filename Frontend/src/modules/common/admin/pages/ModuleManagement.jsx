@@ -10,6 +10,7 @@ import {
   UtensilsCrossed,
   Wrench,
   HardHat,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { adminAPI } from "@/services/api";
@@ -78,6 +79,17 @@ const MODULE_CARDS = [
     iconActiveClass: "bg-orange-500 text-white",
     toggleActiveClass: "bg-orange-500",
     glowClass: "bg-orange-500",
+  },
+  {
+    key: "security",
+    title: "QR Security",
+    description:
+      "Scan-to-alert QR tags for vehicles, family and items, plus hired-driver passes and live location. Off stops new tags and invites; owners can still pause tags and remove drivers.",
+    icon: ShieldCheck,
+    activeClass: "border-stone-300 bg-stone-50/80",
+    iconActiveClass: "bg-stone-900 text-amber-300",
+    toggleActiveClass: "bg-stone-900",
+    glowClass: "bg-amber-500",
   },
 ];
 

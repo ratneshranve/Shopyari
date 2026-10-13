@@ -13,6 +13,7 @@ import { startRideDispatchCron } from './src/modules/taxi/cron/rideDispatch.cron
 import { startTripDispatchCron } from './src/modules/porter/cron/tripDispatch.cron.js';
 import { startConstructionDocumentExpiryCron } from './src/modules/construction/cron/documentExpiry.cron.js';
 import { startConstructionPipelineCron, startConstructionProjectCron, startConstructionScoreCron } from './src/modules/construction/cron/pipeline.cron.js';
+import { startSecurityCron } from './src/modules/security/cron/security.cron.js';
 
 import { logger } from './src/utils/logger.js';
 import { initializeFirebaseRealtime } from './src/config/firebase.js';
@@ -173,6 +174,10 @@ const startServer = async () => {
         // (BRD W18). Runs after the project sweep, because disputes resolved and
         // retentions released there are inputs to the score.
         startConstructionScoreCron();
+
+        // QR Security: end driver duty sessions whose phone went silent, so an
+        // owner never watches a frozen marker.
+        startSecurityCron();
 
         // Home Service booking offers are swept by its own scheduler (modules/home-service,
         // started with the Socket.IO server above).

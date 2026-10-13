@@ -40,6 +40,7 @@ import driverOnboardingAdminRoutes from "../modules/common/routes/driverOnboardi
 import porterRoutes from "../modules/porter/routes/porter.routes.js";
 import taxiRoutes from "../modules/taxi/routes/taxi.routes.js";
 import constructionRoutes from "../modules/construction/routes/construction.routes.js";
+import securityRoutes from "../modules/security/routes/security.routes.js";
 import locationRoutes from "../core/location/location.routes.js";
 import { cacheResponse } from "../middleware/cache.js";
 import { CACHE_PREFIX, CACHE_TTL } from "../config/cacheKeys.js";
@@ -170,6 +171,7 @@ const requireCjs = createRequire(import.meta.url);
 const { createHomeServiceRouter } = requireCjs("../modules/home-service/index.js");
 router.use("/v1/home-service", createHomeServiceRouter());
 router.use("/v1/construction", constructionRoutes);
+router.use("/v1/security", securityRoutes);
 router.use("/v1/seller", sellerRoutes);
 
 // router.get('/v1/env/public', getPublicEnvController);

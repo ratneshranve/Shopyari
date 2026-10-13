@@ -12,6 +12,7 @@ const DEFAULT_MODULES = {
   porter: true,
   taxi: true,
   serviceProvider: true,
+  security: true,
 };
 
 let cache = { at: 0, modules: { ...DEFAULT_MODULES } };

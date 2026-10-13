@@ -141,6 +141,9 @@ const globalSettingsSchema = new mongoose.Schema(
        * because a construction project runs for months, not minutes.
        */
       construction: { type: Boolean, default: false },
+      /** QR Security. Turning it off stops new assets, invites and duty starts;
+       *  owners can still read alerts, pause tags and revoke drivers. */
+      security: { type: Boolean, default: true },
     },
     vehicleConfigurations: {
       type: [vehicleConfigurationSchema],

@@ -30,6 +30,7 @@ const HomeServiceAdminApp = lazy(() =>
 const ConstructionAdminRoutes = lazy(
   () => import("@/modules/construction/admin/routes/index"),
 );
+const SecurityAdminRoutes = lazy(() => import("@/modules/security/admin/routes"));
 const NewRefundRequests = lazy(
   () => import("@food/pages/admin/refunds/NewRefundRequests"),
 );
@@ -461,6 +462,9 @@ export default function AdminRouter() {
               so the Build tab resolves instead of hitting the catch-all below,
               which redirects unknown admin paths to /admin/food. */}
           <Route path="construction/*" element={<ConstructionAdminRoutes />} />
+
+          {/* QR Security admin */}
+          <Route path="security/*" element={<SecurityAdminRoutes />} />
 
           {/* Global Application Settings (Common Module) */}
           <Route path="global-settings">

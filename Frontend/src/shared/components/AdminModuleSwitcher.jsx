@@ -4,8 +4,8 @@ import { CarTaxiFront, ClipboardCheck, HardHat, Package, ShieldCheck, ShoppingBa
 import { cn } from "@/lib/utils";
 import { useEnabledModules } from "@/modules/common/hooks/useEnabledModules";
 
-// Tab order matches the service picker. Security System and AMC
-// have no admin section yet, so they have no tab.
+// Tab order matches the service picker. AMC has no admin section yet,
+// so its tab is shown but disabled.
 const ADMIN_MODULES = [
   {
     key: "construction",
@@ -19,12 +19,11 @@ const ADMIN_MODULES = [
   {
     key: "security",
     moduleKey: "security",
-    label: "Security System",
+    label: "QR Security",
     shortLabel: "Security",
     path: "/admin/security",
     icon: ShieldCheck,
     active: (pathname) => pathname.startsWith("/admin/security"),
-    comingSoon: true,
   },
   {
     key: "serviceProvider",

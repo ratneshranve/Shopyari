@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3A3226"/>
+      <stop offset="0.55" stop-color="#1F1C18"/>
+      <stop offset="1" stop-color="#141210"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.62" cy="0.3" r="0.55">
+      <stop offset="0" stop-color="#C9A04A" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#C9A04A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8C27A" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#E8C27A" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#E8C27A" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <rect width="600" height="600" fill="url(#glow)"/>
+
+  <!-- Sticker card holding a QR -->
+  <g transform="translate(150 70) rotate(-6 150 150)">
+    <rect x="0" y="0" width="300" height="300" rx="34" fill="#FBF8F3"/>
+    <rect x="0" y="0" width="300" height="52" rx="34" fill="#1C1A17"/>
+    <rect x="0" y="30" width="300" height="22" fill="#1C1A17"/>
+    <text x="150" y="35" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="800" letter-spacing="2" fill="#E8C27A">SCAN TO ALERT</text>
+    <g fill="#1C1A17" transform="translate(52 72)">
+      <!-- finder patterns -->
+      <path d="M0 0h56v56H0zM10 10v36h36V10zM18 18h20v20H18z" fill-rule="evenodd"/>
+      <path d="M140 0h56v56h-56zM150 10v36h36V10zM158 18h20v20h-20z" fill-rule="evenodd"/>
+      <path d="M0 140h56v56H0zM10 150v36h36v-36zM18 158h20v20H18z" fill-rule="evenodd"/>
+      <!-- modules -->
+      <rect x="68" y="0" width="14" height="14"/><rect x="96" y="0" width="14" height="14"/><rect x="110" y="14" width="14" height="14"/>
+      <rect x="68" y="28" width="28" height="14"/><rect x="110" y="42" width="14" height="14"/><rect x="82" y="56" width="14" height="14"/>
+      <rect x="0" y="70" width="14" height="14"/><rect x="28" y="70" width="28" height="14"/><rect x="68" y="70" width="14" height="28"/>
+      <rect x="110" y="70" width="28" height="14"/><rect x="152" y="70" width="14" height="14"/><rect x="182" y="70" width="14" height="14"/>
+      <rect x="14" y="98" width="14" height="14"/><rect x="42" y="98" width="14" height="14"/><rect x="96" y="98" width="42" height="14"/>
+      <rect x="166" y="98" width="30" height="14"/><rect x="0" y="112" width="14" height="14"/><rect x="68" y="112" width="14" height="14"/>
+      <rect x="138" y="112" width="14" height="28"/><rect x="28" y="126" width="28" height="14"/><rect x="96" y="126" width="28" height="14"/>
+      <rect x="166" y="126" width="14" height="14"/><rect x="68" y="140" width="28" height="14"/><rect x="152" y="154" width="44" height="14"/>
+      <rect x="68" y="168" width="14" height="28"/><rect x="96" y="168" width="14" height="14"/><rect x="124" y="168" width="14" height="28"/>
+      <rect x="152" y="182" width="14" height="14"/><rect x="182" y="182" width="14" height="14"/><rect x="96" y="182" width="14" height="14"/>
+    </g>
+  </g>
+
+  <!-- Scan beam -->
+  <rect x="120" y="205" width="360" height="6" rx="3" fill="url(#beam)"/>
+
+  <!-- Shield badge -->
+  <g transform="translate(398 236)">
+    <circle cx="44" cy="44" r="44" fill="#C9A04A"/>
+    <path d="M44 18l22 8v16c0 14-9.5 25-22 30-12.5-5-22-16-22-30V26z" fill="#1C1A17"/>
+    <path d="M34 45l7 7 14-15" fill="none" stroke="#E8C27A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

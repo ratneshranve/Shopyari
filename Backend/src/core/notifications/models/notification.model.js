@@ -49,6 +49,9 @@ const notificationSchema = new mongoose.Schema(
                 'STAGE_DELAYED',        // a target date passed (C18)
                 'PROJECT_STATUS',       // admin put a project on hold, reassigned, closed (A6)
                 'MATERIAL_DELIVERY',    // a material request was quoted, dispatched or delivered
+                // QR Security
+                'SECURITY_ALERT',       // someone scanned an owner's QR and sent an alert
+                'SECURITY_DRIVER',      // driver invite, accept, duty start/stop, pass verified
             ],
             default: 'ADMIN_BROADCAST',
             index: true

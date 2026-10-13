@@ -49,6 +49,9 @@ const ConstructionMyProjects = lazy(() => import('../modules/construction/user/p
 const ConstructionProjectDetail = lazy(() => import('../modules/construction/user/pages/ProjectDetail'))
 const ConstructionProfile = lazy(() => import('../modules/construction/user/pages/Profile'))
 const ContractorApp = lazy(() => import('../modules/construction/contractor/routes'))
+const SecurityApp = lazy(() => import('../modules/security/routes'))
+const SecurityScanPage = lazy(() => import('../modules/security/public/ScanPage'))
+const SecurityVerifyDriver = lazy(() => import('../modules/security/public/VerifyDriver'))
 const SellerApp = lazy(() => import('../modules/seller/routes'))
 
 
@@ -236,6 +239,27 @@ const AppRoutes = () => {
             is mid-review must still be able to sign in and see their status even
             if the module is briefly switched off. The API still enforces the flag. */}
         <Route path="/contractor/*" element={<ContractorApp />} />
+
+        {/* QR Security public pages — what a stranger's phone opens after scanning
+            a sticker or a driver's pass. No login, no module guard, no app chrome:
+            a printed sticker must always land somewhere sensible, even when the
+            module is switched off (the API then answers "unavailable"). */}
+        <Route path="/s/d/:token" element={<Suspense fallback={null}><SecurityVerifyDriver /></Suspense>} />
+        <Route path="/s/:code" element={<Suspense fallback={null}><SecurityScanPage /></Suspense>} />
+
+        {/* QR Security owner + driver app */}
+        <Route
+          path="/security/*"
+          element={
+            <ModuleAccessGuard moduleKey="security">
+              <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
+                <Suspense fallback={<PageLoader />}>
+                  <SecurityApp />
+                </Suspense>
+              </ProtectedRoute>
+            </ModuleAccessGuard>
+          }
+        />
 
         {/* Public Customer Storefront Layout (Some routes inside are protected) */}
         <Route

@@ -16,7 +16,7 @@ import { rememberUserModulePath } from "../utils/enabledModules";
 import { useAuth } from "@core/context/AuthContext";
 import AppMobileFrame from "../components/AppMobileFrame";
 import constructionCardImage from "../../../assets/cardimage/Contractors.png";
-import securityCardImage from "../../../assets/cardimage/securitysystem.png";
+import securityCardImage from "../../../assets/cardimage/qrsecurity.svg";
 import foodCardImage from "../../../assets/cardimage/food.png";
 import groceriesCardImage from "../../../assets/cardimage/groceries.png";
 import taxiCardImage from "../../../assets/cardimage/Taxi.png";
@@ -52,11 +52,9 @@ const ALL_MODULE_DEFINITIONS = [
   {
     id: "security",
     moduleKey: "security",
-    title: "Security System",
-    tagline: "Guards & cameras",
+    title: "QR Security",
     path: "/security",
     image: securityCardImage,
-    comingSoon: true,
   },
   {
     id: "serviceProvider",
@@ -163,7 +161,7 @@ export default function ModuleSelectionScreen() {
   const filteredModules = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return activeModules;
-    return activeModules.filter((m) => [m.title, m.tagline].some((text) => text.toLowerCase().includes(query)));
+    return activeModules.filter((m) => [m.title, m.tagline].some((text) => (text || "").toLowerCase().includes(query)));
   }, [activeModules, searchQuery]);
 
   const handleSelectModule = (moduleItem) => {
@@ -344,7 +342,7 @@ export default function ModuleSelectionScreen() {
                           className="line-clamp-2 min-w-0 leading-[1.2] text-white/80"
                           style={{ fontSize: "clamp(7px, 8.8cqw, 11.5px)" }}
                         >
-                          {item.tagline}
+                          {item.tagline || ""}
                         </span>
                         <span
                           className="flex shrink-0 items-center justify-center rounded-full border border-white/90 transition-colors group-hover:bg-white/15"

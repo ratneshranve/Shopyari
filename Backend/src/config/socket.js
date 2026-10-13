@@ -41,7 +41,10 @@ const roomNames = {
     /** Construction contractor (ContractorProfile) — again its own actor type,
      *  not a Driver and not a ServiceProvider. */
     contractor: (id) => `contractor:${String(id)}`,
-    tracking: (orderId) => `tracking:${String(orderId)}`
+    tracking: (orderId) => `tracking:${String(orderId)}`,
+    /** QR Security: an owner watching one hired driver's live location. Joined only
+     *  through the server-authorised `security:watch` event. */
+    securityWatch: (linkId) => `secwatch:${String(linkId)}`
 };
 
 /* ===================== LIVE ROAD-DISTANCE ETA =====================
@@ -259,10 +262,16 @@ export const initSocket = async (server) => {
         );
     }
 
+    // Loaded once here rather than imported at the top: the security services
+    // import getIO from this file, and a static import would be circular.
+    const { registerSecuritySocketHandlers } = await import('../modules/security/socket/security.socket.js');
+
     io.on('connection', (socket) => {
         const userId = socket.user?.userId;
         const role = socket.user?.role;
         logger.info(`Socket client connected: ${socket.id} (${role || 'UNKNOWN'}:${userId || '-'})`);
+
+        registerSecuritySocketHandlers(socket);
 
         // Auto-join role rooms (lets us emit without a custom join).
         if (userId && role) {

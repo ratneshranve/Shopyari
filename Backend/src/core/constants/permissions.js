@@ -65,6 +65,18 @@ export const MODULE_PERMISSION_CATALOG = {
       'construction::reports',
     ],
   },
+  security: {
+    root: 'security',
+    keys: [
+      'security::dashboard',
+      'security::tags',
+      'security::alerts',
+      // Abuse reports show which owners are being harassed through their
+      // stickers; keep this to trust & safety staff.
+      'security::abuse',
+      'security::settings',
+    ],
+  },
 };
 
 export const ALL_PERMISSION_KEYS = Object.values(MODULE_PERMISSION_CATALOG).flatMap(

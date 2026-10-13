@@ -13,6 +13,7 @@ import {
   Sparkles,
   LayoutGrid,
   Zap,
+  ShieldCheck,
 } from "lucide-react";
 import { useEnabledModules } from "../hooks/useEnabledModules";
 import { rememberUserModulePath } from "../utils/enabledModules";
@@ -95,6 +96,16 @@ const MODULE_ITEMS = [
     iconBg: "bg-gradient-to-br from-orange-600 to-amber-600 text-white shadow-orange-600/20",
     badge: "Pro Quotes",
   },
+  {
+    id: "security",
+    moduleKey: "security",
+    title: "QR Security",
+    tagline: "Scan-to-alert QR tags",
+    path: "/security",
+    icon: ShieldCheck,
+    iconBg: "bg-gradient-to-br from-stone-800 to-stone-950 text-amber-300 shadow-stone-900/20",
+    badge: "Private alerts",
+  },
 ];
 
 // Exact list of Service Home Pages where this floating switcher should appear
@@ -106,6 +117,7 @@ const SERVICE_HOME_PATHS = new Set([
   "/taxi",
   "/services",
   "/construction",
+  "/security",
 ]);
 
 export default function FloatingServiceSwitcher() {
