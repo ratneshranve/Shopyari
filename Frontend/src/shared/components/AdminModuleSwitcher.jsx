@@ -31,9 +31,9 @@ const ADMIN_MODULES = [
     moduleKey: "serviceProvider",
     label: "Home Service",
     shortLabel: "Home",
-    path: "/admin/service-provider",
+    path: "/admin/home-service",
     icon: Wrench,
-    active: (pathname) => pathname.startsWith("/admin/service-provider"),
+    active: (pathname) => pathname.startsWith("/admin/home-service"),
   },
   {
     key: "amc",

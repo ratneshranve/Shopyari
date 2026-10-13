@@ -1,0 +1,510 @@
+[
+  {
+    "title": "Dashboard",
+    "route": "/admin/dashboard",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Users",
+    "route": "/admin/users",
+    "section": "USER MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": [
+      "All Users",
+      "User Bookings",
+      "User Analytics",
+      "Referral Settings"
+    ]
+  },
+  {
+    "title": "Zone Management",
+    "route": "/admin/zone",
+    "section": "ZONE MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Coverage Heatmap",
+    "route": "/admin/heatmap",
+    "section": "ZONE MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Vendors",
+    "route": "/admin/vendors",
+    "section": "VENDOR MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": [
+      "All Vendors",
+      "Manual Assignment",
+      "Vendor Bookings",
+      "Vendor Analytics",
+      "Police Verification",
+      "Incentives",
+      "Vendor Wallets"
+    ]
+  },
+  {
+    "title": "Vendor Leaderboard",
+    "route": "/admin/vendors/leaderboard",
+    "section": "VENDOR MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Vendor Dashboard",
+    "route": "/admin/vendor-dashboard",
+    "section": "VENDOR MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": [
+      "Dashboard Management"
+    ]
+  },
+  {
+    "title": "Vendor Subscriptions",
+    "route": "/admin/vendor-subscriptions",
+    "section": "VENDOR MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Vendor Requests",
+    "route": "/admin/vendor-requests",
+    "section": "VENDOR MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Vendor Offline Requests",
+    "route": "/admin/vendor-offline-requests",
+    "section": "VENDOR MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Level Settings",
+    "route": "/admin/settings/levels",
+    "section": "VENDOR MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Workers",
+    "route": "/admin/workers",
+    "section": "WORKER MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": [
+      "All Workers",
+      "Worker Jobs",
+      "Worker Analytics",
+      "Worker Payments"
+    ]
+  },
+  {
+    "title": "Add-on Library",
+    "route": "/admin/addon-library",
+    "section": "CENTRALIZED LIBRARY",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": [
+      "Extra Services"
+    ]
+  },
+  {
+    "title": "Shop Owners",
+    "route": "/admin/shop-owners",
+    "section": "SHOP OWNER MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": [
+      "All Shop Owners",
+      "Referral Settings"
+    ]
+  },
+  {
+    "title": "Bookings",
+    "route": "/admin/bookings",
+    "section": "BOOKING MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": [
+      "All Bookings",
+      "Create Booking",
+      "Booking Tracking",
+      "Booking Notifications",
+      "Instant Booking",
+      "Reassignments"
+    ]
+  },
+  {
+    "title": "Payments",
+    "route": "/admin/payments",
+    "section": "FINANCIAL MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": [
+      "Payment Overview",
+      "Tax Earnings",
+      "GST Overview",
+      "User Payments",
+      "Worker Payments",
+      "Vendor Payments",
+      "Admin Revenue",
+      "Payment Reports"
+    ]
+  },
+  {
+    "title": "Settlements",
+    "route": "/admin/settlements",
+    "section": "FINANCIAL MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": [
+      "Pending",
+      "Withdrawals",
+      "Vendors with Due",
+      "History"
+    ]
+  },
+  {
+    "title": "Financial Info",
+    "route": "/admin/settings/financial",
+    "section": "FINANCIAL MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Credit Packages",
+    "route": "/admin/settings/credits",
+    "section": "FINANCIAL MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Home Management",
+    "route": "/admin/home-management",
+    "section": "CATALOG MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": [
+      "Banners & Categories",
+      "Service Interests",
+      "Combined Categories",
+      "Image Boxes",
+      "Vendor Privacy Policy",
+      "Top Brands & Featured",
+      "Popular Services",
+      "Manage Professions",
+      "Loyalty Points Settings"
+    ]
+  },
+  {
+    "title": "Management",
+    "route": "/admin/management",
+    "section": "CATALOG MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": [
+      "Minute based",
+      "Normal service",
+      "Subscription based",
+      "Image based",
+      "Multi Visit"
+    ]
+  },
+  {
+    "title": "Package based",
+    "route": "/admin/package-based",
+    "section": "CATALOG MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Painting",
+    "route": "/admin/painting",
+    "section": "CATALOG MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": [
+      "Paint Brands",
+      "Paint Products",
+      "Property Layouts",
+      "Labour Rates",
+      "Page Builder",
+      "Painting Quotations",
+      "Painting Consultations"
+    ]
+  },
+  {
+    "title": "Offer Banners",
+    "route": "/admin/offer-banners",
+    "section": "BUSINESS & PROMOTIONS",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Promo Codes",
+    "route": "/admin/promos",
+    "section": "BUSINESS & PROMOTIONS",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Gift Vouchers",
+    "route": "/admin/vouchers",
+    "section": "BUSINESS & PROMOTIONS",
+    "allowedRoles": [
+      "super_admin",
+      "admin",
+      "city_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Notifications",
+    "route": "/admin/notifications",
+    "section": "BUSINESS & PROMOTIONS",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Commission",
+    "route": "/admin/commission",
+    "section": "BUSINESS & PROMOTIONS",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Plans",
+    "route": "/admin/plans",
+    "section": "BUSINESS & PROMOTIONS",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Reviews",
+    "route": "/admin/reviews",
+    "section": "SUPPORT & REVIEWS",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Training",
+    "route": "/admin/training",
+    "section": "SUPPORT & REVIEWS",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Support",
+    "route": "/admin/support",
+    "section": "SUPPORT & REVIEWS",
+    "allowedRoles": [
+      "super_admin",
+      "SUPER_ADMIN",
+      "admin",
+      "CITY_ADMIN"
+    ],
+    "children": []
+  },
+  {
+    "title": "Help Categories",
+    "route": "/admin/help-categories",
+    "section": "SUPPORT & REVIEWS",
+    "allowedRoles": [
+      "super_admin",
+      "SUPER_ADMIN",
+      "admin",
+      "CITY_ADMIN"
+    ],
+    "children": []
+  },
+  {
+    "title": "SOS Alerts",
+    "route": "/admin/sos-alerts",
+    "section": "SUPPORT & REVIEWS",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "User Tickets",
+    "route": "/admin/settings/user-tickets",
+    "section": "SUPPORT & REVIEWS",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Reports",
+    "route": "/admin/reports",
+    "section": "SYSTEM MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": [
+      "Revenue Report",
+      "Booking Report",
+      "Payment Report"
+    ]
+  },
+  {
+    "title": "Settings",
+    "route": "/admin/settings",
+    "section": "SYSTEM MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Admin Management",
+    "route": "/admin/admin-management",
+    "section": "SYSTEM MANAGEMENT",
+    "allowedRoles": [
+      "super_admin",
+      "SUPER_ADMIN"
+    ],
+    "children": [
+      "Zone Admins",
+      "Pending Proposals"
+    ]
+  },
+  {
+    "title": "Dev Settings",
+    "route": "/admin/dev-settings",
+    "section": "SYSTEM MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Deleted Accounts",
+    "route": "/admin/settings/deleted-accounts",
+    "section": "SYSTEM MANAGEMENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "About Page Content",
+    "route": "/admin/settings/about",
+    "section": "SITE CONTENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Cancellation Policy",
+    "route": "/admin/settings/cancellation-policy",
+    "section": "SITE CONTENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  },
+  {
+    "title": "Privacy & Data",
+    "route": "/admin/settings/privacy",
+    "section": "SITE CONTENT",
+    "allowedRoles": [
+      "super_admin"
+    ],
+    "children": []
+  }
+]

@@ -7,7 +7,9 @@ import { Driver } from '../models/driver.model.js';
 import { FoodAdmin } from '../admin/admin.model.js';
 import { Seller } from '../../modules/quick-commerce/seller/models/seller.model.js';
 import { ContractorProfile } from '../../modules/construction/models/contractorProfile.model.js';
-import { ServiceProviderProfile } from '../../modules/service-provider/models/serviceProviderProfile.model.js';
+import { createRequire } from 'module';
+// Home Service providers (CommonJS module) — device tokens live on the provider document.
+const ServiceProviderProfile = createRequire(import.meta.url)('../../modules/home-service/models/Vendor.js');
 import { config } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
 

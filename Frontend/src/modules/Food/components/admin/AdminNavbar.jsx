@@ -59,6 +59,8 @@ const debugError = (...args) => {}
 export default function AdminNavbar({ onMenuClick }) {
   const navigate = useNavigate();
   const location = useLocation();
+  // The Home Service admin has no universal search — hide the bar, the Ctrl+K shortcut and the popup there.
+  const hideSearch = location.pathname.startsWith("/admin/home-service");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -205,6 +207,7 @@ export default function AdminNavbar({ onMenuClick }) {
 
   // Keyboard shortcut for search (Ctrl+K)
   useEffect(() => {
+    if (hideSearch) return undefined;
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
@@ -217,7 +220,7 @@ export default function AdminNavbar({ onMenuClick }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [searchOpen]);
+  }, [searchOpen, hideSearch]);
 
   // Focus search input when modal opens
   useEffect(() => {
@@ -296,6 +299,9 @@ export default function AdminNavbar({ onMenuClick }) {
           </div>
 
           {/* Center: Search Bar */}
+          {hideSearch ? (
+            <div className="flex-1" />
+          ) : (
           <div className="flex-1 flex justify-end md:justify-center max-w-md mx-2 md:mx-8">
             <button
               onClick={() => setSearchOpen(true)}
@@ -309,6 +315,7 @@ export default function AdminNavbar({ onMenuClick }) {
               </span>
             </button>
           </div>
+          )}
 
           {/* Right: User Profile */}
           <div className="flex items-center gap-2 md:gap-3">
@@ -509,7 +516,7 @@ export default function AdminNavbar({ onMenuClick }) {
       </header>
 
       {/* Search Modal */}
-      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+      <Dialog open={searchOpen && !hideSearch} onOpenChange={setSearchOpen}>
         <DialogContent className="w-[95vw] sm:w-[90vw] max-w-2xl p-0 bg-white opacity-0 data-[state=open]:opacity-100 data-[state=closed]:opacity-0 transition-opacity duration-200 ease-in-out data-[state=open]:scale-100 data-[state=closed]:scale-100 border border-neutral-200 rounded-xl overflow-hidden">
           <DialogHeader className="p-4 sm:p-6 pb-4 border-b border-neutral-200">
             <DialogTitle className="text-xl font-semibold text-neutral-900">

@@ -470,12 +470,15 @@ export default function Profile() {
   const isPorterProfile =
     routerLocation.pathname.startsWith("/porter") ||
     (isSharedProfile && profileSource === "porter");
+  const isServicesProfile = isSharedProfile && profileSource === "services";
   const sharedSourceQuery = profileSource ? `?from=${profileSource}` : "";
   const backPath = isPorterProfile
     ? "/porter"
     : isQuickProfile
       ? "/quick"
-      : "/food/user";
+      : isServicesProfile
+        ? "/services"
+        : "/food/user";
   const walletPath = isPorterProfile
     ? "/food/user/wallet?from=porter"
     : isQuickProfile
@@ -488,7 +491,7 @@ export default function Profile() {
       : isQuickProfile
         ? "/quick/offers"
         : "/user/profile/coupons";
-  const cartPath = isQuickProfile ? "/quick/cart" : "/cart";
+  const cartPath = isQuickProfile ? "/quick/cart" : isServicesProfile ? "/services/cart" : "/cart";
   const showCartLink = !isPorterProfile;
   const profileEditPath = isSharedProfile
     ? `/profile/edit${sharedSourceQuery}`

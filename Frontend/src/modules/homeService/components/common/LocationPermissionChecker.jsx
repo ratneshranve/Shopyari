@@ -1,0 +1,117 @@
+// Location Permission Checker Component for Doormeets
+import React, { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
+import flutterBridge from '../../utils/flutterBridge';
+
+import { currentInnerPath as __hsCurrentPath } from '../../lib/router';
+
+import { hsLocal } from '../../lib/storage';
+
+// Re-resolve and store the serviceable zone for a fresh GPS fix. Previously this component only
+// ever updated user_lat/user_lng — user_zone_id was left untouched, so once a device/session had
+// resolved a zone (e.g. while testing near "Dewas"), every later app open kept showing that
+// zone's categories/services even after GPS moved somewhere else (e.g. "Indore"), because every
+// other screen trusts hsLocal's user_zone_id directly rather than re-deriving it from the
+// coordinates this component silently refreshes on every mount.
+const syncZoneForLocation = async (lat, lng) => {
+    try {
+        const { zoneService, publicCatalogService } = await import('../../services/catalogService');
+        const zRes = await zoneService.resolveByCoordinates(lat, lng);
+        const oldZoneId = hsLocal.getItem('user_zone_id');
+        if (zRes.success && zRes.zone && zRes.zone.id) {
+            hsLocal.setItem('user_zone_id', zRes.zone.id);
+            hsLocal.setItem('user_zone_name', zRes.zone.name);
+            hsLocal.removeItem('nearest_zone_info');
+        } else {
+            hsLocal.removeItem('user_zone_id');
+            hsLocal.removeItem('user_zone_name');
+            if (zRes.nearestZone) {
+                hsLocal.setItem('nearest_zone_info', JSON.stringify(zRes.nearestZone));
+            }
+        }
+        const newZoneId = zRes.success && zRes.zone ? zRes.zone.id : null;
+        if (oldZoneId !== newZoneId) {
+            publicCatalogService.invalidateCache();
+        }
+    } catch (zErr) {
+        console.error('[LocationPermissionChecker] Zone resolve error:', zErr);
+    }
+};
+
+export const LocationPermissionChecker = () => {
+    useEffect(() => {
+        // Do not trigger location checks or toasts on admin routes
+        if (__hsCurrentPath().startsWith('/admin')) {
+            return;
+        }
+
+        const checkPermission = async (isManualTrigger = false) => {
+            const hasGrantedPreviously = hsLocal.getItem('location_granted') === 'true';
+
+            // If manual trigger (user clicked something), we try to get location
+            if (isManualTrigger) {
+                try {
+                    const existingAddr = hsLocal.getItem('currentAddress');
+                    const hasAddr = existingAddr && existingAddr !== 'Select Location';
+
+                    const location = await flutterBridge.getCurrentLocation();
+                    if (location && location.latitude) {
+                        hsLocal.setItem('location_granted', 'true');
+
+                        if (!hasAddr) {
+                            hsLocal.setItem('user_lat', location.latitude.toString());
+                            hsLocal.setItem('user_lng', location.longitude.toString());
+                            await syncZoneForLocation(location.latitude, location.longitude);
+                        }
+                        window.dispatchEvent(new CustomEvent('locationUpdate', { detail: location }));
+                    }
+                } catch (err) {
+                    toast.error("Please enable your location to use this feature.");
+                }
+                return;
+            }
+
+            // 1. Silent check via Unified Bridge — only update if user has no address set
+            try {
+                const existingAddress = hsLocal.getItem('currentAddress');
+                const hasUserAddress = existingAddress && existingAddress !== 'Select Location';
+
+                const location = await flutterBridge.getCurrentLocation();
+                if (location && location.latitude) {
+                    hsLocal.setItem('location_granted', 'true');
+
+                    if (!hasUserAddress) {
+                        hsLocal.setItem('user_lat', location.latitude.toString());
+                        hsLocal.setItem('user_lng', location.longitude.toString());
+                        await syncZoneForLocation(location.latitude, location.longitude);
+                    }
+                    window.dispatchEvent(new CustomEvent('locationUpdate', { detail: location }));
+                }
+            } catch (err) {
+                if (!hasGrantedPreviously || err.code === 1 || err.code === 2) {
+                    // Just show a toast once on mount if we can't get location
+                    toast("Please turn on your location for accurate services.", { icon: '📍' });
+                }
+            }
+        };
+
+        // Delay execution to ensure Flutter WebView is fully ready
+        const timer = setTimeout(() => {
+            checkPermission(false);
+        }, 1500);
+
+        // Global listener for manual triggers
+        const handleManualTrigger = () => {
+            console.log('Manual location trigger received');
+            checkPermission(true);
+        };
+        window.addEventListener('requestLocationPrompt', handleManualTrigger);
+
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('requestLocationPrompt', handleManualTrigger);
+        };
+    }, []);
+
+    return null;
+};

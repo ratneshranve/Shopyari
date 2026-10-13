@@ -1,0 +1,25 @@
+/*
+ * Home Service — Tailwind colour tokens.
+ *
+ * Imported once from shared/styles/global.css (the Tailwind entry) so classes like
+ * `bg-hs-brand` / `text-hs-dark-text` are generated. Every token is namespaced `hs-*`, so it can
+ * never change a colour anywhere else in SMSPRO. Values come from the CSS variables in
+ * home-service.css (SMS Pro orange brand, light + dark).
+ */
+@theme {
+  --color-hs-brand: var(--hs-primary);
+  --color-hs-brand-light: var(--hs-primary-hover);
+  --color-hs-brand-dark: var(--hs-primary-hover);
+  --color-hs-dark-text: var(--hs-text-primary);
+  --color-hs-secondary-text: var(--hs-text-secondary);
+  --color-hs-muted-text: var(--hs-text-muted);
+  --color-hs-light-bg: var(--hs-background);
+  --color-hs-surface: var(--hs-surface);
+  --color-hs-card-bg: var(--hs-card-bg);
+  --color-hs-border-color: var(--hs-border);
+  --color-hs-divider: var(--hs-divider);
+  --color-hs-success: var(--hs-success);
+  --color-hs-warning: var(--hs-warning);
+  --color-hs-error: var(--hs-error);
+  --color-hs-info: var(--hs-info);
+}
