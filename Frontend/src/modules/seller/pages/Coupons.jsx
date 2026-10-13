@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import SellerPageHeader from "../components/SellerPageHeader";
 import { AnimatePresence, motion } from "framer-motion"
 import {
-  ArrowLeft,
   BadgeCheck,
   Clock3,
   Edit2,
@@ -65,8 +64,6 @@ const toDateInput = (value) => {
 }
 
 export default function Coupons() {
-  const navigate = useNavigate()
-  const goBack = () => navigate(-1)
   const [coupons, setCoupons] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -179,19 +176,12 @@ export default function Coupons() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 font-sans">
-      <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="px-4 py-3 flex items-center gap-3">
-          <button onClick={goBack} className="rounded-full p-1 hover:bg-slate-100">
-            <ArrowLeft className="h-5 w-5 text-slate-700" />
-          </button>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Manage Coupons</h1>
-            <p className="text-xs text-slate-500">Configure promo codes for Quick Commerce users.</p>
-          </div>
-        </div>
-      </div>
-
       <div className="p-4 space-y-4">
+        <SellerPageHeader
+          title="Manage Coupons"
+          description="Configure promo codes for Quick Commerce users."
+        />
+
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex gap-3">
             <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import SellerPageHeader from "../components/SellerPageHeader";
 import { useNavigate } from 'react-router-dom';
 import Card from '@shared/components/ui/Card';
 import Button from '@shared/components/ui/Button';
@@ -242,20 +243,15 @@ const StockManagement = () => {
     return (
         <div className="space-y-6 pb-16">
             <BlurFade delay={0.1}>
-                {/* Header */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-                            Stock Management
-                            <Badge variant="warning" className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-amber-100 text-amber-700">
-                                Inventory Control
-                            </Badge>
-                        </h1>
-                        <p className="text-slate-600 text-sm mt-0.5 font-medium">
-                            Monitor stock levels, manage restocks, and track movements.
-                        </p>
-                    </div>
-                </div>
+                <SellerPageHeader
+                    title="Stock Management"
+                    badge={
+                        <Badge variant="warning" className="text-[9px] px-1.5 py-0 font-bold tracking-wider uppercase bg-amber-100 text-amber-700">
+                            Inventory Control
+                        </Badge>
+                    }
+                    description="Monitor stock levels, manage restocks, and track movements."
+                />
             </BlurFade>
 
             {activeView === 'inventory' ? (

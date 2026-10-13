@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import SellerPageHeader from "../components/SellerPageHeader";
 import Card from "@shared/components/ui/Card";
 import Badge from "@shared/components/ui/Badge";
 import Button from "@shared/components/ui/Button";
@@ -341,21 +342,18 @@ const Returns = () => {
     return (
         <div className="space-y-4 sm:space-y-6 pb-20 sm:pb-16">
             <BlurFade delay={0.1}>
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
-                    <div className="min-w-0">
-                        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 flex flex-wrap items-center gap-2">
-                            Return Requests
-                            <Badge
-                                variant="secondary"
-                                className="text-[10px] px-1.5 py-0 font-bold tracking-widest uppercase"
-                            >
-                                New
-                            </Badge>
-                        </h1>
-                        <p className="text-slate-600 text-sm sm:text-base mt-0.5 font-medium">
-                            Review and manage customer return requests.
-                        </p>
-                    </div>
+                <SellerPageHeader
+                    title="Return Requests"
+                    badge={
+                        <Badge
+                            variant="secondary"
+                            className="text-[10px] px-1.5 py-0 font-bold tracking-widest uppercase"
+                        >
+                            New
+                        </Badge>
+                    }
+                    description="Review and manage customer return requests."
+                    actions={
                     <div className="flex gap-2 flex-shrink-0">
                         <Button
                             onClick={fetchReturns}
@@ -366,7 +364,8 @@ const Returns = () => {
                             <span className="hidden sm:inline">REFRESH</span>
                         </Button>
                     </div>
-                </div>
+                    }
+                />
             </BlurFade>
 
             {loading ? (

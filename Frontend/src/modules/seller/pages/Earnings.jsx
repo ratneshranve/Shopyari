@@ -1,4 +1,5 @@
 import React from "react";
+import SellerPageHeader from "../components/SellerPageHeader";
 import Card from "@shared/components/ui/Card";
 import Button from "@shared/components/ui/Button";
 import {
@@ -97,18 +98,13 @@ const Earnings = () => {
   }
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-4 sm:space-y-8 pb-16">
       <BlurFade delay={0.1}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
-          <div>
-            <h2 className="text-xl font-semibold text-gray-800 hidden md:block">
-              Earnings Overview
-            </h2>
-            <p className="text-sm text-slate-500 mt-1 hidden md:block">
-              Sales, packing, commission, and withdrawable balance
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
+        <SellerPageHeader
+          title="Earnings Overview"
+          description="Sales, packing, commission, and withdrawable balance"
+          actions={
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
             <Button
               onClick={() => {
                 const ledger = Array.isArray(data?.ledger) ? data.ledger : [];
@@ -141,28 +137,30 @@ const Earnings = () => {
                 toast.success("Earnings report downloaded successfully!");
               }}
               variant="outline"
-              className="border-gray-200"
+              className="w-full border-gray-200 px-3 text-xs sm:w-auto sm:px-4 sm:text-sm"
             >
-              <Download className="mr-2 h-5 w-5" />
-              Download Report
+              <Download className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />
+              <span className="sm:hidden">Report</span>
+              <span className="hidden sm:inline">Download Report</span>
             </Button>
             <ShimmerButton
               onClick={() => navigate("/seller/withdrawals")}
-              className="px-6 py-2 rounded-xl text-sm font-bold text-white shadow-lg"
+              className="w-full justify-center px-3 py-2 rounded-xl text-xs font-bold text-white shadow-lg sm:w-auto sm:px-6 sm:text-sm"
             >
               <span className="text-white">Withdraw Funds</span>
             </ShimmerButton>
           </div>
-        </div>
+          }
+        />
       </BlurFade>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <BlurFade delay={0.15}>
           <Card className="bg-gradient-to-br from-[#FF6A00] to-[#E85D04] text-white border-none shadow-lg h-full">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-orange-100 font-medium">Total Net Earnings</p>
-                <h3 className="text-4xl font-bold mt-2">
+            <div className="flex justify-between items-start gap-3">
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base text-orange-100 font-medium">Total Net Earnings</p>
+                <h3 className="text-3xl sm:text-4xl font-bold mt-1 sm:mt-2 break-all">
                   {formatINR(totalNetEarnings)}
                 </h3>
                 <p className="text-xs text-orange-100/90 mt-2">
@@ -170,18 +168,18 @@ const Earnings = () => {
                   {sellerCouponDiscount > 0 ? " & seller coupons" : ""}
                 </p>
               </div>
-              <div className="p-3 bg-white/20 rounded-xl">
-                <IndianRupee className="h-8 w-8 text-white" />
+              <div className="shrink-0 p-2 sm:p-3 bg-white/20 rounded-xl">
+                <IndianRupee className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
               </div>
             </div>
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              <span className="flex items-center text-orange-50 bg-white/10 px-3 py-1 rounded-full text-sm">
-                <TrendingUp className="mr-2 h-4 w-4" />
+            <div className="mt-5 sm:mt-8 flex flex-wrap items-center gap-2">
+              <span className="flex items-center text-orange-50 bg-white/10 px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm">
+                <TrendingUp className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Delivered orders only
               </span>
               {returnRefundDeducted > 0 ? (
-                <span className="flex items-center text-orange-50 bg-white/10 px-3 py-1 rounded-full text-sm">
-                  <Undo2 className="mr-2 h-4 w-4" />
+                <span className="flex items-center text-orange-50 bg-white/10 px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm">
+                  <Undo2 className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   {formatINR(returnRefundDeducted)} returned
                 </span>
               ) : null}
@@ -274,71 +272,60 @@ const Earnings = () => {
         </BlurFade>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <BlurFade delay={0.25}>
-          <Card className="border-none shadow-md bg-white group hover:shadow-xl transition-all duration-300">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-1">
-                  Available to Withdraw
-                </p>
-                <h2 className="text-2xl font-black text-emerald-600 tracking-tight">
-                  {formatINR(settledBalance)}
-                </h2>
+      {/* Balance cards — 3 per row on mobile too, in a compact layout */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 md:gap-6">
+        {[
+          {
+            label: "Available to Withdraw",
+            value: settledBalance,
+            icon: ArrowDownToLine,
+            valueClass: "text-emerald-600",
+            iconClass: "bg-emerald-50 text-emerald-600",
+          },
+          {
+            label: "Total Withdrawn",
+            value: totalWithdrawn,
+            icon: Banknote,
+            valueClass: "text-slate-900",
+            iconClass: "bg-orange-50 text-[#FF6A00]",
+          },
+          {
+            label: "Pending Payouts",
+            value: pendingPayouts,
+            icon: Clock3,
+            valueClass: "text-amber-600",
+            iconClass: "bg-amber-50 text-amber-500",
+          },
+        ].map((item, i) => (
+          <BlurFade key={item.label} delay={0.25 + i * 0.05}>
+            <Card className="h-full border-none shadow-md bg-white group hover:shadow-xl transition-all duration-300 max-sm:[&>div]:p-2.5">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between sm:items-start">
+                <div className="min-w-0">
+                  <p className="text-[9px] leading-3 sm:text-xs sm:leading-4 font-black text-slate-500 uppercase tracking-normal sm:tracking-widest mb-1">
+                    {item.label}
+                  </p>
+                  <h2 className={`text-sm sm:text-2xl font-black tracking-tight break-all ${item.valueClass}`}>
+                    {formatINR(item.value)}
+                  </h2>
+                </div>
+                <div className={`w-fit shrink-0 p-1.5 sm:p-2 rounded-lg ${item.iconClass}`}>
+                  <item.icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
               </div>
-              <div className="p-2 bg-emerald-50 rounded-lg">
-                <ArrowDownToLine className="h-5 w-5 text-emerald-600" />
-              </div>
-            </div>
-          </Card>
-        </BlurFade>
-
-        <BlurFade delay={0.3}>
-          <Card className="border-none shadow-md bg-white group hover:shadow-xl transition-all duration-300">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-1">
-                  Total Withdrawn
-                </p>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                  {formatINR(totalWithdrawn)}
-                </h2>
-              </div>
-              <div className="p-2 bg-orange-50 rounded-lg">
-                <Banknote className="h-5 w-5 text-[#FF6A00]" />
-              </div>
-            </div>
-          </Card>
-        </BlurFade>
-
-        <BlurFade delay={0.35}>
-          <Card className="border-none shadow-md bg-white group hover:shadow-xl transition-all duration-300">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-1">
-                  Pending Payouts
-                </p>
-                <h2 className="text-2xl font-black text-amber-600 tracking-tight">
-                  {formatINR(pendingPayouts)}
-                </h2>
-              </div>
-              <div className="p-2 bg-amber-50 rounded-lg">
-                <Clock3 className="h-5 w-5 text-amber-500" />
-              </div>
-            </div>
-          </Card>
-        </BlurFade>
+            </Card>
+          </BlurFade>
+        ))}
       </div>
 
       <BlurFade delay={0.4}>
         <Card className="border-none shadow-md bg-white">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-[#FF6A00]" />
+          <div className="flex justify-between items-center mb-4 sm:mb-6">
+            <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 shrink-0 text-[#FF6A00]" />
               Monthly Revenue Performance
             </h3>
           </div>
-          <div className="h-[300px] w-full min-h-[200px] flex items-center justify-center">
+          <div className="h-[220px] sm:h-[300px] w-full min-h-[200px] flex items-center justify-center">
             {(Array.isArray(data?.monthlyChart) ? data.monthlyChart : [])
               .length === 0 ? (
               <p className="text-slate-600 text-sm font-medium">
@@ -346,7 +333,7 @@ const Earnings = () => {
               </p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.monthlyChart}>
+                <BarChart data={data.monthlyChart} margin={{ top: 5, right: 0, left: -10, bottom: 0 }}>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
@@ -363,7 +350,10 @@ const Earnings = () => {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fill: "#94a3b8", fontSize: 10, fontWeight: 700 }}
-                    tickFormatter={(value) => `₹${value}`}
+                    width={48}
+                    tickFormatter={(value) =>
+                      value >= 1000 ? `₹${Number((value / 1000).toFixed(1))}k` : `₹${value}`
+                    }
                   />
                   <Tooltip
                     cursor={{ fill: "#fff7ed" }}
@@ -383,7 +373,7 @@ const Earnings = () => {
                     dataKey="revenue"
                     fill="url(#colorRevenueOrange)"
                     radius={[6, 6, 0, 0]}
-                    barSize={40}
+                    maxBarSize={40}
                   />
                   <defs>
                     <linearGradient

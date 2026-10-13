@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SellerPageHeader from "../components/SellerPageHeader";
 import { sellerApi } from '../services/sellerApi';
 import { HiOutlineBell, HiOutlineCheckCircle, HiOutlineExclamationCircle, HiOutlineClock } from 'react-icons/hi2';
 import { cn } from '@/lib/utils';
@@ -49,7 +50,7 @@ const Notifications = () => {
     if (loading) {
         return (
             <div className="p-6 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <h1 className="ds-h1 mb-6">Notifications</h1>
+                <SellerPageHeader className="mb-6" title="Notifications" />
                 <div className="flex items-center justify-center min-h-[300px]">
                     <p className="text-sm font-semibold text-slate-500">Loading notifications...</p>
                 </div>
@@ -59,12 +60,11 @@ const Notifications = () => {
 
     return (
         <div className="p-6 md:p-8 max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
-            <div className="flex items-center justify-between mb-8">
-                <div>
-                    <h1 className="ds-h1">Notifications</h1>
-                    <p className="ds-description mt-2">Stay updated with your latest alerts and activities.</p>
-                </div>
-                {notifications.length > 0 && notifications.some(n => !n.isRead) && (
+            <SellerPageHeader
+                className="mb-8"
+                title="Notifications"
+                description="Stay updated with your latest alerts and activities."
+                actions={notifications.length > 0 && notifications.some(n => !n.isRead) && (
                     <button
                         onClick={handleMarkAllAsRead}
                         className="px-4 py-2 bg-primary/10 text-primary rounded-xl text-xs font-bold hover:bg-primary/20 transition-colors"
@@ -72,7 +72,7 @@ const Notifications = () => {
                         Mark all as read
                     </button>
                 )}
-            </div>
+            />
 
             <Card className="p-0 overflow-hidden bg-white/70 backdrop-blur-xl border border-slate-100 shadow-sm rounded-2xl">
                 {notifications.length > 0 ? (

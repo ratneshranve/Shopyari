@@ -351,8 +351,8 @@ export const HistoryV2 = () => {
                 onClick={() => setActiveModuleFilter('all')}
                 className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-all ${
                   activeModuleFilter === 'all' 
-                    ? 'bg-black text-white shadow-md' 
-                    : 'bg-white text-gray-500 border border-gray-200'
+                    ? 'bg-primary-orange text-white border border-primary-orange shadow-md shadow-orange-200' 
+                    : 'bg-white text-gray-500 border border-gray-200 active:bg-orange-50 active:text-primary-orange'
                 }`}
               >
                 All
@@ -363,8 +363,8 @@ export const HistoryV2 = () => {
                   onClick={() => setActiveModuleFilter(mod)}
                   className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest whitespace-nowrap transition-all ${
                     activeModuleFilter === mod 
-                      ? 'bg-black text-white shadow-md' 
-                      : 'bg-white text-gray-500 border border-gray-200'
+                      ? 'bg-primary-orange text-white border border-primary-orange shadow-md shadow-orange-200' 
+                      : 'bg-white text-gray-500 border border-gray-200 active:bg-orange-50 active:text-primary-orange'
                   }`}
                 >
                   {getModuleShortLabel(mod)}
