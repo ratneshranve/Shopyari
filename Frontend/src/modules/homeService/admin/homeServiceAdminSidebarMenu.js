@@ -81,7 +81,6 @@ export const homeServiceAdminSidebarMenu = [
         permissionKey: 'list',
         subItems: [
           { label: 'All Bookings', path: `${P}/bookings`, permissionKey: 'list' },
-          { label: 'Create Booking', path: `${P}/bookings/create-self`, permissionKey: 'list' },
           { label: 'Booking Tracking', path: `${P}/bookings/tracking`, permissionKey: 'list' },
           { label: 'Reassignments', path: `${P}/bookings/reassignments`, permissionKey: 'list' },
         ],

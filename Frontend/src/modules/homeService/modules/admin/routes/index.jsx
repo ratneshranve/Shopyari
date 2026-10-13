@@ -34,9 +34,6 @@ const CoverageHeatmap = lazy(() => import('../pages/Heatmap'));
 const Bookings = lazy(() => import('../pages/Bookings'));
 const BookingDetails = lazy(() => import('../pages/Bookings/BookingDetails'));
 const BookingManage = lazy(() => import('../pages/Bookings/BookingManage'));
-const AdminCreateSelfBooking = lazy(() => import('../pages/Bookings/AdminCreateSelfBooking'));
-const AdminCreateSelfCart = lazy(() => import('../pages/Bookings/AdminCreateSelfCart'));
-const AdminCreateSelfCheckout = lazy(() => import('../pages/Bookings/AdminCreateSelfCheckout'));
 const AdminAssignWorker = lazy(() => import('../pages/Bookings/AdminAssignWorker'));
 const BookingTracking = lazy(() => import('../pages/Bookings/Tracking'));
 const BookingNotifications = lazy(() => import('../pages/Bookings/BookingNotifications'));
@@ -108,9 +105,8 @@ const AdminRoutes = () => {
           <Route path="bookings/reassignments" element={<BookingReassignments />} />
           <Route path="bookings/tracking" element={<BookingTracking />} />
           <Route path="bookings/notifications" element={<BookingNotifications />} />
-          <Route path="bookings/create-self" element={<AdminCreateSelfBooking />} />
-          <Route path="bookings/create-self/cart" element={<AdminCreateSelfCart />} />
-          <Route path="bookings/create-self/checkout" element={<AdminCreateSelfCheckout />} />
+          {/* Admin-created customer bookings are disabled. Old bookmarks return to the list. */}
+          <Route path="bookings/create-self/*" element={<Navigate to="/admin/bookings" replace />} />
           <Route path="bookings/instant" element={<InstantBookingSettings />} />
           <Route path="bookings/:id/manage" element={<BookingManage />} />
           <Route path="bookings/:id" element={<BookingDetails />} />

@@ -19,7 +19,7 @@ const {
  */
 const getDashboardStats = async (req, res) => {
   try {
-    const { startDate, endDate } = req.query;
+    const { startDate, endDate, zoneId } = req.query;
     const dateFilter = {};
     if (startDate || endDate) {
       dateFilter.createdAt = {};
@@ -50,6 +50,15 @@ const getDashboardStats = async (req, res) => {
     const workerFilter = await getWorkerQueryFilter(req.user);
     const bookingFilter = await getBookingQueryFilter(req.user);
 
+    if (zoneId && zoneId !== 'all') {
+      const mongoose = require('mongoose');
+      if (mongoose.Types.ObjectId.isValid(zoneId)) {
+        const zoneObjId = new mongoose.Types.ObjectId(zoneId);
+        vendorFilter.$or = [{ zoneId: zoneObjId }, { zoneIds: zoneObjId }];
+        bookingFilter.zoneId = zoneObjId;
+      }
+    }
+
     // Total counts (overall platform totals)
     const totalUsers = await User.countDocuments({ isDeleted: { $ne: true }, ...cityFilter });
     const totalVendors = await Vendor.countDocuments({ isDeleted: { $ne: true }, ...vendorFilter });
@@ -74,6 +83,12 @@ const getDashboardStats = async (req, res) => {
     });
 
     const revenueMatch = await getAggregateMatchFilter(req.user, 'booking');
+    if (zoneId && zoneId !== 'all') {
+      const mongoose = require('mongoose');
+      if (mongoose.Types.ObjectId.isValid(zoneId)) {
+        revenueMatch.zoneId = new mongoose.Types.ObjectId(zoneId);
+      }
+    }
 
     // Revenue stats
     const revenueResult = await Booking.aggregate([
@@ -221,7 +236,7 @@ const getDashboardStats = async (req, res) => {
  */
 const getRevenueAnalytics = async (req, res) => {
   try {
-    const { period = 'monthly', startDate, endDate } = req.query;
+    const { period = 'monthly', startDate, endDate, zoneId } = req.query;
 
     let groupFormat = '%Y-%m';
     if (period === 'daily') {
@@ -239,6 +254,12 @@ const getRevenueAnalytics = async (req, res) => {
     }
 
     const revenueMatch = await getAggregateMatchFilter(req.user, 'booking');
+    if (zoneId && zoneId !== 'all') {
+      const mongoose = require('mongoose');
+      if (mongoose.Types.ObjectId.isValid(zoneId)) {
+        revenueMatch.zoneId = new mongoose.Types.ObjectId(zoneId);
+      }
+    }
 
     // Revenue analytics
     const revenueData = await Booking.aggregate([

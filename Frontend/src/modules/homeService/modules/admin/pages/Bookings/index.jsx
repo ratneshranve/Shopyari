@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from '../../../../lib/router';
 import { motion } from 'framer-motion';
 import {
-  FiSearch, FiCalendar, FiDownload, FiMoreVertical, FiPlus,
+  FiSearch, FiCalendar, FiDownload, FiMoreVertical,
   FiClock, FiCheckCircle, FiBox, FiTruck, FiXCircle, FiRefreshCw, FiShoppingBag
 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
@@ -218,14 +218,6 @@ const Bookings = () => {
           />
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <button
-              type="button"
-            onClick={() => navigate('/admin/bookings/create-self')}
-            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
-          >
-            <FiPlus className="w-4 h-4" /> Create Booking
-          </button>
-
             <button
             onClick={handleExport}
             className="h-10 px-4 bg-green-500 hover:bg-green-600 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors shadow-sm shadow-green-200"
