@@ -27,13 +27,9 @@ const PrivacySettings = lazy(() => import('../pages/Settings/PrivacySettings'));
 const UserCategories = lazy(() => import('../pages/UserCategories'));
 const Users = lazy(() => import('../pages/Users'));
 const Vendors = lazy(() => import('../pages/Vendors'));
-<<<<<<< HEAD
 const ZoneSetup = lazy(() => import('../pages/Zones/ZoneSetup'));
 const AddZone = lazy(() => import('../pages/Zones/AddZone'));
 const ViewZone = lazy(() => import('../pages/Zones/ViewZone'));
-=======
-const VendorsZone = lazy(() => import('../pages/VendorsZone'));
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 const CoverageHeatmap = lazy(() => import('../pages/Heatmap'));
 const Bookings = lazy(() => import('../pages/Bookings'));
 const BookingDetails = lazy(() => import('../pages/Bookings/BookingDetails'));
@@ -102,16 +98,11 @@ const AdminRoutes = () => {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="users/*" element={<Users />} />
           <Route path="vendors/*" element={<Vendors />} />
-<<<<<<< HEAD
           <Route path="zone" element={<ZoneSetup />} />
           <Route path="zone/add" element={<AddZone />} />
           <Route path="zone/edit/:id" element={<AddZone />} />
           <Route path="zone/view/:id" element={<ViewZone />} />
           <Route path="vendors-zone" element={<Navigate to="/admin/zone" replace />} />
-=======
-          <Route path="zone" element={<VendorsZone />} />
-          <Route path="vendors-zone" element={<VendorsZone />} />
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           <Route path="heatmap" element={<CoverageHeatmap />} />
           <Route path="bookings" element={<Bookings />} />
           <Route path="bookings/reassignments" element={<BookingReassignments />} />
@@ -138,11 +129,8 @@ const AdminRoutes = () => {
           <Route path="settings/privacy" element={<SuperAdminRoute permissionKey="manage_privacy_policy"><PrivacySettings /></SuperAdminRoute>} />
           <Route path="offer-banners" element={<OfferBanners />} />
           <Route path="vendor-requests" element={<VendorRequests />} />
-<<<<<<< HEAD
           <Route path="provider-offline-requests" element={<VendorOfflineRequests />} />
           <Route path="vendor-offline-requests" element={<Navigate to="/admin/provider-offline-requests" replace />} />
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           <Route path="promos" element={<PromoManagement />} />
 
           <Route path="commission" element={<Commission />} />

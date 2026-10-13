@@ -31,10 +31,6 @@ const ProfileDetails = () => {
     email: '',
     serviceCategory: '',
     profilePhoto: '',
-<<<<<<< HEAD
-=======
-    hasPasscode: false,
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
   });
 
   useLayoutEffect(() => {
@@ -73,10 +69,6 @@ const ProfileDetails = () => {
             email: storedData.email || '',
             serviceCategory: storedData.serviceCategory || storedData.service || '',
             profilePhoto: storedData.profilePhoto || '',
-<<<<<<< HEAD
-=======
-            hasPasscode: Boolean(storedData.hasPasscode)
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           }));
         }
 
@@ -92,10 +84,6 @@ const ProfileDetails = () => {
             email: apiData.email,
             serviceCategory: Array.isArray(apiData.service) ? apiData.service.join(', ') : (apiData.service || ''),
             profilePhoto: apiData.profilePhoto,
-<<<<<<< HEAD
-=======
-            hasPasscode: Boolean(apiData.hasPasscode)
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           };
 
           setProfile(prev => ({ ...prev, ...newProfile }));
@@ -242,36 +230,6 @@ const ProfileDetails = () => {
               </div>
             </div>
           </div>
-<<<<<<< HEAD
-=======
-
-          {/* Security & Passcode Group */}
-          <div className="bg-white rounded-md p-3.5 md:p-4 shadow-2xs border border-gray-100">
-            <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-2.5">Security</h4>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 md:w-9 md:h-9 rounded-md flex items-center justify-center shrink-0 bg-[#FFF5F5] text-[#FF6A00] border border-[#FCD7D9]">
-                  <FiLock className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-[10px] md:text-xs text-gray-500 font-medium mb-0.5">Login Passcode</p>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    profile.hasPasscode ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
-                  }`}>
-                    {profile.hasPasscode ? 'Passcode Active' : 'Not Set'}
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate(isWorker ? '/worker/profile/edit' : '/vendor/profile/edit')}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-white transition-all cursor-pointer shadow-sm active:scale-95 bg-[#FF6A00] hover:bg-[#E85D04]"
-              >
-                {profile.hasPasscode ? 'Change Passcode' : 'Set Passcode'}
-              </button>
-            </div>
-          </div>
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
         </div>
       </main>
 

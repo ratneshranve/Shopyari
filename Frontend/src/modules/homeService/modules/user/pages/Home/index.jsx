@@ -75,10 +75,7 @@ const Home = () => {
   const [isLocationSupported, setIsLocationSupported] = useState(true);
   const [outsideZone, setOutsideZone] = useState(() => hsLocal.getItem('user_zone_coming_soon') === 'true');
   const [isComingSoonMode, setIsComingSoonMode] = useState(() => hsLocal.getItem('user_zone_coming_soon') === 'true');
-<<<<<<< HEAD
   const [comingSoonImage, setComingSoonImage] = useState(() => hsLocal.getItem('user_zone_coming_soon_image') || '');
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
   const [nearestZoneInfo, setNearestZoneInfo] = useState(null);
   const [detectedCityName, setDetectedCityName] = useState(hsLocal.getItem('currentCity') || null);
 
@@ -567,13 +564,10 @@ const Home = () => {
         if (response.outsideZone || response.isComingSoonMode) {
           setOutsideZone(true);
           setIsComingSoonMode(!!response.isComingSoonMode);
-<<<<<<< HEAD
           const csImage = response.isComingSoonMode ? (response.comingSoonImage || response.zone?.comingSoonImage || '') : '';
           setComingSoonImage(csImage);
           if (csImage) hsLocal.setItem('user_zone_coming_soon_image', csImage);
           else hsLocal.removeItem('user_zone_coming_soon_image');
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           setCategories([]);
           setHomeContent(null);
           setOfferBanners([]);
@@ -1074,11 +1068,7 @@ const Home = () => {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={handleLocationClick}
-<<<<<<< HEAD
                   className="px-8 py-4 text-white rounded-2xl font-bold shadow-xl shadow-orange-700/25 transition-all text-base flex items-center justify-center gap-2.5 cursor-pointer bg-gradient-to-r from-orange-600 to-orange-500 hover:brightness-110"
-=======
-                  className="px-8 py-4 text-white rounded-2xl font-bold shadow-xl shadow-orange-700/25 transition-all text-base flex items-center justify-center gap-2.5 cursor-pointer bg-gradient-to-r from-orange-700 via-indigo-600 to-purple-600 hover:brightness-110"
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
                 >
                   📍 Change Location
                 </motion.button>
@@ -1088,7 +1078,6 @@ const Home = () => {
             {/* Right Poster Card */}
             <div className="flex-1 flex justify-center max-w-md">
               <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border border-orange-100 bg-white p-2">
-<<<<<<< HEAD
                 {comingSoonImage ? (
                   <img
                     src={toAssetUrl(comingSoonImage)}
@@ -1102,19 +1091,11 @@ const Home = () => {
                     <p className="text-2xl font-extrabold mt-2 leading-tight">Home services are on their way</p>
                   </div>
                 )}
-=======
-                <img
-                  src="/assets/images/coming-soon-city.png"
-                  alt={`Coming Soon to Your City - ${__hsBrandName()}`}
-                  className="w-full h-auto object-contain rounded-2xl"
-                />
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
               </div>
             </div>
           </div>
 
           {/* Mobile View Layout (md:hidden) */}
-<<<<<<< HEAD
           <div className="md:hidden flex-1 relative w-full">
             {comingSoonImage ? (
               <div className="relative w-full h-[calc(100dvh-120px)] overflow-hidden">
@@ -1159,25 +1140,6 @@ const Home = () => {
                 </motion.button>
               </div>
             )}
-=======
-          <div className="md:hidden flex-1 relative w-full h-[calc(100dvh-120px)] overflow-hidden">
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleLocationClick}
-              className="absolute top-3 right-3 z-30 px-3.5 py-1.5 bg-gradient-to-r from-orange-700 to-indigo-600 text-white font-bold text-xs rounded-full shadow-lg border border-white/40 flex items-center gap-1.5 cursor-pointer hover:brightness-110"
-            >
-              📍 Change Location
-            </motion.button>
-
-            <img
-              src="/assets/images/coming-soon-city.png"
-              alt={`Coming Soon to Your City - ${__hsBrandName()}`}
-              className="absolute top-[5px] left-0 right-0 bottom-0 w-full h-[calc(100%-5px)] object-cover object-top z-0"
-            />
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
           </div>
 
           <BottomNav />
@@ -1396,22 +1358,10 @@ const Home = () => {
                   let order = homeContent?.sectionOrder && homeContent.sectionOrder.length > 0 ? [...homeContent.sectionOrder] : [
                     'banners',
                     'promos',
-<<<<<<< HEAD
                     'categories',
                     'curated',
                     'booked',
                     'ctaBanner',
-=======
-                    'trustItems',
-                    'categories',
-                    'upcomingCategories',
-                    'orderAgain',
-                    'curated',
-                    'noteworthy',
-                    'booked',
-                    'ctaBanner',
-                    'categorySections',
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
                     'bottomSection'
                   ];
                   if (!order.includes('howItWorks')) {
@@ -1450,19 +1400,7 @@ const Home = () => {
                     case 'promos':
                       return null;
                     case 'trustItems':
-<<<<<<< HEAD
                       return null;
-=======
-                      return (
-                        homeContent?.trustItems && homeContent.trustItems.length > 0 && (
-                          <motion.section key="trustItems" variants={itemVariants}>
-                            <Suspense fallback={<div className="h-10 bg-gray-50 animate-pulse rounded-xl mx-4 my-2" />}>
-                              <TrustSection items={homeContent.trustItems} title={homeContent?.sectionHeaders?.trustTitle} />
-                            </Suspense>
-                          </motion.section>
-                        )
-                      );
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
                     case 'categories':
                       return (
                         homeContent?.isCategoriesVisible !== false && (
@@ -1647,31 +1585,7 @@ const Home = () => {
                         )
                       );
                     case 'noteworthy':
-<<<<<<< HEAD
                       return null;
-=======
-                      return (
-                        homeContent?.isNoteworthyVisible !== false && (
-                          <motion.div key="noteworthy" variants={itemVariants}>
-                            <Suspense fallback={<div className="h-40 bg-gray-50 animate-pulse rounded-xl mx-4" />}>
-                              <NewAndNoteworthy
-                                title={homeContent?.sectionHeaders?.noteworthyTitle}
-                                services={(homeContent?.noteworthy || []).sort((a, b) => (a.order || 0) - (b.order || 0)).map(item => ({
-                                  id: item.id || item._id,
-                                  title: item.title,
-                                  image: toAssetUrl(item.imageUrl),
-                                  slug: item.slug,
-                                  targetCategoryId: item.targetCategoryId ? (typeof item.targetCategoryId === 'object' ? (item.targetCategoryId.id || item.targetCategoryId._id || String(item.targetCategoryId)) : String(item.targetCategoryId)) : null,
-                                  targetServiceId: item.targetServiceId ? (typeof item.targetServiceId === 'object' ? (item.targetServiceId.id || item.targetServiceId._id || String(item.targetServiceId)) : String(item.targetServiceId)) : null
-                                }))}
-                                onServiceClick={handleServiceClick}
-                                onSeeAllClick={() => navigate('/user/categories')}
-                              />
-                            </Suspense>
-                          </motion.div>
-                        )
-                      );
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
                     case 'booked':
                       return (
                         homeContent?.isBookedVisible !== false && (
@@ -1739,53 +1653,7 @@ const Home = () => {
                         )
                       );
                     case 'categorySections':
-<<<<<<< HEAD
                       return null;
-=======
-                      return (
-                        homeContent?.isCategorySectionsVisible !== false && (homeContent?.categorySections || []).sort((a, b) => (a.order || 0) - (b.order || 0)).map((section, sIdx) => (
-                          <motion.div key={section._id || section.id || `catsec-${sIdx}`} variants={itemVariants}>
-                            <Suspense fallback={<div className="h-40 bg-gray-50 animate-pulse rounded-xl mx-4" />}>
-                              <ServiceSectionWithRating
-                                title={section.title}
-                                subtitle={section.subtitle}
-                                services={section.cards?.map((card, cIdx) => {
-                                  const processedImage = toAssetUrl(card.imageUrl);
-                                  return {
-                                    id: card._id || card.id || cIdx,
-                                    title: card.title,
-                                    rating: card.rating || null,
-                                    reviews: card.reviews || null,
-                                    price: card.price,
-                                    originalPrice: card.originalPrice,
-                                    discount: card.discount,
-                                    image: processedImage,
-                                    targetCategoryId: card.targetCategoryId,
-                                    slug: card.slug,
-                                    targetServiceId: card.targetServiceId
-                                  };
-                                }) || []}
-                                onSeeAllClick={() => {
-                                  if (section.seeAllTargetServiceId) {
-                                    navigate(`/user/service/${section.seeAllTargetServiceId}`);
-                                  } else if (section.seeAllSlug) {
-                                    navigate(`/user/service/${section.seeAllSlug}`);
-                                  } else if (section.seeAllTargetCategoryId) {
-                                    const cat = categories.find(c => String(c.id || c._id) === String(section.seeAllTargetCategoryId));
-                                    if (cat) handleCategoryClick(cat);
-                                    else navigate(`/user/category/${section.seeAllTargetCategoryId}`);
-                                  } else {
-                                    navigate('/user/categories');
-                                  }
-                                }}
-                                onServiceClick={(service) => handleServiceClick(service)}
-                                onAddClick={handleAddClick}
-                              />
-                            </Suspense>
-                          </motion.div>
-                        ))
-                      );
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
                     case 'bottomSection':
                       return (
                         homeContent?.bottomSection && homeContent.bottomSection.isVisible !== false && (homeContent.bottomSection.title || homeContent.bottomSection.subtitle || homeContent.bottomSection.description) && (
