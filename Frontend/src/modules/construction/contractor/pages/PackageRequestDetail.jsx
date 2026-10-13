@@ -301,6 +301,7 @@ export default function PackageRequestDetail() {
 
   const stage = request.visit?.stage || "assigned";
   const mine = request.assignedToMe;
+  const isAmc = request.package?.segment === "amc";
   const locked = stage === "report_submitted";
   const address = [request.site?.area, request.site?.city].filter(Boolean).join(", ");
   // The customer's pin gives turn-by-turn directions to the plot; without one, search the address text.
@@ -325,7 +326,11 @@ export default function PackageRequestDetail() {
           <div className="min-w-0">
             <p className="truncate text-[16px] font-bold text-gray-900">{request.package?.name}</p>
             <p className="mt-0.5 text-[12px] capitalize text-gray-500">
-              {request.package?.segment === "budget_service" ? "Budget Friendly service" : `${request.package?.segment} package`}
+              {request.package?.segment === "budget_service"
+                ? "Budget Friendly service"
+                : request.package?.segment === "amc"
+                  ? `AMC plan · ${request.package?.durationMonths || 12} months`
+                  : `${request.package?.segment} package`}
             </p>
           </div>
           <span className="shrink-0 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700">
@@ -342,6 +347,22 @@ export default function PackageRequestDetail() {
             {request.site?.floors ? ` · ${request.site.floors} floor${request.site.floors === 1 ? "" : "s"}` : ""}
             {` · wants to start: ${request.startWindow}`}
           </p>
+          {request.package?.segment === "amc" ? (
+            <div className="rounded-lg bg-slate-50 px-3 py-2.5">
+              {request.site?.propertyType ? (
+                <p className="text-[12px] font-semibold text-slate-700">Property: {request.site.propertyType}</p>
+              ) : null}
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Inspect for these services</p>
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {(request.package?.services || []).map((name) => (
+                  <span key={name} className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">{name}</span>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-slate-500">
+                In your report, note the condition of each area and any repair needed. The office quotes the yearly amount from it.
+              </p>
+            </div>
+          ) : null}
           {request.notes ? <p className="text-gray-500">“{request.notes}”</p> : null}
           {mine && request.acceptanceFee > 0 ? (
             <p className={request.acceptanceFeeRefunded ? "text-emerald-700" : "text-gray-500"}>
@@ -501,7 +522,7 @@ export default function PackageRequestDetail() {
 
               <div className="mt-4 space-y-3.5">
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Plot area (sq.ft)">
+                  <Field label={isAmc ? "Plot area (sq.ft, if known)" : "Plot area (sq.ft)"}>
                     <input inputMode="decimal" className={inputClass} disabled={locked} value={form.plotAreaSqft}
                       onChange={(e) => setField("plotAreaSqft", e.target.value)} />
                   </Field>
@@ -510,15 +531,15 @@ export default function PackageRequestDetail() {
                       onChange={(e) => setField("builtUpAreaSqft", e.target.value)} />
                   </Field>
                 </div>
-                <Field label="Floors planned">
+                <Field label={isAmc ? "Floors in the property" : "Floors planned"}>
                   <input inputMode="numeric" className={inputClass} disabled={locked} value={form.floorsPlanned}
                     onChange={(e) => setField("floorsPlanned", e.target.value)} />
                 </Field>
-                <Field label="Measurements" required hint="Length × width of each area, boundaries, anything you measured.">
+                <Field label="Measurements" required hint={isAmc ? "Wall and floor areas that need work, pipe runs, anything you measured." : "Length × width of each area, boundaries, anything you measured."}>
                   <textarea rows={3} className={inputClass} disabled={locked} value={form.measurements}
                     onChange={(e) => setField("measurements", e.target.value)} />
                 </Field>
-                <Field label="Site condition" required hint="Levelled or sloping, existing structure, soil, drainage…">
+                <Field label={isAmc ? "Property condition" : "Site condition"} required hint={isAmc ? "For each covered service: pipes and taps, seepage or leakage, plaster cracks, paint condition…" : "Levelled or sloping, existing structure, soil, drainage…"}>
                   <textarea rows={3} className={inputClass} disabled={locked} value={form.siteCondition}
                     onChange={(e) => setField("siteCondition", e.target.value)} />
                 </Field>
@@ -547,11 +568,11 @@ export default function PackageRequestDetail() {
                     <YesNo value={form.electricityAvailable} disabled={locked} onChange={(v) => setField("electricityAvailable", v)} />
                   </Field>
                 </div>
-                <Field label="Recommended scope of work">
+                <Field label={isAmc ? "Repairs recommended" : "Recommended scope of work"}>
                   <textarea rows={3} className={inputClass} disabled={locked} value={form.recommendedScope}
                     onChange={(e) => setField("recommendedScope", e.target.value)} />
                 </Field>
-                <Field label="Estimated duration (days)">
+                <Field label={isAmc ? "Days to complete the repairs" : "Estimated duration (days)"}>
                   <input inputMode="numeric" className={inputClass} disabled={locked} value={form.estimatedDurationDays}
                     onChange={(e) => setField("estimatedDurationDays", e.target.value)} />
                 </Field>
@@ -565,7 +586,7 @@ export default function PackageRequestDetail() {
                 </Field>
                 <PhotoPicker
                   label="Site photos *"
-                  hint="Photos of the plot from each side and anything unusual."
+                  hint={isAmc ? "Photos of each problem area, such as damp walls, leaking joints and cracked plaster." : "Photos of the plot from each side and anything unusual."}
                   folder="construction/site-visits"
                   values={form.photos}
                   disabled={locked}

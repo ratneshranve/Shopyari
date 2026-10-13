@@ -5,6 +5,7 @@ import { FoodAdmin } from '../../../core/admin/admin.model.js';
 import { getIO, rooms } from '../../../config/socket.js';
 import { logger } from '../../../utils/logger.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
+import { customerProjectBase } from '../utils/packageLinks.js';
 
 /**
  * Construction notifications — inbox row, live socket event, and a push.
@@ -225,7 +226,7 @@ export const contractorName = async (contractorId) => {
 export const notifyDocumentAdded = async (project, document, uploadedByType) => {
   const targets = [];
   if (uploadedByType !== 'CUSTOMER') {
-    targets.push({ ownerType: 'USER', ownerId: project.customerId, link: `/construction/projects/${project._id}/documents` });
+    targets.push({ ownerType: 'USER', ownerId: project.customerId, link: `${customerProjectBase(project)}/documents` });
   }
   if (uploadedByType !== 'CONTRACTOR') {
     targets.push({ ownerType: 'CONTRACTOR', ownerId: project.contractorId, link: `/contractor/projects/${project._id}/documents` });
@@ -260,7 +261,7 @@ export const notifyNewMessage = async (project, message, senderRole) => {
 
   const targets = [];
   if (senderRole !== 'CUSTOMER') {
-    targets.push({ ownerType: 'USER', ownerId: project.customerId, link: `/construction/projects/${project._id}/messages` });
+    targets.push({ ownerType: 'USER', ownerId: project.customerId, link: `${customerProjectBase(project)}/messages` });
   }
   if (senderRole !== 'CONTRACTOR') {
     targets.push({ ownerType: 'CONTRACTOR', ownerId: project.contractorId, link: `/contractor/projects/${project._id}/messages` });
@@ -300,7 +301,7 @@ export const notifyDisputeRaised = async (project, dispute, raisedBy) => {
       message: raisedBy === 'CUSTOMER'
         ? `Dispute ${dispute.disputeNumber} is with our team.${frozenText}`
         : `Your contractor raised dispute ${dispute.disputeNumber}.${frozenText}`,
-      link: `/construction/projects/${project._id}/disputes/${dispute._id}`,
+      link: `${customerProjectBase(project)}/disputes/${dispute._id}`,
       metadata: { projectId: String(project._id), disputeId: String(dispute._id) },
     }),
     notify({
@@ -334,7 +335,7 @@ export const notifyDisputeResolved = async (project, dispute) => {
       source: 'PROJECT_STATUS',
       title: `Dispute ${dispute.disputeNumber} resolved`,
       message: summary,
-      link: `/construction/projects/${project._id}/disputes/${dispute._id}`,
+      link: `${customerProjectBase(project)}/disputes/${dispute._id}`,
       metadata: { projectId: String(project._id), disputeId: String(dispute._id), outcome: dispute.outcome },
     }),
     notify({

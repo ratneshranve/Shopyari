@@ -71,7 +71,6 @@ const ALL_MODULE_DEFINITIONS = [
     tagline: "Annual maintenance",
     path: "/amc",
     image: unsplash("1504328345606-18bbc8c9d7d1"),
-    comingSoon: true,
   },
   {
     id: "food",

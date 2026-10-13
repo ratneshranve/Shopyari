@@ -54,6 +54,8 @@ export const listNearbyContractorsController = wrap(async (req, res) => {
 
 export const createPackageRequestController = wrap(async (req, res) => {
   const data = validatePackageRequestDto(req.body);
+  // AMC plans are booked through the AMC app, behind the AMC kill-switch.
+  if (data.amcPackageId) throw new ValidationError('Book AMC plans from the AMC section');
   const result = await packageRequests.createPackageRequest(req.user.userId, data);
   const commercial = result.request?.package?.segment === 'commercial';
   const message = result.razorpay
@@ -179,7 +181,7 @@ export const declinePackageContractController = wrap(async (req, res) => {
 // ---------- Customer: following the visit ----------
 
 export const listMyPackageRequestsController = wrap(async (req, res) => {
-  const requests = await visits.listCustomerRequests(req.user.userId);
+  const requests = await visits.listCustomerRequests(req.user.userId, { excludeSegment: 'amc' });
   return sendResponse(res, 200, 'Your site visits', { requests });
 });
 

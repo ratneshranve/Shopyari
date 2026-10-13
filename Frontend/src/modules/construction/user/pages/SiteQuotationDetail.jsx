@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CheckCircle2, ClipboardList, FileSignature, HardHat, MapPin, Phone, XCircle } from "lucide-react";
-import constructionApi from "../services/api";
+import { useFlavor } from "../flavor";
 import { ConstructionPageShell, ConstructionPageHeader } from "../components/ui";
 import { dateTime, fullMoney, shortDate } from "../../shared/format";
 
@@ -43,6 +43,7 @@ function Block({ title, children }) {
 export default function SiteQuotationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const flavor = useFlavor();
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -51,13 +52,13 @@ export default function SiteQuotationDetail() {
 
   const load = useCallback(async () => {
     try {
-      setRequest(await constructionApi.getMySiteVisit(id));
+      setRequest(await flavor.api.getMySiteVisit(id));
     } catch (error) {
       toast.error(errorMessage(error, "Could not load this quotation"));
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, flavor]);
 
   useEffect(() => {
     load();
@@ -78,16 +79,16 @@ export default function SiteQuotationDetail() {
     }
   };
 
-  const accept = () => run("accept", () => constructionApi.acceptSiteVisitContract(id), "Accepted — waiting for the contractor to confirm");
+  const accept = () => run("accept", () => flavor.api.acceptSiteVisitContract(id), "Accepted — waiting for the contractor to confirm");
   const decline = async () => {
-    const ok = await run("decline", () => constructionApi.declineSiteVisitContract(id, declineNote.trim()), "Quotation declined");
+    const ok = await run("decline", () => flavor.api.declineSiteVisitContract(id, declineNote.trim()), "Quotation declined");
     if (ok) {
       setDeclining(false);
       setDeclineNote("");
     }
   };
 
-  const back = "/construction/quotations";
+  const back = flavor.quotes;
 
   if (loading) {
     return (
@@ -240,7 +241,7 @@ export default function SiteQuotationDetail() {
           </div>
           <button
             type="button"
-            onClick={() => navigate(`/construction/site-visits/${request.id}`)}
+            onClick={() => navigate(flavor.visitPath(request.id))}
             className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-700 hover:underline"
           >
             <ClipboardList className="h-3.5 w-3.5" /> View site visit

@@ -133,7 +133,7 @@ const constructionProjectSchema = new mongoose.Schema(
     retentionPercent: { type: Number, default: 0, min: 0, max: 25 },
     defectLiabilityDays: { type: Number, default: 0, min: 0 },
     retentionReleasedAt: { type: Date, default: null },
-    /** 'residential' | 'commercial' | 'budget_service' — copied from the package request. */
+    /** 'residential' | 'commercial' | 'budget_service' | 'amc' — copied from the package request. */
     segment: { type: String, default: '', index: true },
     commission: {
       model: { type: String, default: 'percentage' },

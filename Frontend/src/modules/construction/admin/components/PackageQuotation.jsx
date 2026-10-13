@@ -192,7 +192,7 @@ export function QuotationDetails({ request }) {
  *
  * Nothing shows until the contractor's site visit report is in — there is nothing to price yet.
  */
-export function ContractPanel({ request, onChanged }) {
+export function ContractPanel({ request, onChanged, api = constructionAdminApi }) {
   const selected = request;
   const existing = hasQuotation(selected);
   const [contractForm, setContractForm] = useState(contractDefaults(request));
@@ -205,7 +205,7 @@ export function ContractPanel({ request, onChanged }) {
   const sendContract = async () => {
     setContractBusy(true);
     try {
-      await constructionAdminApi.sendPackageContract(selected._id, {
+      await api.sendPackageContract(selected._id, {
         price: contractForm.price,
         advanceAmount: contractForm.advanceAmount,
         durationDays: contractForm.durationDays,

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { initRazorpayPayment } from "@food/utils/razorpay";
 import constructionApi from "../services/api";
+import { useFlavor } from "../flavor";
 import MoneyBar from "../../shared/MoneyBar";
 import StageTimeline from "../../shared/StageTimeline";
 import DocumentVault from "../../shared/DocumentVault";
@@ -23,6 +24,7 @@ const errorMessage = (error, fallback) => error?.response?.data?.message || fall
  * BRD C15–C17, C21–C23 — Customer Construction Project Workspace.
  */
 export default function ProjectDetail() {
+  const flavor = useFlavor();
   const { id } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -192,7 +194,7 @@ export default function ProjectDetail() {
   if (!project) {
     return (
       <ConstructionPageShell showBottomNav={false}>
-        <ConstructionPageHeader title="Project Workspace" backTo="/construction/projects" />
+        <ConstructionPageHeader title="Project Workspace" backTo={flavor.projects} />
         <div className="px-4 py-8">
           <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
             {error || "Project not found"}
@@ -214,7 +216,7 @@ export default function ProjectDetail() {
       <ConstructionPageHeader
         title={project.title || project.serviceId?.name || "Construction Project"}
         subtitle={`Ref: ${project.projectNumber || ""} · ${project.contractorId?.businessName || ""}`}
-        onBack={() => (tab ? selectTab(null) : navigate("/construction/projects"))}
+        onBack={() => (tab ? selectTab(null) : navigate(flavor.projects))}
       />
 
       <div className="space-y-6 px-4 py-6 pb-28">

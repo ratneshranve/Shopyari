@@ -2,29 +2,33 @@ import React, { useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { ClipboardList, FileText, HardHat, Home, User } from "lucide-react";
 import UserBottomNav from "@/shared/layout/UserBottomNav";
+import { flavorForPath } from "../flavor";
 
 /**
- * Construction customer tabs — redesign with modern glassmorphic bar
- * and rich glowing indicators.
+ * Customer tabs for the Construction apps, and for AMC, which follows the same shape:
+ * home, the booked visits, quotations, projects and profile. Which set of addresses
+ * applies is decided by where the customer currently is.
  */
 const ConstructionBottomNav = () => {
   const location = useLocation();
 
   const items = useMemo(() => {
     const path = location.pathname;
-    const isHome = path === "/construction" || path === "/construction/";
-    const isSiteVisits = path.startsWith("/construction/site-visits");
-    const isQuotes = path.startsWith("/construction/quotations");
-    const isProjects = path.startsWith("/construction/projects");
-    const isProfile = path.startsWith("/construction/profile");
+    const flavor = flavorForPath(path);
+    const isAmc = flavor.key === "amc";
+    const isHome = path === flavor.home || path === `${flavor.home}/`;
+    const isSiteVisits = path.startsWith(flavor.visits);
+    const isQuotes = path.startsWith(flavor.quotes);
+    const isProjects = path.startsWith(flavor.projects);
+    const isProfile = path.startsWith(flavor.profile);
 
     return [
-      { id: "home", label: "Home", icon: Home, to: "/construction", active: isHome },
+      { id: "home", label: "Home", icon: Home, to: flavor.home, active: isHome },
       {
         id: "site-visits",
-        label: "Site Visits",
+        label: isAmc ? "My Plans" : "Site Visits",
         icon: ClipboardList,
-        to: "/construction/site-visits",
+        to: flavor.visits,
         active: isSiteVisits,
         fillWhenActive: false,
       },
@@ -32,7 +36,7 @@ const ConstructionBottomNav = () => {
         id: "quotes",
         label: "My Quotes",
         icon: FileText,
-        to: "/construction/quotations",
+        to: flavor.quotes,
         active: isQuotes,
         fillWhenActive: false,
       },
@@ -40,7 +44,7 @@ const ConstructionBottomNav = () => {
         id: "projects",
         label: "Projects",
         icon: HardHat,
-        to: "/construction/projects",
+        to: flavor.projects,
         active: isProjects,
         fillWhenActive: false,
       },
@@ -48,15 +52,14 @@ const ConstructionBottomNav = () => {
         id: "profile",
         label: "Profile",
         icon: User,
-        to: "/construction/profile",
+        to: flavor.profile,
         active: isProfile,
         fillWhenActive: false,
       },
     ];
   }, [location.pathname]);
 
-  return <UserBottomNav items={items} ariaLabel="Construction navigation" />;
+  return <UserBottomNav items={items} ariaLabel={flavorForPath(location.pathname).key === "amc" ? "AMC navigation" : "Construction navigation"} />;
 };
 
 export default React.memo(ConstructionBottomNav);
-

@@ -4,8 +4,7 @@ import { CarTaxiFront, ClipboardCheck, HardHat, Package, ShieldCheck, ShoppingBa
 import { cn } from "@/lib/utils";
 import { useEnabledModules } from "@/modules/common/hooks/useEnabledModules";
 
-// Tab order matches the service picker. AMC has no admin section yet,
-// so its tab is shown but disabled.
+// Tab order matches the service picker.
 const ADMIN_MODULES = [
   {
     key: "construction",
@@ -42,7 +41,6 @@ const ADMIN_MODULES = [
     path: "/admin/amc",
     icon: ClipboardCheck,
     active: (pathname) => pathname.startsWith("/admin/amc"),
-    comingSoon: true,
   },
   {
     key: "food",

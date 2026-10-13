@@ -7,6 +7,7 @@ export const DEFAULT_ENABLED_MODULES = {
   // Ships OFF — construction stays hidden until the module passes acceptance.
   construction: false,
   security: true,
+  amc: true,
 };
 
 export const ALLOWED_MODULE_KEYS = Object.keys(DEFAULT_ENABLED_MODULES);
@@ -19,6 +20,7 @@ export const MODULE_LABELS = {
   serviceProvider: "Service Provider",
   construction: "Construction",
   security: "QR Security",
+  amc: "AMC",
 };
  
 export const MODULE_LANDING_PATHS = {
@@ -29,6 +31,7 @@ export const MODULE_LANDING_PATHS = {
   serviceProvider: "/services",
   construction: "/construction",
   security: "/security",
+  amc: "/amc",
 };
 
 export const TAB_TO_MODULE_KEY = {
@@ -77,6 +80,7 @@ export const resolveModuleKeyFromPath = (pathname = "") => {
   if (path === "/services" || path.startsWith("/services/")) return "serviceProvider";
   if (path === "/construction" || path.startsWith("/construction/")) return "construction";
   if (path === "/security" || path.startsWith("/security/")) return "security";
+  if (path === "/amc" || path.startsWith("/amc/")) return "amc";
   if (
     path === "/food/user" ||
     path.startsWith("/food/user/") ||

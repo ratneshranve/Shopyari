@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ChevronRight, HardHat, ShieldCheck, AlertCircle, Building2 } from "lucide-react";
 import constructionApi from "../services/api";
+import { useFlavor } from "../flavor";
 import { ConstructionPageShell, ConstructionPageHeader, EmptyState } from "../components/ui";
 import { fullMoney, PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE } from "../../shared/format";
 
@@ -13,6 +14,7 @@ const errorMessage = (error, fallback) => error?.response?.data?.message || fall
  */
 export default function MyProjects() {
   const navigate = useNavigate();
+  const flavor = useFlavor();
   const [rows, setRows] = useState([]);
   const [approvals, setApprovals] = useState([]);
   const [pendingConfirmations, setPendingConfirmations] = useState([]);
@@ -24,10 +26,10 @@ export default function MyProjects() {
     (async () => {
       try {
         const [list, pending, visits] = await Promise.all([
-          constructionApi.listProjects({ limit: 50 }),
+          constructionApi.listProjects({ limit: 50, ...flavor.projectsQuery }),
           constructionApi.listPendingApprovals().catch(() => []),
           // Accepted, but not yet a project — the contractor still has to confirm.
-          constructionApi.listMySiteVisits().catch(() => []),
+          flavor.api.listMySiteVisits().catch(() => []),
         ]);
         if (cancelled) return;
         setRows(list.rows || []);
@@ -43,14 +45,14 @@ export default function MyProjects() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [flavor]);
 
   return (
     <ConstructionPageShell>
       <ConstructionPageHeader
         title="My Projects"
         subtitle={loading ? "Loading…" : `${rows.length} active project workspace${rows.length === 1 ? "" : "s"}`}
-        backTo="/construction"
+        backTo={flavor.home}
       />
 
       <div className="space-y-6 px-4 py-6">
@@ -82,7 +84,7 @@ export default function MyProjects() {
                 <li key={stage._id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/construction/projects/${stage.projectId?._id || stage.projectId}?stage=${stage._id}`)}
+                    onClick={() => navigate(`${flavor.projectPath(stage.projectId?._id || stage.projectId)}?stage=${stage._id}`)}
                     className="flex w-full items-center justify-between gap-3 rounded-lg bg-white p-3 text-left border border-amber-200 shadow-2xs hover:border-amber-400 transition-all"
                   >
                     <div className="min-w-0">
@@ -125,7 +127,7 @@ export default function MyProjects() {
                 <li key={v.id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/construction/quotations/visit/${v.id}`)}
+                    onClick={() => navigate(flavor.quotePath(v.id))}
                     className="flex w-full items-center justify-between gap-3 rounded-lg bg-white p-3 text-left border border-blue-200 shadow-2xs hover:border-blue-400 transition-all"
                   >
                     <div className="min-w-0">
@@ -154,7 +156,7 @@ export default function MyProjects() {
             action={
               <button
                 type="button"
-                onClick={() => navigate("/construction")}
+                onClick={() => navigate(flavor.home)}
                 className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-slate-800 transition-colors"
               >
                 Browse services
@@ -173,7 +175,7 @@ export default function MyProjects() {
                 <li key={p._id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/construction/projects/${p._id}`)}
+                    onClick={() => navigate(flavor.projectPath(p._id))}
                     className="group flex w-full flex-col gap-3.5 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-2xs hover:border-amber-400/80 transition-all active:scale-[0.99]"
                   >
                     <div className="flex items-start justify-between gap-3">

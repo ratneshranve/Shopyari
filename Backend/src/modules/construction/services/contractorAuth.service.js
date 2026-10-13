@@ -4,7 +4,7 @@ import { findOrCreateUserByPhone } from '../../../core/users/user.service.js';
 import { createOrUpdateOtp, verifyOtp } from '../../../core/otp/otp.service.js';
 import { signAccessToken, signRefreshToken } from '../../../core/auth/token.util.js';
 import { FoodRefreshToken } from '../../../core/refreshTokens/refreshToken.model.js';
-import { assertModuleEnabled } from '../../../core/modules/moduleEnabled.service.js';
+import { assertAnyModuleEnabled } from '../../../core/modules/moduleEnabled.service.js';
 import { config } from '../../../config/env.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 /*
@@ -163,7 +163,7 @@ export const createContractorSession = async (contractor) => {
 };
 
 export const requestContractorOtp = async (phone) => {
-  await assertModuleEnabled(CONSTRUCTION_MODULE_KEY);
+  await assertAnyModuleEnabled([CONSTRUCTION_MODULE_KEY, 'amc']);
 
   const last10 = normalizePhoneDigits(phone);
   if (!last10 || last10.length < 10) {
@@ -182,7 +182,7 @@ export const requestContractorOtp = async (phone) => {
  * twice. The draft is always tied to the shared FoodUser for that phone.
  */
 export const verifyContractorOtpAndLogin = async (phone, otp, fcmToken) => {
-  await assertModuleEnabled(CONSTRUCTION_MODULE_KEY);
+  await assertAnyModuleEnabled([CONSTRUCTION_MODULE_KEY, 'amc']);
 
   const last10 = normalizePhoneDigits(phone);
   if (!last10 || last10.length < 10) {

@@ -10,6 +10,7 @@ import { touchProject, round2 } from './project.service.js';
 import { stageCommission } from './commission.service.js';
 import { logger } from '../../../utils/logger.js';
 import { notify, notifyAdmins } from './notify.service.js';
+import { customerProjectBase } from '../utils/packageLinks.js';
 import { recordLedgerEntry } from './paymentLedger.service.js';
 
 const alive = { isDeleted: { $ne: true } };
@@ -139,7 +140,7 @@ export const submitStage = async (contractorId, stageId, { progressPercent, note
     message: `"${stage.name}" has been submitted with ${submission.photos.length} photo`
       + `${submission.photos.length === 1 ? '' : 's'}. Approving releases `
       + `₹${Number(stage.amount).toLocaleString('en-IN')}.`,
-    link: `/construction/projects/${project._id}`,
+    link: customerProjectBase(project),
     metadata: { projectId: String(project._id), stageId: String(stage._id) },
   }).catch(() => {});
 

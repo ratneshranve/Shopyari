@@ -28,6 +28,7 @@ const objectId = (message) => z.string().refine((v) => mongoose.Types.ObjectId.i
 const requestSchema = z.object({
   packageId: objectId('Choose a package').optional(),
   serviceId: objectId('Choose a service').optional(),
+  amcPackageId: objectId('Choose an AMC plan').optional(),
   contact: z.object({
     name: z.string({ required_error: 'Please enter your name' }).trim().min(1, 'Please enter your name').max(120),
     phone: z.string({ required_error: 'Please enter a phone number' }),
@@ -38,6 +39,8 @@ const requestSchema = z.object({
   landmark: z.string().max(200).optional(),
   state: z.string().max(80).optional(),
   pincode: z.string().max(12).optional(),
+  /** AMC bookings: what kind of property is being maintained. */
+  propertyType: z.string().max(60).optional(),
   /** The map pin. Optional so a customer whose map will not load can still book by typing the address. */
   location: z
     .object({
@@ -62,8 +65,9 @@ export const validatePackageRequestDto = (body = {}) => {
   const result = requestSchema.safeParse(body);
   if (!result.success) throw new ValidationError(firstIssue(result));
   const d = result.data;
-  if (!d.packageId && !d.serviceId) throw new ValidationError('Choose a package or a service');
-  if (d.packageId && d.serviceId) throw new ValidationError('Choose either a package or a service, not both');
+  const sources = [d.packageId, d.serviceId, d.amcPackageId].filter(Boolean);
+  if (sources.length === 0) throw new ValidationError('Choose a package or a service');
+  if (sources.length > 1) throw new ValidationError('Choose either a package or a service, not both');
 
   const phone = cleanPhone(d.contact.phone);
   if (phone.digits.length < 7 || phone.digits.length > 15) {
@@ -73,6 +77,7 @@ export const validatePackageRequestDto = (body = {}) => {
   return {
     packageId: d.packageId,
     serviceId: d.serviceId,
+    amcPackageId: d.amcPackageId,
     contact: { name: tidy(d.contact.name), phone: phone.value },
     city: tidy(d.city),
     area: tidy(d.area),
@@ -80,6 +85,7 @@ export const validatePackageRequestDto = (body = {}) => {
     landmark: tidy(d.landmark),
     state: tidy(d.state),
     pincode: tidy(d.pincode),
+    propertyType: tidy(d.propertyType),
     location: d.location ? { lat: d.location.lat, lng: d.location.lng } : null,
     areaPerFloor: d.areaPerFloor,
     floors: d.floors,

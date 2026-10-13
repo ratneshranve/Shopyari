@@ -36,7 +36,7 @@ export const DRIVER_MODULE_KEYS = [
  * eligible for construction work. They only ever need to resolve as *settings*
  * keys (for the module kill-switch) and as permission roots.
  */
-export const NON_DRIVER_SETTINGS_MODULE_KEYS = ["serviceProvider", "construction", "security"];
+export const NON_DRIVER_SETTINGS_MODULE_KEYS = ["serviceProvider", "construction", "security", "amc"];
 
 /** Canonical work-module keys used for activeWorkModule / dispatch filters */
 export const CANONICAL_DRIVER_MODULE_KEYS = [
@@ -56,6 +56,7 @@ export const MODULE_PERMISSION_ROOTS = {
   serviceProvider: "serviceProvider",
   construction: "construction",
   security: "security",
+  amc: "amc",
 };
 
 export const toDriverModuleKey = (raw) => {

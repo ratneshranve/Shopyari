@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ChevronRight, ClipboardList, MapPin } from "lucide-react";
-import constructionApi from "../services/api";
+import { useFlavor } from "../flavor";
 import { ConstructionPageShell, ConstructionPageHeader, EmptyState } from "../components/ui";
 import { fullMoney, shortDate, siteVisitStatus } from "../../shared/format";
 
@@ -11,25 +11,26 @@ const errorMessage = (error, fallback) => error?.response?.data?.message || fall
 /** Every package the customer has booked a site visit for, newest first. */
 export default function MySiteVisits() {
   const navigate = useNavigate();
+  const flavor = useFlavor();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    constructionApi
+    flavor.api
       .listMySiteVisits()
       .then((r) => { if (!cancelled) setRows(r); })
       .catch((e) => { if (!cancelled) toast.error(errorMessage(e, "Could not load your site visits")); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [flavor]);
 
   return (
     <ConstructionPageShell>
       <ConstructionPageHeader
         title="My Site Visits"
         subtitle={loading ? "Loading…" : `${rows.length} booking${rows.length === 1 ? "" : "s"}`}
-        backTo="/construction"
+        backTo={flavor.home}
       />
       <div className="px-4 py-6">
         {loading ? (
@@ -46,7 +47,7 @@ export default function MySiteVisits() {
             action={
               <button
                 type="button"
-                onClick={() => navigate("/construction")}
+                onClick={() => navigate(flavor.home)}
                 className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white"
               >
                 Browse packages
@@ -61,7 +62,7 @@ export default function MySiteVisits() {
                 <li key={r.id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/construction/site-visits/${r.id}`)}
+                    onClick={() => navigate(flavor.visitPath(r.id))}
                     className="group flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-2xs transition-all hover:border-amber-400/80 active:scale-[0.99]"
                   >
                     <div className="min-w-0 flex-1">

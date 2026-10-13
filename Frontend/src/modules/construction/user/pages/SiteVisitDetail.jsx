@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   Check, FileSignature, HardHat, KeyRound, MapPin, Phone, RefreshCw,
 } from "lucide-react";
-import constructionApi from "../services/api";
+import { useFlavor } from "../flavor";
 import { ConstructionPageShell, ConstructionPageHeader } from "../components/ui";
 import { dateTime, fullMoney, shortDate } from "../../shared/format";
 
@@ -101,19 +101,20 @@ function Stepper({ stage }) {
 export default function SiteVisitDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const flavor = useFlavor();
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
 
   const load = useCallback(async () => {
     try {
-      setRequest(await constructionApi.getMySiteVisit(id));
+      setRequest(await flavor.api.getMySiteVisit(id));
     } catch (error) {
       toast.error(errorMessage(error, "Could not load this booking"));
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, flavor]);
 
   useEffect(() => {
     load();
@@ -147,12 +148,12 @@ export default function SiteVisitDetail() {
     }
   };
 
-  const newOtp = () => run("otp", () => constructionApi.regenerateVisitOtp(id), "New OTP generated");
+  const newOtp = () => run("otp", () => flavor.api.regenerateVisitOtp(id), "New OTP generated");
 
   if (loading) {
     return (
       <ConstructionPageShell showBottomNav={false}>
-        <ConstructionPageHeader title="Site visit" backTo="/construction/site-visits" />
+        <ConstructionPageHeader title="Site visit" backTo={flavor.visits} />
         <div className="space-y-3 px-4 py-5">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-xl bg-slate-200/80" />
@@ -165,7 +166,7 @@ export default function SiteVisitDetail() {
   if (!request) {
     return (
       <ConstructionPageShell showBottomNav={false}>
-        <ConstructionPageHeader title="Site visit" backTo="/construction/site-visits" />
+        <ConstructionPageHeader title="Site visit" backTo={flavor.visits} />
         <p className="px-4 py-16 text-center text-sm text-slate-500">We could not find this booking.</p>
       </ConstructionPageShell>
     );
@@ -180,7 +181,7 @@ export default function SiteVisitDetail() {
       <ConstructionPageHeader
         title="Site visit"
         subtitle={`${request.reference} · ${request.package?.name || ""}`}
-        backTo="/construction/site-visits"
+        backTo={flavor.visits}
       />
 
       <div className="space-y-4 px-4 py-5">
@@ -276,7 +277,7 @@ export default function SiteVisitDetail() {
             </p>
             <button
               type="button"
-              onClick={() => navigate(`/construction/quotations/visit/${request.id}`)}
+              onClick={() => navigate(flavor.quotePath(request.id))}
               className="mt-3 w-full rounded-lg bg-amber-500 py-2.5 text-sm font-extrabold text-white hover:bg-amber-600"
             >
               {contract.status === "sent" && !contract.expired ? "View quotation & respond" : "View quotation"}
@@ -306,7 +307,7 @@ export default function SiteVisitDetail() {
 
         <button
           type="button"
-          onClick={() => navigate("/construction/site-visits")}
+          onClick={() => navigate(flavor.visits)}
           className="w-full rounded-lg border border-slate-300 py-2.5 text-sm font-bold text-slate-700 hover:bg-white"
         >
           All my site visits

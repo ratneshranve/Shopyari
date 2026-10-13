@@ -1,7 +1,7 @@
 import express from 'express';
 import { authMiddleware, checkPermission } from '../../../core/auth/auth.middleware.js';
 import { requireRoles } from '../../../core/roles/role.middleware.js';
-import { assertModuleEnabled } from '../../../core/modules/moduleEnabled.service.js';
+import { assertModuleEnabled, assertAnyModuleEnabled } from '../../../core/modules/moduleEnabled.service.js';
 import { asyncHandler } from '../../../utils/asyncHandler.js';
 
 import {
@@ -243,6 +243,15 @@ const requireModuleEnabled = asyncHandler(async (_req, _res, next) => {
 const customerAuth = [authMiddleware, requireRoles('USER'), requireModuleEnabled];
 
 /**
+ * Contractors are one network serving both Construction and AMC, so their routes stay
+ * open while either is on. (AMC's own customer and admin routes are gated on AMC.)
+ */
+const requireContractorNetworkEnabled = asyncHandler(async (_req, _res, next) => {
+  await assertAnyModuleEnabled(['construction', 'amc']);
+  next();
+});
+
+/**
  * The kill-switch has two tiers, and the difference matters more than it looks.
  *
  * `customerAuth` blocks NEW demand: browsing the catalogue, raising an enquiry,
@@ -278,7 +287,7 @@ const adminAuth = [authMiddleware, requireRoles('ADMIN', 'EMPLOYEE')];
 const contractorRegistering = [
   authMiddleware,
   requireRoles('CONTRACTOR'),
-  requireModuleEnabled,
+  requireContractorNetworkEnabled,
   requireContractorAccount,
 ];
 // requireApprovedContractor is the full guard, used from Phase 4 onwards for
@@ -287,7 +296,7 @@ const contractorRegistering = [
 export const contractorAuth = [
   authMiddleware,
   requireRoles('CONTRACTOR'),
-  requireModuleEnabled,
+  requireContractorNetworkEnabled,
   requireApprovedContractor,
 ];
 

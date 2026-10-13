@@ -8,6 +8,7 @@ export const COMMISSION_SEGMENTS = [
   { segment: 'residential', label: 'Residential' },
   { segment: 'commercial', label: 'Commercial' },
   { segment: 'budget_service', label: 'Budget Friendly' },
+  { segment: 'amc', label: 'AMC' },
 ];
 
 /**

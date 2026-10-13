@@ -9,6 +9,7 @@ import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { PackageRequest } from '../models/packageRequest.model.js';
 import { getSettings } from './settings.service.js';
 import { notify, notifyAdmins, contractorName } from './notify.service.js';
+import { adminRequestsLink, customerVisitLink } from '../utils/packageLinks.js';
 
 /**
  * Sending a paid package request to nearby contractors, and what they do with it.
@@ -27,11 +28,7 @@ import { notify, notifyAdmins, contractorName } from './notify.service.js';
  */
 const alive = { isDeleted: { $ne: true } };
 
-const adminLink = (request) => {
-  const segment = request?.package?.segment;
-  if (segment === 'budget_service') return '/admin/construction/budget-friendly/requests';
-  return `/admin/construction/end-to-end/${segment === 'commercial' ? 'commercial' : 'residential'}/requests`;
-};
+const adminLink = adminRequestsLink;
 
 /** Commercial visits are never broadcast: the office chooses the contractor. */
 export const isCommercial = (request) => request?.package?.segment === 'commercial';
@@ -612,7 +609,7 @@ export const acceptOffer = async (contractorIdRaw, requestId) => {
       source: 'NEW_LEAD', // the same value the enquiry flow uses for "a contractor took it on"
       title: 'A contractor will visit your site',
       message: `${name || 'A contractor'} accepted your ${won.package?.name || 'package'} request in ${won.site?.city}.`,
-      link: `/construction/site-visits/${requestId}`,
+      link: customerVisitLink(won, requestId),
       metadata: { packageRequestId: String(requestId) },
     }))
     .catch(() => {});
@@ -884,7 +881,7 @@ export const assignContractor = async (requestId, contractorIdRaw, reqUser = nul
     source: 'NEW_LEAD',
     title: 'A contractor will visit your site',
     message: `${contractor.businessName || 'A contractor'} has been assigned to your ${claimed.package?.name || 'package'} request in ${where}.`,
-    link: `/construction/site-visits/${requestId}`,
+    link: customerVisitLink(claimed, requestId),
     metadata: { packageRequestId: String(requestId) },
   }).catch(() => {});
 
@@ -916,10 +913,17 @@ const toContractorView = (request, contractorId, now = new Date(), prospectiveFe
   return {
     id: String(request._id),
     reference: `#${String(request._id).slice(-6).toUpperCase()}`,
-    package: { name: request.package?.name, segment: request.package?.segment },
+    package: {
+      name: request.package?.name,
+      segment: request.package?.segment,
+      // AMC only: what the plan covers, so the contractor knows what to inspect.
+      services: request.package?.services || [],
+      durationMonths: request.package?.durationMonths ?? null,
+    },
     site: {
       city: request.site?.city,
       area: request.site?.area || '',
+      propertyType: request.site?.propertyType || '',
       areaPerFloor: request.site?.areaPerFloor,
       floors: request.site?.floors,
       totalBuiltUpArea: request.site?.totalBuiltUpArea,

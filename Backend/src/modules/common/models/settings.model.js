@@ -144,6 +144,8 @@ const globalSettingsSchema = new mongoose.Schema(
       /** QR Security. Turning it off stops new assets, invites and duty starts;
        *  owners can still read alerts, pause tags and revoke drivers. */
       security: { type: Boolean, default: true },
+      /** AMC (yearly home maintenance plans). Runs on the Construction contractor network. */
+      amc: { type: Boolean, default: true },
     },
     vehicleConfigurations: {
       type: [vehicleConfigurationSchema],

@@ -6,6 +6,12 @@ import { logger } from '../../../utils/logger.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { PackageRequest, MAX_OTP_ATTEMPTS } from '../models/packageRequest.model.js';
 import { notify, notifyAdmins } from './notify.service.js';
+import {
+  adminRequestsLink,
+  customerVisitLink,
+  customerQuoteLink,
+  customerProjectLink,
+} from '../utils/packageLinks.js';
 import { toContractorView, getAcceptanceFeeConfig } from './packageDispatch.service.js';
 import { creditWallet, debitWallet } from '../../../core/payments/wallet.service.js';
 
@@ -37,14 +43,8 @@ const audit = (action, extra) => recordAudit({
 
 const reference = (id) => `#${String(id).slice(-6).toUpperCase()}`;
 
-const segmentPath = (request) => {
-  const segment = request?.package?.segment;
-  if (segment === 'budget_service') return '/admin/construction/budget-friendly/requests';
-  return `/admin/construction/end-to-end/${segment === 'commercial' ? 'commercial' : 'residential'}/requests`;
-};
+const segmentPath = adminRequestsLink;
 
-const customerLink = (id) => `/construction/site-visits/${id}`;
-const quotationLink = (id) => `/construction/quotations/visit/${id}`;
 const contractorLink = (id) => `/contractor/package-requests/${id}`;
 
 /** Requests made before this feature carry no `visit` block at all: read that as "assigned". */
@@ -192,7 +192,7 @@ export const startJourney = async (contractorId, requestId, { location } = {}) =
     ownerId: String(updated.customerId),
     title: 'Your contractor is on the way',
     message: `${name?.businessName || 'Your contractor'} is heading to your site. Share the visit OTP with them when they arrive.`,
-    link: customerLink(requestId),
+    link: customerVisitLink(updated, requestId),
     metadata: { packageRequestId: String(requestId), stage: 'on_the_way' },
   });
 
@@ -257,7 +257,7 @@ export const confirmArrival = async (contractorId, requestId, { otp, location } 
     ownerId: String(request.customerId),
     title: 'Site visit started',
     message: 'Your contractor has confirmed arrival and is measuring the site now.',
-    link: customerLink(requestId),
+    link: customerVisitLink(request, requestId),
     metadata: { packageRequestId: String(requestId), stage: 'arrived' },
   });
   await audit('package_request.arrival_confirmed', {
@@ -312,7 +312,7 @@ export const saveVisitReport = async (contractorId, requestId, { report, submit 
       ownerId: String(updated.customerId),
       title: 'Site visit complete',
       message: 'Your contractor has sent the site report to our team. We will share a contract with you soon.',
-      link: customerLink(requestId),
+      link: customerVisitLink(updated, requestId),
       metadata: { packageRequestId: String(requestId), stage: 'report_submitted' },
     });
     await audit('package_request.report_submitted', {
@@ -410,9 +410,16 @@ const toCustomerDetail = async (doc) => {
   };
 };
 
-export const listCustomerRequests = async (customerId) => {
+/**
+ * The customer's bookings. `segment` limits them to one kind (the AMC app lists only AMC),
+ * `excludeSegment` leaves one out (the Construction app does not list AMC plans).
+ */
+export const listCustomerRequests = async (customerId, { segment, excludeSegment } = {}) => {
+  const filter = { customerId };
+  if (segment) filter['package.segment'] = segment;
+  else if (excludeSegment) filter['package.segment'] = { $ne: excludeSegment };
   const docs = await PackageRequest
-    .find({ customerId })
+    .find(filter)
     .select('+visit.otp.code')
     .sort({ createdAt: -1 })
     .limit(50)
@@ -495,7 +502,7 @@ export const sendContract = async (requestId, data, reqUser = null) => {
     ownerId: String(request.customerId),
     title: 'Your contract is ready',
     message: `${updated.package?.name || 'Package'} — ₹${Number(data.price).toLocaleString('en-IN')}. Review the price and terms and accept to go ahead.`,
-    link: quotationLink(requestId),
+    link: customerQuoteLink(updated, requestId),
     metadata: { packageRequestId: String(requestId), stage: 'contract_sent' },
   });
   tell({
@@ -675,7 +682,7 @@ export const confirmContractByContractor = async (contractorId, requestId) => {
     source: 'PROJECT_STATUS',
     title: 'Your project has started',
     message: `${updated.contract.number} confirmed for the ${updated.site?.city} site. Fund it to get moving.`,
-    link: project ? `/construction/projects/${project._id}` : `/construction/site-visits/${requestId}`,
+    link: project ? customerProjectLink(updated, project._id) : customerVisitLink(updated, requestId),
     metadata: { packageRequestId: String(requestId), projectId: project ? String(project._id) : '' },
   }).catch(() => {});
 
@@ -724,7 +731,7 @@ export const declineContractByContractor = async (contractorId, requestId, { not
     message: note
       ? `${updated.contract.number} — ${note}`
       : `The contractor was unable to confirm ${updated.contract.number}. Our team will follow up.`,
-    link: `/construction/site-visits/${requestId}`,
+    link: customerVisitLink(updated, requestId),
     metadata: { packageRequestId: String(requestId) },
   }).catch(() => {});
   notifyAdmins({

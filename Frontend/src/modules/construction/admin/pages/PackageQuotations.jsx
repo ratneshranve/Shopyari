@@ -49,16 +49,18 @@ const QUOTATION_TITLE = {
   commercial: "Commercial Quotations",
   budget_service: "Budget Friendly Quotations",
   residential: "Residential Quotations",
+  amc: "AMC Quotations",
 };
 
 const QUOTATION_SITE_VISIT_LABEL = {
   commercial: "commercial",
   budget_service: "Budget Friendly",
   residential: "residential",
+  amc: "AMC inspection",
 };
 
 /** Quotations for one segment (see the routes): residential, commercial and budget-friendly each have their own list. */
-export default function PackageQuotations({ segment = "residential" }) {
+export default function PackageQuotations({ segment = "residential", api = constructionAdminApi }) {
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, totalPages: 1 });
   const [counts, setCounts] = useState({});
@@ -70,7 +72,7 @@ export default function PackageQuotations({ segment = "residential" }) {
   const load = async () => {
     setLoading(true);
     try {
-      const result = await constructionAdminApi.getPackageRequests({
+      const result = await api.getPackageRequests({
         segment,
         quotation: tab,
         page,
@@ -201,7 +203,7 @@ export default function PackageQuotations({ segment = "residential" }) {
   return (
     <div className={CN_ADMIN_PAGE_CLASS}>
       <PageHeader
-        eyebrow={segment === "budget_service" ? "Construction · Budget Friendly" : "Construction · End to End"}
+        eyebrow={segment === "amc" ? "AMC · Quotations" : segment === "budget_service" ? "Construction · Budget Friendly" : "Construction · End to End"}
         title={title}
         description={`Quotations for ${QUOTATION_SITE_VISIT_LABEL[segment] || segment} site visits. Once a contractor sends the site visit report, write the price and terms here and send them to the customer to accept.`}
       />
@@ -344,7 +346,7 @@ export default function PackageQuotations({ segment = "residential" }) {
               </div>
 
               {/* The quotation itself: full details, and the form to write or revise it */}
-              <ContractPanel key={`${selected._id}-${selected.contract?.revision || 0}`} request={selected} onChanged={load} />
+              <ContractPanel key={`${selected._id}-${selected.contract?.revision || 0}`} request={selected} onChanged={load} api={api} />
 
               {/* What the quotation is based on */}
               <SiteVisitSection request={selected} />

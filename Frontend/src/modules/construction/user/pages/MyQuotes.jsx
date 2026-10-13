@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileSignature, ChevronRight } from "lucide-react";
-import constructionApi from "../services/api";
+import { useFlavor } from "../flavor";
 import { ConstructionPageShell, ConstructionPageHeader, EmptyState } from "../components/ui";
 import { fullMoney, shortDate } from "../../shared/format";
 
@@ -12,6 +12,7 @@ import { fullMoney, shortDate } from "../../shared/format";
  */
 export default function MyQuotes() {
   const navigate = useNavigate();
+  const flavor = useFlavor();
   const [contracts, setContracts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -19,7 +20,7 @@ export default function MyQuotes() {
 
   useEffect(() => {
     let cancelled = false;
-    constructionApi
+    flavor.api
       .listMySiteVisits()
       .then((rows) => {
         if (!cancelled) setContracts((rows || []).filter((v) => v.contract));
@@ -29,7 +30,7 @@ export default function MyQuotes() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [flavor]);
 
   // A contract still waiting on the customer, unless its offer has lapsed.
   const contractIsLive = (v) => v.contract.status === "sent" && !v.contract.expired;
@@ -54,7 +55,7 @@ export default function MyQuotes() {
               ? `${liveCount} quotation${liveCount === 1 ? "" : "s"} awaiting your decision`
               : `${totalCount} total quotation${totalCount === 1 ? "" : "s"} received`
         }
-        backTo="/construction"
+        backTo={flavor.home}
       />
 
       <div className="space-y-4 px-4 py-6">
@@ -102,7 +103,7 @@ export default function MyQuotes() {
               totalCount === 0 ? (
                 <button
                   type="button"
-                  onClick={() => navigate("/construction")}
+                  onClick={() => navigate(flavor.home)}
                   className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-slate-800 transition-colors"
                 >
                   Browse services
@@ -122,7 +123,7 @@ export default function MyQuotes() {
                 <li key={v.id}>
                   <button
                     type="button"
-                    onClick={() => navigate(`/construction/quotations/visit/${v.id}`)}
+                    onClick={() => navigate(flavor.quotePath(v.id))}
                     className={`group flex w-full items-center gap-3.5 rounded-xl border bg-white p-4 text-left shadow-2xs transition-all hover:border-amber-400/80 active:scale-[0.99] ${
                       live ? "border-amber-300" : "border-slate-200"
                     }`}

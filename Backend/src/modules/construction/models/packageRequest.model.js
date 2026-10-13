@@ -5,7 +5,8 @@ import { actionPerformerSchema } from '../../../core/models/actionPerformer.sche
  * PackageRequest — a customer booking a Residential or Commercial package on the
  * End-to-End screen, from choosing the plan to a contractor taking the site visit.
  * Also covers a Budget Friendly service booked the same way (`package.sourceModel:
- * 'ConstructionBudgetService'`, `package.segment: 'budget_service'`) — the whole
+ * 'ConstructionBudgetService'`, `package.segment: 'budget_service'`) or an AMC
+ * maintenance plan (`'AmcPackage'`, `segment: 'amc'`) — the whole
  * site-visit-to-contract flow below is shared, not duplicated per catalogue.
  *
  * The life of one request:
@@ -180,16 +181,20 @@ const packageRequestSchema = new mongoose.Schema(
        */
       sourceModel: {
         type: String,
-        enum: ['ConstructionPackage', 'ConstructionBudgetService'],
+        enum: ['ConstructionPackage', 'ConstructionBudgetService', 'AmcPackage'],
         default: 'ConstructionPackage',
       },
       packageId: { type: mongoose.Schema.Types.ObjectId, refPath: 'package.sourceModel', required: true },
-      /** 'residential' | 'commercial' | 'budget_service'. */
+      /** 'residential' | 'commercial' | 'budget_service' | 'amc'. */
       segment: { type: String, required: true },
       name: { type: String, required: true, trim: true },
       /** Rupees per `unit` at the time of the request. Null when the source has no listed rate — quoted after the visit. */
       price: { type: Number, default: null, min: 0 },
       unit: { type: String, default: 'per sq.ft', trim: true },
+      /** AMC only: the service names the plan was sold with, frozen at booking time. */
+      services: { type: [String], default: [] },
+      /** AMC only: how long the plan runs. */
+      durationMonths: { type: Number, default: null, min: 1 },
     },
 
     site: {
@@ -209,6 +214,8 @@ const packageRequestSchema = new mongoose.Schema(
         /** [longitude, latitude], the GeoJSON order. */
         coordinates: { type: [Number], default: undefined },
       },
+      /** AMC only: flat, villa, independent house ... what is being maintained. */
+      propertyType: { type: String, default: '', trim: true, maxlength: 60 },
       /** Built-up area of one floor, as the customer entered it. */
       areaPerFloor: { type: Number, required: true, min: 0 },
       floors: { type: Number, required: true, min: 1 },

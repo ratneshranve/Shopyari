@@ -10,6 +10,7 @@ import {
 import { clearUserSession } from "@food/utils/auth";
 import { clearAuthState } from "@/app/slices/authSlice";
 import { ConstructionPageShell, ConstructionPageHeader } from "../components/ui";
+import { useFlavor } from "../flavor";
 
 /**
  * BRD C1–C23 — Customer Profile & Construction Hub.
@@ -17,6 +18,8 @@ import { ConstructionPageShell, ConstructionPageHeader } from "../components/ui"
  */
 export default function Profile() {
   const navigate = useNavigate();
+  const flavor = useFlavor();
+  const isAmc = flavor.key === "amc";
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth?.user);
   const [showEscrowInfo, setShowEscrowInfo] = useState(false);
@@ -33,7 +36,7 @@ export default function Profile() {
       <ConstructionPageHeader
         title="Profile & Settings"
         subtitle="Manage account, site addresses & escrow preferences"
-        backTo="/construction"
+        backTo={flavor.home}
       />
 
       <div className="space-y-5 px-4 py-5">
@@ -80,29 +83,29 @@ export default function Profile() {
         {/* Construction Workspace Quick Menu */}
         <section className="space-y-2.5">
           <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-            Construction Workspace
+            {isAmc ? "AMC Workspace" : "Construction Workspace"}
           </h3>
           <div className="grid grid-cols-2 gap-2.5">
             {[
               {
-                title: "My Site Visits",
+                title: isAmc ? "My Plans" : "My Site Visits",
                 subtitle: "Track bookings",
                 icon: ClipboardList,
-                to: "/construction/site-visits",
+                to: flavor.visits,
                 tone: "bg-blue-500/10 text-blue-600",
               },
               {
                 title: "My Quotations",
                 subtitle: "Inspect & compare",
                 icon: FileText,
-                to: "/construction/quotations",
+                to: flavor.quotes,
                 tone: "bg-amber-500/10 text-amber-600",
               },
               {
                 title: "Active Projects",
                 subtitle: "Milestones & payouts",
                 icon: HardHat,
-                to: "/construction/projects",
+                to: flavor.projects,
                 tone: "bg-emerald-500/10 text-emerald-600",
               },
               {
@@ -119,7 +122,7 @@ export default function Profile() {
                 to: "/food/user/wallet?from=construction",
                 tone: "bg-purple-500/10 text-purple-600",
               },
-            ].map((item) => (
+            ].filter((item) => !(isAmc && item.to === "/construction/material-requests")).map((item) => (
               <button
                 key={item.title}
                 type="button"

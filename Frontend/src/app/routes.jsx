@@ -49,6 +49,18 @@ const ConstructionMyProjects = lazy(() => import('../modules/construction/user/p
 const ConstructionProjectDetail = lazy(() => import('../modules/construction/user/pages/ProjectDetail'))
 const ConstructionProfile = lazy(() => import('../modules/construction/user/pages/Profile'))
 const ContractorApp = lazy(() => import('../modules/construction/contractor/routes'))
+// AMC: its own home and booking pages; following a booking reuses the Construction pages, which
+// pick their addresses and API from the /amc prefix (see construction/user/flavor.js).
+const AmcHome = lazy(() => import('../modules/amc/user/pages/AmcHome'))
+const AmcBooking = lazy(() => import('../modules/amc/user/pages/AmcBooking'))
+
+const AmcGate = ({ children }) => (
+  <ModuleAccessGuard moduleKey="amc">
+    <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
+      {children}
+    </ProtectedRoute>
+  </ModuleAccessGuard>
+)
 const SecurityApp = lazy(() => import('../modules/security/routes'))
 const SecurityScanPage = lazy(() => import('../modules/security/public/ScanPage'))
 const SecurityVerifyDriver = lazy(() => import('../modules/security/public/VerifyDriver'))
@@ -484,6 +496,18 @@ const AppRoutes = () => {
                 </ModuleAccessGuard>
               }
             />
+
+            {/* AMC (yearly home maintenance plans). Protected like Construction: it takes
+                payments and sends people into homes, so there is no anonymous browsing. */}
+            <Route path="/amc" element={<AmcGate><AmcHome /></AmcGate>} />
+            <Route path="/amc/book/:packageId" element={<AmcGate><AmcBooking /></AmcGate>} />
+            <Route path="/amc/visits" element={<AmcGate><ConstructionMySiteVisits /></AmcGate>} />
+            <Route path="/amc/visits/:id" element={<AmcGate><ConstructionSiteVisitDetail /></AmcGate>} />
+            <Route path="/amc/quotes" element={<AmcGate><ConstructionMyQuotes /></AmcGate>} />
+            <Route path="/amc/quotes/:id" element={<AmcGate><ConstructionSiteQuotationDetail /></AmcGate>} />
+            <Route path="/amc/projects" element={<AmcGate><ConstructionMyProjects /></AmcGate>} />
+            <Route path="/amc/projects/:id" element={<AmcGate><ConstructionProjectDetail /></AmcGate>} />
+            <Route path="/amc/profile" element={<AmcGate><ConstructionProfile /></AmcGate>} />
           </Route>
 
           {/* Home Service (Doormeets) — customer app */}

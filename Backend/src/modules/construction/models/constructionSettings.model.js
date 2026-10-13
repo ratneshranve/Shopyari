@@ -67,7 +67,7 @@ const constructionSettingsSchema = new mongoose.Schema(
        */
       rules: {
         type: [{
-          segment: { type: String, enum: ['residential', 'commercial', 'budget_service'], required: true },
+          segment: { type: String, enum: ['residential', 'commercial', 'budget_service', 'amc'], required: true },
           model: { type: String, enum: ['percentage', 'fixed', 'none'], default: 'percentage' },
           value: { type: Number, default: 0, min: 0 },
           _id: false,

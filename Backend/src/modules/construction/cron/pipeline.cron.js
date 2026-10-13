@@ -4,8 +4,9 @@ import { escalateStaleApprovals, findDelayedStages, markStagesAlerted } from '..
 import { releaseDueRetentions, reconcileAllProjects } from '../services/handover.service.js';
 import { recalculateAllScores } from '../services/score.service.js';
 import { notify } from '../services/notify.service.js';
-import { isModuleEnabled } from '../../../core/modules/moduleEnabled.service.js';
+import { isAnyModuleEnabled } from '../../../core/modules/moduleEnabled.service.js';
 import { logger } from '../../../utils/logger.js';
+import { customerProjectBase } from '../utils/packageLinks.js';
 
 /**
  * Keeps site-visit requests moving (packages, budget-friendly services and
@@ -21,7 +22,7 @@ import { logger } from '../../../utils/logger.js';
 export function startConstructionPipelineCron() {
     cron.schedule('*/15 * * * *', async () => {
         try {
-            if (!(await isModuleEnabled('construction'))) return;
+            if (!(await isAnyModuleEnabled(['construction', 'amc']))) return;
 
             // Remind BEFORE expiring, and not in parallel: an offer that lapses this run
             // should not be nudged in the same breath.
@@ -66,7 +67,7 @@ export function startConstructionPipelineCron() {
 export function startConstructionProjectCron() {
     cron.schedule('0 3 * * *', async () => {
         try {
-            if (!(await isModuleEnabled('construction'))) return;
+            if (!(await isAnyModuleEnabled(['construction', 'amc']))) return;
 
             const [approvals, retentions, reconciliation] = await Promise.all([
                 escalateStaleApprovals(),
@@ -88,7 +89,7 @@ export function startConstructionProjectCron() {
                         source: 'STAGE_DELAYED',
                         title: 'A stage is running late',
                         message,
-                        link: `/construction/projects/${project._id}`,
+                        link: customerProjectBase(project),
                         metadata: { projectId: String(project._id), stageId: String(stage._id) },
                     }),
                     notify({
@@ -138,7 +139,7 @@ export function startConstructionProjectCron() {
 export function startConstructionScoreCron() {
   cron.schedule('30 3 * * *', async () => {
     try {
-      if (!(await isModuleEnabled('construction'))) return;
+      if (!(await isAnyModuleEnabled(['construction', 'amc']))) return;
       const result = await recalculateAllScores();
       if (result.updated) {
         logger.info(
