@@ -112,12 +112,8 @@ const findZoneByLocation = async (lat, lng) => {
       }
     });
 
-<<<<<<< HEAD
     // No polygon contains the point — a zone with a centre radius may still cover it.
     if (matches.length === 0) return findRadiusZone(lat, lng);
-=======
-    if (matches.length === 0) return null;
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
     if (matches.length === 1) return matches[0];
 
     const ranked = [...matches].sort((a, b) => {
@@ -143,7 +139,6 @@ const findZoneByLocation = async (lat, lng) => {
 };
 
 /**
-<<<<<<< HEAD
  * Finds the zone whose centre radius covers a point (zones with "Enable radius" on).
  * The closest centre wins when several radii overlap. `includeComingSoon` also accepts zones that
  * are marked coming-soon but not active yet (used by the public zone check).
@@ -181,8 +176,6 @@ const findRadiusZone = async (lat, lng, { includeComingSoon = false } = {}) => {
 };
 
 /**
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
  * Finds the nearest active zone if a point is outside all zones
  * @param {Number} lat - Latitude
  * @param {Number} lng - Longitude
@@ -226,10 +219,7 @@ const findNearestZone = async (lat, lng) => {
 
 module.exports = {
   findZoneByLocation,
-<<<<<<< HEAD
   findRadiusZone,
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
   findNearestZone,
   calculatePolygonCentroid,
   polygonArea

@@ -1,5 +1,4 @@
 const Zone = require('../../models/Zone');
-<<<<<<< HEAD
 const { calculatePolygonCentroid } = require('../../services/zoneService');
 
 const points0 = (coordinates) => (Array.isArray(coordinates) && Array.isArray(coordinates[0]) ? coordinates[0] : []);
@@ -27,8 +26,6 @@ const normalizeRadius = (body, polygonRings) => {
   }
   return { value: out };
 };
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
 /**
  * Create a new service zone
@@ -36,11 +33,8 @@ const normalizeRadius = (body, polygonRings) => {
 const createZone = async (req, res) => {
   try {
     const { name, coordinates, isActive, isComingSoon, displayOrder, isOrderingPaused, pausedMessage } = req.body;
-<<<<<<< HEAD
     const radiusFields = normalizeRadius(req.body, [points0(coordinates)]);
     if (radiusFields.error) return res.status(400).json({ success: false, message: radiusFields.error });
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
 
     if (!name || !coordinates || !coordinates.length) {
       return res.status(400).json({ success: false, message: 'Name and coordinates polygon are required' });
@@ -66,10 +60,7 @@ const createZone = async (req, res) => {
         type: 'Polygon',
         coordinates: [points]
       },
-<<<<<<< HEAD
       ...radiusFields.value,
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
       isActive: isActive !== undefined ? isActive : true,
       isComingSoon: isComingSoon !== undefined ? isComingSoon : false,
       isOrderingPaused: isOrderingPaused !== undefined ? isOrderingPaused : false,
@@ -177,14 +168,11 @@ const updateZone = async (req, res) => {
     if (isOrderingPaused !== undefined) zone.isOrderingPaused = isOrderingPaused;
     if (pausedMessage !== undefined) zone.pausedMessage = pausedMessage;
 
-<<<<<<< HEAD
     const ring = points0(coordinates).length ? points0(coordinates) : points0(zone.coordinates && zone.coordinates.coordinates);
     const radiusFields = normalizeRadius(req.body, [ring]);
     if (radiusFields.error) return res.status(400).json({ success: false, message: radiusFields.error });
     Object.assign(zone, radiusFields.value);
 
-=======
->>>>>>> 66993f9bc1a8aeec4d66ee389f41c303b49812db
     if (coordinates) {
       if (!Array.isArray(coordinates) || !Array.isArray(coordinates[0]) || coordinates[0].length < 3) {
         return res.status(400).json({ success: false, message: 'Coordinates must be a valid polygon' });
