@@ -44,7 +44,10 @@ export default function Support() {
   const profileSource = new URLSearchParams(routerLocation.search).get("from")
   const isQuickProfile = profileSource === "quick"
   const sharedSourceQuery = profileSource ? `?from=${profileSource}` : ""
-  const profileHomePath = isSharedProfile ? `/profile${sharedSourceQuery}` : "/user/profile"
+  // Opened from Food, back goes to Food's own profile; otherwise to the global one.
+  const profileHomePath = isSharedProfile
+    ? (profileSource === "food" ? "/food/user/profile" : `/profile${sharedSourceQuery}`)
+    : "/user/profile"
   const [step, setStep] = useState("pick")
   const [orders, setOrders] = useState([])
   const [stores, setStores] = useState([])

@@ -11,7 +11,10 @@ export default function Coupons() {
   const isSharedProfile = location.pathname.startsWith("/profile")
   const profileSource = new URLSearchParams(location.search).get("from")
   const sharedSourceQuery = profileSource ? `?from=${profileSource}` : ""
-  const profileHomePath = isSharedProfile ? `/profile${sharedSourceQuery}` : "/user/profile"
+  // Opened from Food, back goes to Food's own profile; otherwise to the global one.
+  const profileHomePath = isSharedProfile
+    ? (profileSource === "food" ? "/food/user/profile" : `/profile${sharedSourceQuery}`)
+    : "/user/profile"
   const [loading, setLoading] = useState(true)
   const [offers, setOffers] = useState([])
 

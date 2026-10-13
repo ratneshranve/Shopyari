@@ -8,6 +8,7 @@ import {
 } from '@food/components/ui/loading-skeletons'
 
 import ProtectedRoute from '@core/guards/ProtectedRoute'
+import { ProfileProvider } from '@food/context/ProfileContext'
 import RoleGuard from '@core/guards/RoleGuard'
 import { AuthPageGuard } from '@core/guards/RouteGuard'
 import { UserRole } from '@core/constants/roles'
@@ -75,7 +76,11 @@ const GlobalCartPage = lazy(() => import('../modules/Food/pages/user/cart/Cart')
 const GlobalCheckoutPage = lazy(() => import('../modules/Food/pages/user/cart/Checkout'))
 const GlobalSelectAddressPage = lazy(() => import('../modules/Food/pages/user/cart/SelectAddress'))
 const GlobalAddressSelectorPage = lazy(() => import('../modules/Food/pages/user/cart/AddressSelectorPage'))
-const SharedProfilePage = lazy(() => import('../modules/Food/pages/user/profile/Profile'))
+// The single customer profile, reached from the service picker (Food keeps its own inside /food/user).
+const GlobalProfilePage = lazy(() => import('../modules/common/pages/GlobalProfile'))
+// The profile sub-pages read the customer through Food's ProfileProvider, which the Food layout
+// used to supply; they now live outside it, so they bring their own.
+const ProfileScope = ({ children }) => <ProfileProvider>{children}</ProfileProvider>
 const SharedProfileEditPage = lazy(() => import('../modules/Food/pages/user/profile/EditProfile'))
 const SharedProfileSupportPage = lazy(() => import('../modules/Food/pages/user/profile/Support'))
 const SharedProfileCouponsPage = lazy(() => import('../modules/Food/pages/user/profile/Coupons'))
@@ -230,6 +235,19 @@ const AppRoutes = () => {
         <Route path="/" element={<DefaultUserLanding />} />
         <Route path="/modules" element={<ModuleSelectionScreen />} />
         <Route path="/select-module" element={<ModuleSelectionScreen />} />
+        {/* The one customer profile. Outside the Food layout on purpose, so it carries no Food chrome. */}
+        <Route path="/profile" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><GlobalProfilePage /></ProtectedRoute>} />
+        {/* Profile sub-pages: global chrome too, so none of them sit inside the Food header and bottom bar. */}
+        <Route path="/profile/edit" element={<ProfileScope><ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedProfileEditPage /></ProtectedRoute></ProfileScope>} />
+        <Route path="/profile/support" element={<ProfileScope><ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedProfileSupportPage /></ProtectedRoute></ProfileScope>} />
+        <Route path="/profile/coupons" element={<ProfileScope><ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedProfileCouponsPage /></ProtectedRoute></ProfileScope>} />
+        <Route path="/profile/favorites" element={<ProfileScope><ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedFavoritesPage /></ProtectedRoute></ProfileScope>} />
+        <Route path="/profile/about" element={<ProfileScope><SharedProfileAboutPage /></ProfileScope>} />
+        <Route path="/profile/terms" element={<ProfileScope><SharedProfileTermsPage /></ProfileScope>} />
+        <Route path="/profile/privacy" element={<ProfileScope><SharedProfilePrivacyPage /></ProfileScope>} />
+        <Route path="/profile/refund" element={<ProfileScope><SharedProfileRefundPage /></ProfileScope>} />
+        <Route path="/profile/shipping" element={<ProfileScope><SharedProfileShippingPage /></ProfileScope>} />
+        <Route path="/profile/cancellation" element={<ProfileScope><SharedProfileCancellationPage /></ProfileScope>} />
 
         {/* Auth Module */}
         <Route
@@ -333,17 +351,6 @@ const AppRoutes = () => {
             <Route path="/cart/checkout" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><GlobalCheckoutPage /></ProtectedRoute>} />
             <Route path="/cart/select-address" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><GlobalSelectAddressPage /></ProtectedRoute>} />
             <Route path="/cart/address-selector" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><GlobalAddressSelectorPage /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedProfilePage /></ProtectedRoute>} />
-            <Route path="/profile/edit" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedProfileEditPage /></ProtectedRoute>} />
-            <Route path="/profile/support" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedProfileSupportPage /></ProtectedRoute>} />
-            <Route path="/profile/coupons" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedProfileCouponsPage /></ProtectedRoute>} />
-            <Route path="/profile/favorites" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><SharedFavoritesPage /></ProtectedRoute>} />
-            <Route path="/profile/about" element={<SharedProfileAboutPage />} />
-            <Route path="/profile/terms" element={<SharedProfileTermsPage />} />
-            <Route path="/profile/privacy" element={<SharedProfilePrivacyPage />} />
-            <Route path="/profile/refund" element={<SharedProfileRefundPage />} />
-            <Route path="/profile/shipping" element={<SharedProfileShippingPage />} />
-            <Route path="/profile/cancellation" element={<SharedProfileCancellationPage />} />
             {/* Construction (BRD C1, C2). Unlike /services, even the browse screen
                 sits behind ProtectedRoute: BRD Rule 5 makes construction a protected
                 service, so there is no anonymous browsing of it at all. */}

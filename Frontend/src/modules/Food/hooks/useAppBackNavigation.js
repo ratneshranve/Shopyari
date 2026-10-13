@@ -84,6 +84,13 @@ const resolveBackPath = ({ pathname, search, state }) => {
     return "/food/user/profile"
   }
 
+  // Shared profile sub-pages (edit, support, terms ...): back to whichever profile opened them.
+  if (pathname === '/profile' || pathname.startsWith('/profile/')) {
+    const source = String(searchParams.get('from') || '').toLowerCase()
+    if (source === 'food') return "/food/user/profile"
+    if (!source) return "/profile"
+  }
+
   if (pathname.startsWith('/quick') || searchParams.get('from') === 'quick') {
     return "/profile?from=quick"
   }

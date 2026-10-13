@@ -174,9 +174,14 @@ export default function UserRouter() {
 
 
           {/* Profile - Protected (require user auth) */}
+          {/* Food's own profile. /profile (no prefix) is the global one, opened from the service picker. */}
           <Route
             path="profile"
-            element={<Navigate to="/profile?from=food" replace />}
+            element={
+              <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
+                <Profile />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="profile/edit"
