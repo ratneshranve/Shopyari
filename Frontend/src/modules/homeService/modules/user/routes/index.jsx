@@ -69,7 +69,6 @@ const lazyLoad = (importFunc) => {
 // Lazy load all user pages
 const Home = lazyLoad(() => import('../pages/Home'));
 const Rewards = lazyLoad(() => import('../pages/Rewards'));
-const Account = lazyLoad(() => import('../pages/Account'));
 const Native = lazyLoad(() => import('../pages/Native'));
 const Cart = lazyLoad(() => import('../pages/Checkout'));
 const Checkout = lazyLoad(() => import('../pages/Checkout'));
@@ -106,7 +105,6 @@ const InteriorSubCategories = lazyLoad(() => import('../pages/InteriorSubCategor
 const AllInteriorCategories = lazyLoad(() => import('../pages/AllInteriorCategories'));
 const PrivacyPolicy = lazyLoad(() => import('../pages/PrivacyPolicy'));
 const TermsAndConditions = lazyLoad(() => import('../pages/TermsAndConditions'));
-const SelectLocation = lazyLoad(() => import('../pages/SelectLocation'));
 
 // Loading fallback component
 import LogoLoader from '../../../components/common/LogoLoader';
@@ -119,16 +117,34 @@ const LoadingFallback = () => (
 import LiveBookingCard from '../components/booking/LiveBookingCard';
 
 import { hsSession } from '../../../lib/storage';
+import { adoptGlobalLocation, useOpenAddressSelector } from '../../../utils/globalLocation';
+import GlobalProfileRedirect from '@/modules/common/components/GlobalProfileRedirect';
 
 const HomeSlugRedirect = () => {
   const { slug } = useParams();
   return <Navigate to={`/user/category/${slug}`} replace />;
 };
 
+// Location is picked on the app-wide address selector, shared with every module.
+const SelectLocationRedirect = () => {
+  const openAddressSelector = useOpenAddressSelector();
+  useEffect(() => {
+    openAddressSelector({ from: '/services/home', replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <LoadingFallback />;
+};
+
 const UserRoutes = () => {
   const location = useLocation();
   const socket = useSocket();
   const [resolvedSOSAlert, setResolvedSOSAlert] = useState(null);
+
+  // Pick up an address chosen in another module, whichever Home Service page opens first.
+  // (Home handles this itself too, and refreshes its catalog once the zone resolves.)
+  useEffect(() => {
+    adoptGlobalLocation();
+  }, []);
 
   useEffect(() => {
     if (!socket) return;
@@ -201,7 +217,7 @@ const UserRoutes = () => {
                 <Route path="/category/:slug" element={<CategoryPage />} />
                 <Route path="/brand/:slug" element={<BrandPage />} />
                 <Route path="/service/:slug" element={<ServiceDetailPage />} />
-                <Route path="/select-location" element={<SelectLocation />} />
+                <Route path="/select-location" element={<SelectLocationRedirect />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/about-sms-pro" element={<AboutCleaningExpert />} />
@@ -215,7 +231,8 @@ const UserRoutes = () => {
 
                 {/* Protected routes (require user login) */}
                 <Route path="/rewards" element={<ProtectedRoute userType="user"><Rewards /></ProtectedRoute>} />
-                <Route path="/account" element={<ProtectedRoute userType="user"><Account /></ProtectedRoute>} />
+                {/* The one global profile; Home Services' options are listed first there. */}
+                <Route path="/account" element={<GlobalProfileRedirect source="services" />} />
                 <Route path="/cart" element={<ProtectedRoute userType="user"><Cart /></ProtectedRoute>} />
                 <Route path="/checkout" element={<Navigate to="/user/cart" replace />} />
                 <Route path="/my-bookings" element={<ProtectedRoute userType="user"><MyBookings /></ProtectedRoute>} />

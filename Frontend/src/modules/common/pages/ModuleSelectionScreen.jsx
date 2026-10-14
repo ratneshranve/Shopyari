@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -14,6 +14,8 @@ import {
 import { useEnabledModules } from "../hooks/useEnabledModules";
 import { rememberUserModulePath } from "../utils/enabledModules";
 import { useAuth } from "@core/context/AuthContext";
+import { loadStoredLocation, onLocationChange } from "@core/location/locationService";
+import { buildAddressSelectorNavigation } from "@food/utils/addressSelectorNavigation";
 import AppMobileFrame from "../components/AppMobileFrame";
 import constructionCardImage from "../../../assets/cardimage/Contractors.png";
 import securityCardImage from "../../../assets/cardimage/qrsecurity.svg";
@@ -106,23 +108,15 @@ const ALL_MODULE_DEFINITIONS = [
   },
 ];
 
-const readStoredLocation = () => {
-  try {
-    const stored = JSON.parse(localStorage.getItem("userLocation") || "null");
-    if (!stored) return null;
-    const lat = Number(stored.latitude);
-    const lng = Number(stored.longitude);
-    const label = [stored.city, stored.state].filter(Boolean).join(", ") || stored.area || "";
-    return {
-      label: label && label !== "Current Location" ? label : "",
-      city: stored.city && stored.city !== "Current Location" ? String(stored.city) : "",
-      area: stored.area ? String(stored.area) : "",
-      lat: Number.isFinite(lat) ? lat : null,
-      lng: Number.isFinite(lng) ? lng : null,
-    };
-  } catch {
-    return null;
-  }
+// The app-wide address (shared by every module), shown as a short label.
+const toLocationLabel = (stored) => {
+  if (!stored) return "";
+  const label =
+    [stored.city, stored.state].filter(Boolean).join(", ") ||
+    stored.area ||
+    stored.formattedAddress ||
+    "";
+  return label !== "Current Location" ? label : "";
 };
 
 const SectionHeader = ({ title, actionLabel, onAction }) => (
@@ -149,7 +143,15 @@ export default function ModuleSelectionScreen() {
   const { isAuthenticated } = useAuth();
   const { modules: enabledModules, loading: modulesLoading } = useEnabledModules();
   const [searchQuery, setSearchQuery] = useState("");
-  const location = useMemo(readStoredLocation, []);
+  const [locationLabel, setLocationLabel] = useState(() => toLocationLabel(loadStoredLocation()));
+
+  useEffect(() => onLocationChange((loc) => setLocationLabel(toLocationLabel(loc))), []);
+
+  // Opens the shared address picker; whatever is chosen there becomes every module's address.
+  const openAddressPicker = () => {
+    const { pathname, search, state } = buildAddressSelectorNavigation({ from: "/modules", module: "hub" });
+    navigate(`${pathname}${search}`, { state });
+  };
 
   // A module switched off in settings simply is not there.
   const activeModules = useMemo(
@@ -214,12 +216,12 @@ export default function ModuleSelectionScreen() {
             <div className="flex shrink-0 items-center gap-0.5 min-[400px]:gap-1.5">
               <button
                 type="button"
-                onClick={() => navigate("/food/user")}
+                onClick={openAddressPicker}
                 className="flex max-w-[110px] items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-[12px] font-medium shadow-sm min-[400px]:max-w-[150px]"
                 style={{ border: `1px solid ${LINE}` }}
               >
                 <MapPin size={15} style={{ color: GOLD, fill: GOLD }} strokeWidth={1.5} className="shrink-0" />
-                <span className="truncate">{location?.label || "Set location"}</span>
+                <span className="truncate">{locationLabel || "Set location"}</span>
                 <ChevronDown size={14} className="shrink-0" />
               </button>
               <button

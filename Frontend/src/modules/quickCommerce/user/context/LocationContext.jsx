@@ -8,6 +8,7 @@ import React, {
 import { customerApi } from "../services/customerApi";
 import { useAuth } from "@core/context/AuthContext";
 import { userAPI, locationAPI } from "@food/api";
+import { saveLocation } from "@/core/location/locationService";
 
 const LocationContext = createContext(undefined);
 // v2 key to force one-time refresh from Google Maps for users
@@ -129,6 +130,18 @@ export const LocationProvider = ({ children }) => {
       } catch {
         // ignore storage errors
       }
+      // Share the choice with every other module (Food, Home Service, the /modules hub).
+      saveLocation(
+        {
+          formattedAddress: newLoc.name,
+          city: newLoc.city,
+          state: newLoc.state,
+          pincode: newLoc.pincode,
+          latitude: newLoc.latitude,
+          longitude: newLoc.longitude,
+        },
+        { broadcast: false, persistToDb: false },
+      );
     }
   };
 
@@ -472,7 +485,8 @@ export const LocationProvider = ({ children }) => {
               latitude: nextLocation.latitude,
               longitude: nextLocation.longitude,
             },
-            { persist: true, updateSavedHome: false }
+            // Whoever broadcast this already saved it app-wide.
+            { persist: false, updateSavedHome: false }
           );
         }
       } catch (err) {

@@ -182,6 +182,39 @@ export const saveLocation = (location, { broadcast = true, persistToDb = true } 
 };
 
 /**
+ * For code that still writes Food's own location shape to `userLocation`:
+ * keep that exact object under the legacy key (it carries extra fields like
+ * `label`) and mirror it into the app-wide store, so whichever module the user
+ * opens next starts on the same address.
+ */
+export const persistFoodLocation = (raw) => {
+  if (!raw || typeof raw !== "object") return;
+  try {
+    localStorage.setItem(LEGACY_FOOD_KEY, JSON.stringify(raw));
+  } catch {
+    return;
+  }
+  const canonical = toCanonicalLocation(raw, raw.source || "manual");
+  if (!hasCoordinates(canonical)) return;
+  try {
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(canonical));
+    localStorage.setItem(
+      LEGACY_QUICK_KEY,
+      JSON.stringify({
+        address: canonical.formattedAddress || canonical.address,
+        city: canonical.city,
+        state: canonical.state,
+        pincode: canonical.pincode,
+        latitude: canonical.latitude,
+        longitude: canonical.longitude,
+      })
+    );
+  } catch {
+    /* storage full/blocked — non-fatal */
+  }
+};
+
+/**
  * One-call flow: GPS -> reverse geocode -> save + broadcast.
  * Resolves with a canonical location even when reverse geocoding fails
  * (coordinates-only), so distance/fee logic keeps working.

@@ -1,13 +1,15 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import {
   AlertTriangle, ArrowLeft, Car, ChevronRight, ClipboardList, FileText, Gift, HardHat, Heart,
   HelpCircle, Info, Package, Power, ReceiptText, Scale, ShieldCheck, ShoppingBasket, Ticket,
-  User, Wallet, Wrench, UtensilsCrossed, Briefcase, Truck,
+  User, Wallet, Wrench, UtensilsCrossed, Briefcase, Truck, MapPin, Sparkles, Bell, Lock,
+  BookOpen, Phone, CalendarClock, BadgePercent, Siren, Users, Star, Settings, Layers, Building2, Leaf,
 } from "lucide-react";
+import { useOpenAddressSelector } from "@/modules/common/hooks/useOpenAddressSelector";
 import AnimatedPage from "@food/components/user/AnimatedPage";
 import { Card, CardContent } from "@food/components/ui/card";
 import { Button } from "@food/components/ui/button";
@@ -29,63 +31,113 @@ import { clearAuthState } from "@/app/slices/authSlice";
 import { useEnabledModules } from "@/modules/common/hooks/useEnabledModules";
 
 /**
- * The one customer profile, opened from the service picker (/modules).
+ * The one customer profile. Every module's account/profile entry lands here
+ * (their old profile routes redirect to /profile?from=<module>).
  *
  * It looks and reads like the Food profile on purpose and reads the same customer
- * record (the same ProfileProvider Food uses), so a name or photo changed in either
- * place shows in both. What differs is the list: instead of one service's links it
- * carries every service's activity, plus help and legal. Food keeps its own profile
- * at /food/user/profile.
+ * record (the same ProfileProvider Food uses). The list carries every service's
+ * activity and options; the service named by `?from=` is listed first, and back
+ * returns to it.
  *
  * A service's block only appears while that module is switched on.
  */
 
 const USER_SESSION_PREFERENCE_KEYS = ["userVegMode", "food-under-250-filters"];
 
-const ACCOUNT_LINKS = [
-  { label: "Your profile", icon: User, to: "/profile/edit" },
-  { label: "Wallet", icon: Wallet, to: "/food/user/wallet" },
-  { label: "Coupons & offers", icon: Ticket, to: "/profile/coupons" },
-  { label: "Favourites", icon: Heart, to: "/profile/favorites" },
-  { label: "Refer & earn", icon: Gift, to: "/food/user/profile/refer-earn" },
-];
-
-/** What the customer has done in each service. `moduleKey` ties a group to its on/off switch. */
+/**
+ * Every service's block: its activity plus the options its own profile page used to
+ * carry. `source` is the `?from=` value that service opens the profile with, `home` is
+ * where back goes, and `moduleKey` ties the block to the module's on/off switch.
+ */
 const ACTIVITY_GROUPS = [
   {
+    source: "food",
     moduleKey: "food",
+    home: "/food/user",
     title: "Food",
     links: [
       { label: "Food orders", icon: UtensilsCrossed, to: "/food/user/orders" },
       { label: "Table bookings", icon: ClipboardList, to: "/food/user/bookings" },
+      { label: "Food wishlist", icon: Heart, to: "/food/user/profile/favorites" },
     ],
+    vegMode: true,
   },
   {
+    source: "quick",
     moduleKey: "quickCommerce",
+    home: "/quick",
     title: "Groceries",
     links: [
       { label: "Grocery orders", icon: ShoppingBasket, to: "/quick/orders" },
       { label: "Grocery transactions", icon: ReceiptText, to: "/quick/transactions" },
+      { label: "Grocery wishlist", icon: Heart, to: "/quick/wishlist" },
+      { label: "Grocery wallet", icon: Wallet, to: "/quick/wallet" },
     ],
   },
-  { moduleKey: "taxi", title: "Taxi", links: [{ label: "My rides", icon: Car, to: "/taxi/rides" }] },
-  { moduleKey: "porter", title: "Porter", links: [{ label: "My shipments", icon: Package, to: "/porter/shipments" }] },
   {
-    moduleKey: "serviceProvider",
-    title: "Home Services",
-    links: [{ label: "My bookings", icon: Wrench, to: "/services/my-bookings" }],
+    source: "taxi",
+    moduleKey: "taxi",
+    home: "/taxi",
+    title: "Taxi",
+    links: [
+      { label: "My rides", icon: Car, to: "/taxi/rides" },
+      { label: "Taxi wallet", icon: Wallet, to: "/taxi/profile/wallet" },
+      { label: "Subscription", icon: Sparkles, to: "/taxi/profile/subscription" },
+      { label: "Saved places", icon: MapPin, to: "/taxi/profile/addresses" },
+      { label: "Refer & earn", icon: Gift, to: "/taxi/profile/refer" },
+      { label: "Notifications", icon: Bell, to: "/taxi/profile/notifications" },
+      { label: "Ride security", icon: Lock, to: "/taxi/profile/security" },
+      { label: "Taxi FAQs", icon: BookOpen, to: "/taxi/profile/faqs" },
+      { label: "Taxi help center", icon: HelpCircle, to: "/taxi/profile/help-center" },
+      { label: "Contact taxi support", icon: Phone, to: "/taxi/profile/contact" },
+    ],
   },
   {
+    source: "porter",
+    moduleKey: "porter",
+    home: "/porter",
+    title: "Porter",
+    links: [
+      { label: "My shipments", icon: Package, to: "/porter/shipments" },
+      { label: "Schedule pickup", icon: CalendarClock, to: "/porter/schedule" },
+      { label: "Delivery offers", icon: BadgePercent, to: "/porter/promo" },
+      { label: "Safety & SOS", icon: Siren, to: "/porter/sos" },
+      { label: "Emergency contacts", icon: Users, to: "/porter/emergency-contacts" },
+    ],
+  },
+  {
+    source: "services",
+    moduleKey: "serviceProvider",
+    home: "/services",
+    title: "Home Services",
+    links: [
+      { label: "My bookings", icon: Wrench, to: "/services/my-bookings" },
+      { label: "My ratings", icon: Star, to: "/services/my-rating" },
+      { label: "Services wallet", icon: Wallet, to: "/services/wallet" },
+      { label: "Rewards", icon: Gift, to: "/services/rewards" },
+      { label: "Service addresses", icon: MapPin, to: "/services/manage-addresses" },
+      { label: "Services settings", icon: Settings, to: "/services/settings" },
+      { label: "Services help center", icon: HelpCircle, to: "/services/help-support" },
+    ],
+  },
+  {
+    source: "construction",
     moduleKey: "construction",
+    home: "/construction",
     title: "Construction",
     links: [
       { label: "Site visits", icon: ClipboardList, to: "/construction/site-visits" },
       { label: "Quotations", icon: FileText, to: "/construction/quotations" },
       { label: "Projects", icon: HardHat, to: "/construction/projects" },
+      { label: "Material requests", icon: Layers, to: "/construction/material-requests" },
+      { label: "Escrow wallet", icon: Wallet, to: "/food/user/wallet?from=construction" },
+      { label: "Switch to contractor portal", icon: Building2, to: "/contractor" },
     ],
   },
   {
+    source: "amc",
     moduleKey: "amc",
+    home: "/amc",
     title: "AMC",
     links: [
       { label: "My AMC plans", icon: Briefcase, to: "/amc/visits" },
@@ -93,7 +145,24 @@ const ACTIVITY_GROUPS = [
       { label: "AMC projects", icon: HardHat, to: "/amc/projects" },
     ],
   },
-  { moduleKey: "security", title: "QR Security", links: [{ label: "My tags & alerts", icon: ShieldCheck, to: "/security" }] },
+  {
+    source: "security",
+    moduleKey: "security",
+    home: "/security",
+    title: "QR Security",
+    links: [{ label: "My tags & alerts", icon: ShieldCheck, to: "/security" }],
+  },
+];
+
+const groupForSource = (source) => ACTIVITY_GROUPS.find((group) => group.source === source) || null;
+
+/** Shared account pages remember the source so their back arrow returns here with it. */
+const accountLinks = (fromQuery) => [
+  { label: "Your profile", icon: User, to: `/profile/edit${fromQuery}` },
+  { label: "Wallet", icon: Wallet, to: "/food/user/wallet" },
+  { label: "Coupons & offers", icon: Ticket, to: `/profile/coupons${fromQuery}` },
+  { label: "Favourites", icon: Heart, to: `/profile/favorites${fromQuery}` },
+  { label: "Refer & earn", icon: Gift, to: "/food/user/profile/refer-earn" },
 ];
 
 const HELP_LINKS = [
@@ -159,18 +228,33 @@ function Group({ title, children }) {
 function GlobalProfileContent() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { userProfile } = useProfile();
+  const { userProfile, vegMode, setVegMode } = useProfile();
   const { modules } = useEnabledModules();
+  const [searchParams] = useSearchParams();
+  const openAddressSelector = useOpenAddressSelector("hub");
+
+  // The service this profile was opened from: listed first, and where back goes.
+  const sourceGroup = groupForSource(searchParams.get("from"));
+  const fromQuery = sourceGroup ? `?from=${sourceGroup.source}` : "";
+  const backPath = sourceGroup?.home || "/modules";
+  const withFrom = (to) => (to.startsWith("/profile/") ? `${to}${fromQuery}` : to);
+
+  const toggleVegMode = () => {
+    const next = !vegMode;
+    setVegMode(next);
+    localStorage.setItem("userVegMode", String(next));
+  };
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const deliveryRef = useRef(null);
 
-  const groups = useMemo(
-    () => ACTIVITY_GROUPS.filter((group) => modules?.[group.moduleKey] !== false),
-    [modules],
-  );
+  const groups = useMemo(() => {
+    const enabled = ACTIVITY_GROUPS.filter((group) => modules?.[group.moduleKey] !== false);
+    if (!sourceGroup) return enabled;
+    return [...enabled.filter((g) => g === sourceGroup), ...enabled.filter((g) => g !== sourceGroup)];
+  }, [modules, sourceGroup]);
 
   const avatarInitial =
     userProfile?.name?.charAt(0)?.toUpperCase() || userProfile?.phone?.charAt(1)?.toUpperCase() || "U";
@@ -240,7 +324,7 @@ function GlobalProfileContent() {
       <div className="max-w-md md:max-w-2xl lg:max-w-4xl xl:max-w-5xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-4 sm:py-6 md:py-8 lg:py-10 pb-32 sm:pb-32">
         {/* Header: Back Arrow */}
         <div className="flex items-center mb-4">
-          <Link to="/modules">
+          <Link to={backPath}>
             <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
               <ArrowLeft className="h-5 w-5 text-black dark:text-white" />
             </Button>
@@ -276,21 +360,29 @@ function GlobalProfileContent() {
         </Card>
 
         <Group>
-          {ACCOUNT_LINKS.map((item) => <OptionRow key={item.label} {...item} />)}
+          {accountLinks(fromQuery).map((item) => <OptionRow key={item.label} {...item} />)}
+          <OptionRow
+            icon={MapPin}
+            label="Saved addresses"
+            onClick={() => openAddressSelector({ from: `/profile${fromQuery}` })}
+          />
         </Group>
 
         {groups.map((group) => (
           <Group key={group.moduleKey} title={group.title}>
             {group.links.map((item) => <OptionRow key={item.label} {...item} />)}
+            {group.vegMode ? (
+              <OptionRow icon={Leaf} label={`Veg mode: ${vegMode ? "ON" : "OFF"}`} onClick={toggleVegMode} />
+            ) : null}
           </Group>
         ))}
 
         <Group title="Help & safety">
-          {HELP_LINKS.map((item) => <OptionRow key={item.label} {...item} />)}
+          {HELP_LINKS.map((item) => <OptionRow key={item.label} {...item} to={withFrom(item.to)} />)}
         </Group>
 
         <Group title="Legal">
-          {LEGAL_LINKS.map((item) => <OptionRow key={item.label} {...item} />)}
+          {LEGAL_LINKS.map((item) => <OptionRow key={item.label} {...item} to={withFrom(item.to)} />)}
         </Group>
 
         <Group title="Partner with us">

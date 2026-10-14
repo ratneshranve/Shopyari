@@ -15,6 +15,7 @@ import { UserRole } from '@core/constants/roles'
 import SellerAuthPage from '../modules/seller/pages/Auth'
 import ModuleAccessGuard from '@/modules/common/components/ModuleAccessGuard'
 import ModuleSelectionScreen from '@/modules/common/pages/ModuleSelectionScreen'
+import GlobalProfileRedirect from '@/modules/common/components/GlobalProfileRedirect'
 import { useEnabledModules } from '@/modules/common/hooks/useEnabledModules'
 import { getFirstEnabledModulePath } from '@/modules/common/utils/enabledModules'
 import { registerWebPushForCurrentModule } from '@food/utils/firebaseMessaging'
@@ -48,7 +49,6 @@ const ConstructionMaterialRequestDetail = lazy(() => import('../modules/construc
 const ConstructionSiteQuotationDetail = lazy(() => import('../modules/construction/user/pages/SiteQuotationDetail'))
 const ConstructionMyProjects = lazy(() => import('../modules/construction/user/pages/MyProjects'))
 const ConstructionProjectDetail = lazy(() => import('../modules/construction/user/pages/ProjectDetail'))
-const ConstructionProfile = lazy(() => import('../modules/construction/user/pages/Profile'))
 const ContractorApp = lazy(() => import('../modules/construction/contractor/routes'))
 // AMC: its own home and booking pages; following a booking reuses the Construction pages, which
 // pick their addresses and API from the /amc prefix (see construction/user/flavor.js).
@@ -495,13 +495,7 @@ const AppRoutes = () => {
             />
             <Route
               path="/construction/profile"
-              element={
-                <ModuleAccessGuard moduleKey="construction">
-                  <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                    <ConstructionProfile />
-                  </ProtectedRoute>
-                </ModuleAccessGuard>
-              }
+              element={<GlobalProfileRedirect source="construction" />}
             />
 
             {/* AMC (yearly home maintenance plans). Protected like Construction: it takes
@@ -514,7 +508,7 @@ const AppRoutes = () => {
             <Route path="/amc/quotes/:id" element={<AmcGate><ConstructionSiteQuotationDetail /></AmcGate>} />
             <Route path="/amc/projects" element={<AmcGate><ConstructionMyProjects /></AmcGate>} />
             <Route path="/amc/projects/:id" element={<AmcGate><ConstructionProjectDetail /></AmcGate>} />
-            <Route path="/amc/profile" element={<AmcGate><ConstructionProfile /></AmcGate>} />
+            <Route path="/amc/profile" element={<GlobalProfileRedirect source="amc" />} />
           </Route>
 
           {/* Home Service (Doormeets) — customer app */}

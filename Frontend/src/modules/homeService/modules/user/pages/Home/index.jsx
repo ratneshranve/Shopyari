@@ -43,6 +43,7 @@ import { apiCache } from '../../../../utils/apiCache';
 import { useSocket } from '../../../../context/SocketContext';
 import { userAuthService } from '../../../../services/authService';
 import { addressHelper } from '../../../../utils/addressHelper';
+import { adoptGlobalLocation, shareLocationGlobally, useOpenAddressSelector } from '../../../../utils/globalLocation';
 import PullToRefresh from '../../components/common/PullToRefresh';
 
 
@@ -67,6 +68,7 @@ const toAssetUrl = (url) => {
 const Home = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const openAddressSelector = useOpenAddressSelector();
   const socket = useSocket();
   const [address, setAddress] = useState(hsLocal.getItem('currentAddress') || 'Select Location');
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
@@ -185,6 +187,7 @@ const Home = () => {
       if (locationObj.lat && locationObj.lng) {
         hsLocal.setItem('user_lat', locationObj.lat);
         hsLocal.setItem('user_lng', locationObj.lng);
+        shareLocationGlobally({ address: newAddress, lat: locationObj.lat, lng: locationObj.lng });
 
         // Resolve zone immediately by coordinates
         try {
@@ -252,6 +255,24 @@ const Home = () => {
     setIsAddressModalOpen(false);
   };
 
+  // Use the address picked anywhere else in the app (another module or the /modules hub).
+  // Declared before the auto-detect effect so that one already sees the adopted address.
+  useEffect(() => {
+    const adopted = adoptGlobalLocation();
+    if (!adopted) return undefined;
+    let cancelled = false;
+    setAddress(adopted.address);
+    setDetectedCityName(null);
+    adopted.zoneReady.then(() => {
+      if (cancelled) return;
+      setCategories([]);
+      fetchData();
+      fetchPromos();
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Auto-detect location on mount — only when user has no saved address at all.
   // The GPS callback is async (2–5 s), so we re-check hsLocal right before
   // writing to avoid overwriting an address the user (or syncProfileAddress) set
@@ -302,6 +323,7 @@ const Home = () => {
           hsLocal.setItem('currentAddress', formattedAddress);
           hsLocal.setItem('user_lat', latitude);
           hsLocal.setItem('user_lng', longitude);
+          shareLocationGlobally({ address: formattedAddress, lat: latitude, lng: longitude, city, state });
 
           try {
             const { zoneService } = await import('../../../../services/catalogService');
@@ -916,7 +938,7 @@ const Home = () => {
   };
 
   const handleLocationClick = () => {
-    navigate('/user/select-location');
+    openAddressSelector();
   };
 
   const triggerLocalNotification = async () => {
@@ -1287,7 +1309,7 @@ const Home = () => {
                   Please fast! We are coming soon.
                 </p>
                 <button
-                  onClick={() => setIsAddressModalOpen(true)}
+                  onClick={handleLocationClick}
                   className="px-6 py-3 bg-orange-600 text-white rounded-xl font-semibold shadow-md hover:bg-orange-700 transition-all font-bold"
                   style={{ backgroundColor: '#2874f0' }}
                 >

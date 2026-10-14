@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react"
+import { persistFoodLocation } from "@/core/location/locationService"
 import { ChevronLeft, ChevronRight, Plus, MapPin, MoreHorizontal, Navigation, Home, Building2, Briefcase, Phone, X, Crosshair } from "lucide-react"
 import { Button } from "@food/components/ui/button"
 import { Input } from "@food/components/ui/input"
@@ -49,7 +50,7 @@ const getAddressIcon = (address) => {
 const syncSelectedLocation = (locationData) => {
   if (!locationData) return
   try {
-    localStorage.setItem("userLocation", JSON.stringify(locationData))
+    persistFoodLocation(locationData)
     window.dispatchEvent(
       new CustomEvent("userLocationUpdated", {
         detail: { location: locationData },
