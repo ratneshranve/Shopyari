@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react"
+import { persistFoodLocation } from "@/core/location/locationService"
 import { useNavigate, useLocation as useRouterLocation } from "react-router-dom"
 import { ChevronLeft, ChevronRight, Plus, MapPin, Navigation, Home, Building2, Briefcase, Search, Pencil } from "lucide-react"
 import { Button } from "@food/components/ui/button"
@@ -94,7 +95,7 @@ const buildLocationPayloadFromAddress = (address) => {
 const persistSelectedLocation = (locationData) => {
   if (!locationData) return
   try {
-    localStorage.setItem("userLocation", JSON.stringify(locationData))
+    persistFoodLocation(locationData)
     window.dispatchEvent(
       new CustomEvent("userLocationUpdated", {
         detail: { location: locationData },

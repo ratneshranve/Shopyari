@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
+import { useOpenAddressSelector } from '../../../../utils/globalLocation';
 import { useLocation, useNavigate, useParams } from '../../../../lib/router';
 import { toast } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -81,6 +82,7 @@ const pastelPalettes = [
 ];
 
 const PremiumCategoryPage = () => {
+  const openAddressSelector = useOpenAddressSelector();
   const navigate = useNavigate();
   const { slug } = useParams();
   const location = useLocation();
@@ -1015,7 +1017,7 @@ const PremiumCategoryPage = () => {
           locationLabel={currentCity?.name || 'Select location'} 
           cartCount={cartCount} 
           onSearchClick={() => { }} 
-          onLocationClick={() => navigate('/user/account')} 
+          onLocationClick={() => openAddressSelector()} 
         />
       </div>
 

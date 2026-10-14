@@ -1,6 +1,7 @@
 import { apiCache } from './apiCache';
 
 import { hsLocal } from '../lib/storage';
+import { shareLocationGlobally } from './globalLocation';
 
 const CACHE_KEY = 'user:addresses';
 const LS_KEY = 'user_saved_addresses';
@@ -63,6 +64,7 @@ export const addressHelper = {
     if (addr.lat && addr.lng) {
       hsLocal.setItem('user_lat', String(addr.lat));
       hsLocal.setItem('user_lng', String(addr.lng));
+      shareLocationGlobally({ address: fullAddress, lat: addr.lat, lng: addr.lng, city: addr.city, state: addr.state });
       try {
         const { zoneService } = await import('../services/catalogService');
         const res = await zoneService.resolveByCoordinates(addr.lat, addr.lng);

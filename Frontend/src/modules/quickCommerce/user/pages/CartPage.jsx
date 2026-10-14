@@ -26,7 +26,7 @@ import emptyBoxAnimation from '../assets/lottie/Empty box.json';
 import { getQuickCategoriesPath, getQuickCheckoutPath } from '../utils/routes';
 import { resolveQuickImageUrl } from '../utils/image';
 import { useLocation as useAppLocation } from '../context/LocationContext';
-import LocationDrawer from '../components/shared/LocationDrawer';
+import { useOpenAddressSelector } from '@/modules/common/hooks/useOpenAddressSelector';
 import { getVariantDisplayLabel } from '../utils/productVariant';
 import { sumUniqueProductPackingFee } from '../utils/packing';
 import CouponSection from '../components/cart/CouponSection';
@@ -229,7 +229,7 @@ const CartPage = () => {
   const { user, isAuthenticated } = useAuth();
   const { userProfile } = useProfile();
 
-  const [isLocationOpen, setIsLocationOpen] = useState(false);
+  const openAddressSelector = useOpenAddressSelector();
   const [activeTab, setActiveTab] = useState(null);
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -767,13 +767,6 @@ const CartPage = () => {
   const openClearConfirm = useCallback(() => setShowClearConfirm(true), []);
   const closeClearConfirm = useCallback(() => setShowClearConfirm(false), []);
 
-  // ✅ FIX: LocationDrawer close hone pe addresses refresh karo
-  const handleLocationDrawerClose = useCallback(() => {
-    setIsLocationOpen(false);
-    // Drawer band hote hi saved addresses reload karo taaki cart mein naya address dikhe
-    refreshAddresses?.();
-  }, [refreshAddresses]);
-
   // ── Loading / empty states ─────────────────────────────────────────────────
   if (loading && cart.length === 0) {
     return (
@@ -930,7 +923,7 @@ const CartPage = () => {
             </div>
             <button
               type="button"
-              onClick={() => setIsLocationOpen(true)}
+              onClick={() => openAddressSelector()}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF3EB] text-[#FF6A00] hover:bg-[#FFE8DB] transition-all"
             >
               <ChevronRight size={16} strokeWidth={2.5} />
@@ -1183,12 +1176,6 @@ const CartPage = () => {
           </Link>
         </div>
       </div>
-
-      {/* ✅ FIX: onClose mein refreshAddresses call ho raha hai */}
-      <LocationDrawer
-        isOpen={isLocationOpen}
-        onClose={handleLocationDrawerClose}
-      />
 
       <CouponSheet
         open={isCouponSheetOpen}

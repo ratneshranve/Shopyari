@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useLayoutEffect, useCallback, useMe
 import { useLocation as useRouterLocation, useNavigate } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Lottie from "lottie-react";
-import LocationDrawer from "./LocationDrawer";
+import { useOpenAddressSelector } from "@/modules/common/hooks/useOpenAddressSelector";
 import { useLocation } from "../../context/LocationContext";
 import { useProductDetail } from "../../context/ProductDetailContext";
 import { useCart } from "../../context/CartContext";
@@ -435,7 +435,7 @@ const MainLocationHeader = ({
   onHeightChange = null,
 }) => {
   const { scrollY } = useScroll();
-  const [isLocationOpen, setIsLocationOpen] = useState(false);
+  const openAddressSelector = useOpenAddressSelector();
   const { currentLocation, refreshLocation, isFetchingLocation } = useLocation();
   const { isOpen: isProductDetailOpen } = useProductDetail();
   const { cartCount } = useCart();
@@ -510,8 +510,8 @@ const MainLocationHeader = ({
 
   // Stable handlers
   const handleSearchClick = useCallback(() => navigate(searchPath), [navigate, searchPath]);
-  const openLocationDrawer = useCallback(() => setIsLocationOpen(true), []);
-  const closeLocationDrawer = useCallback(() => setIsLocationOpen(false), []);
+  // Location is changed on the app-wide address selector, shared with every module.
+  const openLocationDrawer = useCallback(() => openAddressSelector(), [openAddressSelector]);
   const goHome = useCallback(() => navigate(homePath), [navigate, homePath]);
   const goWishlist = useCallback(() => navigate(wishlistPath), [navigate, wishlistPath]);
   const goCart = useCallback(() => navigate(cartPath), [navigate, cartPath]);
@@ -1012,7 +1012,6 @@ const MainLocationHeader = ({
         </motion.div>
       </div>
 
-      <LocationDrawer isOpen={isLocationOpen} onClose={closeLocationDrawer} />
     </>
   );
 };
