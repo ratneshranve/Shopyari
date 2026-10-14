@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ProfileProvider } from "@food/context/ProfileContext";
 import ProtectedRoute from "@food/components/ProtectedRoute";
+import GlobalProfileRedirect from "@/modules/common/components/GlobalProfileRedirect";
 import {
   ContactSupportPage,
   FaqsPage,
@@ -13,7 +14,6 @@ import { TAXI_USER_LOGIN_PATH } from "./user/utils/authUser";
 const TaxiHome = lazy(() => import("./user/pages/Home"));
 const TaxiRides = lazy(() => import("./user/pages/Rides"));
 const TaxiSupport = lazy(() => import("./user/pages/Support"));
-const TaxiProfile = lazy(() => import("./user/pages/Profile"));
 
 const SupportTopicDetail = lazy(
   () => import("./user/pages/support/TopicDetail"),
@@ -98,7 +98,8 @@ export default function TaxiRoutes() {
             element={<ContactSupportPage backTo={getTaxiSupportPath()} />}
           />
 
-          <Route path="profile" element={<TaxiProfile />} />
+          {/* The one global profile; Taxi's options are listed first there. Sub-pages stay here. */}
+          <Route path="profile" element={<GlobalProfileRedirect source="taxi" />} />
           <Route
             path="profile/edit"
             element={

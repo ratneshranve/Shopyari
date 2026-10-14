@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useOpenAddressSelector } from '../../../../utils/globalLocation';
 import { useNavigate, useLocation } from '../../../../lib/router';
 import { motion } from 'framer-motion';
 import { FiArrowLeft, FiShoppingBag } from 'react-icons/fi';
@@ -12,6 +13,7 @@ import { toAssetUrl } from '../../components/premium/cartUtils';
 import { HS_SPECIAL_FLOWS } from '../../../../lib/features';
 
 const PremiumCategoriesPage = () => {
+  const openAddressSelector = useOpenAddressSelector();
   const navigate = useNavigate();
   const location = useLocation();
   const { currentCity } = useCity();
@@ -189,7 +191,7 @@ const PremiumCategoriesPage = () => {
         locationLabel={currentCity?.name || 'Select location'}
         cartCount={cartCount}
         onSearchClick={() => {}}
-        onLocationClick={() => navigate('/user/home')}
+        onLocationClick={() => openAddressSelector()}
       />
 
       <main className="mx-auto max-w-5xl px-4 pt-[76px] pb-4">

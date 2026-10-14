@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useOpenAddressSelector } from '../../../../utils/globalLocation';
 import Header from '../../components/layout/Header';
 import BottomNav from '../../components/layout/BottomNav';
 import NativeSmartLocks from './components/NativeSmartLocks';
@@ -10,6 +11,7 @@ import BrandPhilosophy from './components/BrandPhilosophy';
 import { hsLocal } from '../../../../lib/storage';
 
 const Native = () => {
+  const openAddressSelector = useOpenAddressSelector();
   const [location, setLocation] = useState('...');
 
   // Auto-detect location on mount
@@ -53,6 +55,7 @@ const Native = () => {
   const [cartCount] = useState(0);
 
   const handleLocationClick = () => {
+    openAddressSelector();
   };
 
   const handleCartClick = () => {

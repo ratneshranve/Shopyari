@@ -3,6 +3,7 @@ import UserLayout from "./UserLayout"
 import { Suspense, lazy } from "react"
 import Loader from "@food/components/Loader"
 import ProtectedRoute from "@food/components/ProtectedRoute"
+import GlobalProfileRedirect from "@/modules/common/components/GlobalProfileRedirect"
 
 // Lazy Loading Pages
 
@@ -47,7 +48,6 @@ const CollectionDetail = lazy(() => import("@food/pages/user/CollectionDetail"))
 
 
 // Profile
-const Profile = lazy(() => import("@food/pages/user/profile/Profile"))
 const EditProfile = lazy(() => import("@food/pages/user/profile/EditProfile"))
 const Payments = lazy(() => import("@food/pages/user/profile/Payments"))
 const AddPayment = lazy(() => import("@food/pages/user/profile/AddPayment"))
@@ -173,16 +173,8 @@ export default function UserRouter() {
 
 
 
-          {/* Profile - Protected (require user auth) */}
-          {/* Food's own profile. /profile (no prefix) is the global one, opened from the service picker. */}
-          <Route
-            path="profile"
-            element={
-              <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
+          {/* Profile: every module uses the one global profile (/profile); its sub-pages below stay here. */}
+          <Route path="profile" element={<GlobalProfileRedirect />} />
           <Route
             path="profile/edit"
             element={<Navigate to="/profile/edit?from=food" replace />}

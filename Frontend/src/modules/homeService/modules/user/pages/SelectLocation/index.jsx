@@ -7,6 +7,7 @@ import LocationPicker from '../Checkout/components/LocationPicker';
 import { useCity } from '../../../../context/CityContext';
 import { toast } from 'react-hot-toast';
 import { addressHelper } from '../../../../utils/addressHelper';
+import { shareLocationGlobally } from '../../../../utils/globalLocation';
 
 import { hsLocal } from '../../../../lib/storage';
 
@@ -70,6 +71,7 @@ const SelectLocationPage = () => {
     if (targetLoc.lat && targetLoc.lng) {
       hsLocal.setItem('user_lat', targetLoc.lat);
       hsLocal.setItem('user_lng', targetLoc.lng);
+      shareLocationGlobally({ address: newAddress, lat: targetLoc.lat, lng: targetLoc.lng });
 
       // 2. Fetch matching Zone via backend Point-in-Polygon check
       try {

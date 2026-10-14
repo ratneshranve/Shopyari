@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import { useOpenAddressSelector } from '../../../../utils/globalLocation';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from '../../../../lib/router';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -42,6 +43,7 @@ const getDetailDummyImage = (title) => {
 };
 
 const PremiumServiceDetailPage = () => {
+  const openAddressSelector = useOpenAddressSelector();
   const { currentCity } = useCity();
   const { isDark } = useTheme();
   const cityId = currentCity?._id || currentCity?.id;
@@ -1090,7 +1092,7 @@ const PremiumServiceDetailPage = () => {
   if (loadingDetails && !service) {
     return (
       <div className="min-h-screen p-6" style={{ backgroundColor: 'var(--hs-background)' }}>
-        <Navbar locationLabel="Loading Service..." cartCount={cartCount} onSearchClick={() => { }} onLocationClick={() => navigate('/user/home')} />
+        <Navbar locationLabel="Loading Service..." cartCount={cartCount} onSearchClick={() => { }} onLocationClick={() => openAddressSelector()} />
         <div className="mx-auto max-w-3xl px-4 py-12">
           <div className="animate-pulse space-y-6">
             <div className="h-64 rounded-3xl w-full border" style={{ backgroundColor: 'var(--hs-card-bg)', borderColor: 'var(--hs-border)' }}></div>
@@ -1106,7 +1108,7 @@ const PremiumServiceDetailPage = () => {
   if (!service) {
     return (
       <div className="min-h-screen p-6" style={{ backgroundColor: 'var(--hs-background)' }}>
-        <Navbar locationLabel="Premium service" cartCount={cartCount} onSearchClick={() => { }} onLocationClick={() => navigate('/user/home')} />
+        <Navbar locationLabel="Premium service" cartCount={cartCount} onSearchClick={() => { }} onLocationClick={() => openAddressSelector()} />
         <div className="mx-auto max-w-3xl px-4 py-12 text-center">
           <div className="rounded-[28px] border border-dashed border-hs-border-color bg-hs-card-bg p-10 shadow-sm" style={{ borderColor: 'var(--hs-border)' }}>
             <h1 className="text-2xl font-semibold" style={{ color: 'var(--hs-text-primary)' }}>Service not available</h1>
@@ -2482,7 +2484,7 @@ const PremiumServiceDetailPage = () => {
             locationLabel={currentCity?.name || 'Select location'} 
             cartCount={cartCount} 
             onSearchClick={() => { }} 
-            onLocationClick={() => navigate('/user/home')} 
+            onLocationClick={() => openAddressSelector()} 
           />
         </div>
 

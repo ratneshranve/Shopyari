@@ -13,9 +13,12 @@ export const ADDRESS_SELECTOR_MODULES = {
   QUICK: "quick",
   SERVICES: "services",
   CONSTRUCTION: "construction",
+  // The /modules hub — the app-wide address, not tied to any one module.
+  HUB: "hub",
 };
 
 const MODULE_HOME = {
+  [ADDRESS_SELECTOR_MODULES.HUB]: "/modules",
   [ADDRESS_SELECTOR_MODULES.FOOD]: "/food/user",
   [ADDRESS_SELECTOR_MODULES.TAXI]: "/taxi",
   [ADDRESS_SELECTOR_MODULES.PORTER]: "/porter",
@@ -34,6 +37,8 @@ const MODULE_ALIASES = {
   serviceprovider: ADDRESS_SELECTOR_MODULES.SERVICES,
   "service-provider": ADDRESS_SELECTOR_MODULES.SERVICES,
   construction: ADDRESS_SELECTOR_MODULES.CONSTRUCTION,
+  hub: ADDRESS_SELECTOR_MODULES.HUB,
+  modules: ADDRESS_SELECTOR_MODULES.HUB,
 };
 
 export function normalizeAddressSelectorModule(value) {
@@ -47,6 +52,7 @@ export function normalizeAddressSelectorModule(value) {
 /** Infer module from the page that opened the selector. */
 export function detectAddressSelectorModuleFromPath(pathname = "") {
   const path = String(pathname || "");
+  if (path.split("?")[0] === "/modules") return ADDRESS_SELECTOR_MODULES.HUB;
   if (path.startsWith("/construction")) return ADDRESS_SELECTOR_MODULES.CONSTRUCTION;
   if (path.startsWith("/services") || path.startsWith("/service-provider")) return ADDRESS_SELECTOR_MODULES.SERVICES;
   if (path.startsWith("/taxi")) return ADDRESS_SELECTOR_MODULES.TAXI;
@@ -94,6 +100,8 @@ function pathBelongsToModule(path, moduleKey) {
   const module = normalizeAddressSelectorModule(moduleKey);
   if (!module || !isSafeInternalPath(path)) return false;
   const pathname = path.split("?")[0].split("#")[0];
+  // App-wide pages: the service picker and the global profile.
+  if (module === ADDRESS_SELECTOR_MODULES.HUB) return pathname === "/modules" || pathname === "/profile";
   if (module === ADDRESS_SELECTOR_MODULES.CONSTRUCTION) return pathname.startsWith("/construction");
   if (module === ADDRESS_SELECTOR_MODULES.SERVICES) {
     return pathname.startsWith("/services") || pathname.startsWith("/service-provider");
