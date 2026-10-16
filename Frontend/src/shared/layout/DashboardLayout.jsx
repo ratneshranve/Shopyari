@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-import Sidebar from './Sidebar';
-import Topbar from './Topbar';
-import BottomNav from './BottomNav';
+import PartnerShell from './PartnerShell';
+import { sellerNavGroups } from '@/modules/seller/config/navItems';
+import { loadBusinessSettings, getAppLogo, getAppFavicon, getCompanyName, updateBrowserFavicon } from '@/modules/common/utils/businessSettings';
+import { LayoutDashboard, ShoppingBag, Package, Wallet } from 'lucide-react';
 import { sellerApi } from '@/modules/seller/services/sellerApi';
 import { useAuth } from '@/core/context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,12 +17,28 @@ import { getOrderSocket, onSellerOrderNew, onOrderStatusUpdate, onOrderCancelled
 import alertSound from '@/modules/Food/assets/audio/alert.mp3';
 
 const POLL_INTERVAL_MS = 15000;
+const NOTIFICATION_POLL_MS = 30000;
+
+/* Mobile bottom tabs; the shell adds "More", which opens the full sidebar. */
+const SELLER_BOTTOM_TABS = [
+    { label: 'Home', icon: LayoutDashboard, path: '/seller', end: true },
+    { label: 'Orders', icon: ShoppingBag, path: '/seller/orders', badge: true },
+    { label: 'Products', icon: Package, path: '/seller/products' },
+    { label: 'Earnings', icon: Wallet, path: '/seller/earnings' },
+];
 
 const resolveAudioSource = (source, cacheKey = 'seller-alert') => {
     if (!source) return source;
     if (!import.meta.env.DEV) return source;
     const separator = source.includes('?') ? '&' : '?';
     return `${source}${separator}devcache=${cacheKey}`;
+};
+
+/** Orders still waiting for the seller to accept or decline. */
+const isAwaitingSeller = (order) => {
+    const ws = (order?.workflowStatus || '').toUpperCase();
+    if (ws === 'SELLER_PENDING') return true;
+    return (order?.status || '').toLowerCase() === 'pending';
 };
 
 const resolveSellerReceivable = (order) => {
@@ -57,15 +74,15 @@ function secondsLeftUntilSellerExpiry(order) {
 const isEarningsRoute = (path) =>
     path.includes('earnings') || path.includes('withdrawals') || path.includes('transactions');
 
-const DashboardLayout = ({ children, navItems, title }) => {
+const DashboardLayout = ({ children, title }) => {
     const [newOrderAlert, setNewOrderAlert] = useState(null);
     const [shownOrderIds, setShownOrderIds] = useState(() => new Set());
     const [timeLeft, setTimeLeft] = useState(0);
     /** Total seconds in this acceptance window (for progress bar), set when modal opens */
     const acceptWindowTotalRef = useRef(60);
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const { user, logout, role } = useAuth();
     const location = useLocation();
+    const navigate = useNavigate();
 
     // Shared data for seller – single source, avoids duplicate API calls
     const [sellerOrders, setSellerOrders] = useState([]);
@@ -108,11 +125,7 @@ const DashboardLayout = ({ children, navItems, title }) => {
                 const allOrders = Array.isArray(rawOrders) ? rawOrders : [];
                 setSellerOrders(allOrders);
 
-                const pendingOrders = allOrders.filter((o) => {
-                    const ws = (o.workflowStatus || '').toUpperCase();
-                    if (ws === 'SELLER_PENDING') return true;
-                    return (o?.status || '').toLowerCase() === 'pending';
-                });
+                const pendingOrders = allOrders.filter(isAwaitingSeller);
 
                 if (isFirstLoadRef.current) {
                     const existingIds = new Set(pendingOrders.map((o) => o.orderId).filter(Boolean));
@@ -298,10 +311,6 @@ const DashboardLayout = ({ children, navItems, title }) => {
             });
     };
 
-    useEffect(() => {
-        setIsSidebarOpen(false);
-    }, [location.pathname]);
-
     // Timer: driven by server expiry (sellerPendingExpiresAt), not a local 60s from modal open
     useEffect(() => {
         if (!newOrderAlert) return undefined;
@@ -347,6 +356,44 @@ const DashboardLayout = ({ children, navItems, title }) => {
         return () => clearInterval(timer);
     }, [newOrderAlert]);
 
+    const pendingOrderCount = sellerOrders.filter(isAwaitingSeller).length;
+
+    // Branding for the sidebar (logo, favicon, company name), refreshed when admin saves settings.
+    const [branding, setBranding] = useState(() => ({
+        logo: getAppLogo('seller'),
+        favicon: getAppFavicon('seller'),
+        name: getCompanyName(),
+    }));
+    useEffect(() => {
+        const load = async () => {
+            try {
+                await loadBusinessSettings();
+                const favicon = getAppFavicon('seller');
+                if (favicon) updateBrowserFavicon(favicon);
+                setBranding({ logo: getAppLogo('seller'), favicon, name: getCompanyName() });
+            } catch {}
+        };
+        load();
+        window.addEventListener('businessSettingsUpdated', load);
+        return () => window.removeEventListener('businessSettingsUpdated', load);
+    }, []);
+
+    // Unread notifications for the bell — re-checked on leaving the notifications page.
+    const [unreadCount, setUnreadCount] = useState(0);
+    const onNotificationsPage = location.pathname === '/seller/notifications';
+    useEffect(() => {
+        if (role !== 'seller') return undefined;
+        const load = async () => {
+            try {
+                const res = await sellerApi.getNotifications();
+                if (res?.data?.success) setUnreadCount(res.data.result?.unreadCount || 0);
+            } catch {}
+        };
+        load();
+        const id = setInterval(load, NOTIFICATION_POLL_MS);
+        return () => clearInterval(id);
+    }, [role, onNotificationsPage]);
+
     const handleAcceptOrder = async (orderId) => {
         try {
             await sellerApi.updateOrderStatus(orderId, { status: 'confirmed' });
@@ -377,39 +424,44 @@ const DashboardLayout = ({ children, navItems, title }) => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 relative overflow-x-hidden seller-theme-scope">
-            {/* Premium Ambient Background Glow */}
-            <div className="fixed top-[-20%] left-[-10%] w-[50%] h-[50%] bg-primary/15 rounded-full blur-[140px] -z-10 animate-pulse pointer-events-none" style={{ animationDuration: '8s' }}></div>
-            <div className="fixed bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-rose-500/15 rounded-full blur-[140px] -z-10 animate-pulse pointer-events-none" style={{ animationDelay: '4s', animationDuration: '10s' }}></div>
-
-            <Sidebar
-                items={navItems}
-                title={title}
-                isOpen={isSidebarOpen}
-                onClose={() => setIsSidebarOpen(false)}
-            />
-            <div className={cn("transition-all duration-300", (role === "admin" || role === "seller") ? "pl-0 md:pl-80" : "pl-80")}>
-                <Topbar onMenuClick={() => setIsSidebarOpen(true)} />
-                <main className={cn("min-h-screen", (role === "admin" || role === "seller") ? "pt-20 md:pt-6 pb-24 md:pb-8" : "pt-20")}>
-                    <div className="w-full px-3 sm:px-5 py-4 sm:py-6">
-                        <SellerOrdersContext.Provider
+        <div className="seller-theme-scope">
+            <PartnerShell
+                panelLabel={title}
+                logoUrl={branding.logo}
+                faviconUrl={branding.favicon}
+                brandName={branding.name || title}
+                navGroups={sellerNavGroups}
+                badgeCount={role === 'seller' ? pendingOrderCount : 0}
+                bottomTabs={SELLER_BOTTOM_TABS}
+                userName={user?.shopName || user?.name || 'My Shop'}
+                userSubtitle={user?.shopInfo?.zoneName || user?.email || user?.phone}
+                userImage={user?.shopInfo?.shopImage}
+                profilePath="/seller/profile"
+                notificationsPath="/seller/notifications"
+                unreadCount={unreadCount}
+                onSearch={(q) => navigate(`/seller/products?q=${encodeURIComponent(q)}`)}
+                searchPlaceholder="Search products by name or SKU..."
+                onLogout={logout}
+                storageKey="seller_sidebar_state"
+            >
+                <div className="w-full px-3 sm:px-5 py-4 sm:py-6">
+                    <SellerOrdersContext.Provider
+                        value={{
+                            orders: role === 'seller' ? sellerOrders : [],
+                            ordersLoading: role === 'seller' ? ordersLoading : false,
+                            refreshOrders,
+                        }}>
+                        <SellerEarningsContext.Provider
                             value={{
-                                orders: role === 'seller' ? sellerOrders : [],
-                                ordersLoading: role === 'seller' ? ordersLoading : false,
-                                refreshOrders,
+                                earningsData: role === 'seller' ? sellerEarningsData : defaultEarnings,
+                                earningsLoading: role === 'seller' ? earningsLoading : false,
+                                refreshEarnings,
                             }}>
-                            <SellerEarningsContext.Provider
-                                value={{
-                                    earningsData: role === 'seller' ? sellerEarningsData : defaultEarnings,
-                                    earningsLoading: role === 'seller' ? earningsLoading : false,
-                                    refreshEarnings,
-                                }}>
-                                {children}
-                            </SellerEarningsContext.Provider>
-                        </SellerOrdersContext.Provider>
-                    </div>
-                </main>
-            </div>
+                            {children}
+                        </SellerEarningsContext.Provider>
+                    </SellerOrdersContext.Provider>
+                </div>
+            </PartnerShell>
 
             {/* Global Order Alert Modal */}
             <AnimatePresence>
@@ -521,8 +573,6 @@ const DashboardLayout = ({ children, navItems, title }) => {
                     </div>
                 )}
             </AnimatePresence>
-
-            {(role === "admin" || role === "seller") && <BottomNav navItems={navItems} />}
         </div>
     );
 };

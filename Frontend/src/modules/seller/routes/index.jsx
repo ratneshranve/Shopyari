@@ -3,7 +3,6 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "@shared/layout/DashboardLayout";
 import { useAuth } from "@core/context/AuthContext";
 import Orders from "../pages/Orders";
-import { sellerNavItems as navItems } from "../config/navItems";
 
 const Dashboard = React.lazy(() => import("../pages/Dashboard"));
 const ProductManagement = React.lazy(
@@ -31,7 +30,7 @@ const Loader = () => (
 );
 
 const SellerWorkspace = () => (
-  <DashboardLayout navItems={navItems} title="Seller Panel">
+  <DashboardLayout title="Seller Panel">
     <Routes>
       <Route index element={<Dashboard />} />
       <Route path="products" element={<ProductManagement />} />

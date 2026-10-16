@@ -5,7 +5,7 @@ import {
   Store, Clock, Wallet, Star, ChefHat,
   LifeBuoy, CalendarCheck, Zap, MapPin, BarChart2, ArrowDownToLine,
   Gift, TrendingUp, ChevronRight, AlertCircle, CheckCircle2,
-  XCircle, Loader2, RefreshCw,
+  XCircle, Loader2, RefreshCw, FileDown, Landmark,
 } from "lucide-react"
 import { restaurantAPI } from "@food/api"
 import RestaurantPageShell from "@food/components/restaurant/RestaurantPageShell"
@@ -549,8 +549,8 @@ export default function Dashboard() {
               </div>
               {[
                 { label: "Finance Details", icon: BarChart2, path: "finance-details" },
-                { label: "Download Report", icon: ArrowDownToLine, path: "download-report" },
-                { label: "Bank Details", icon: Store, path: "update-bank-details" },
+                { label: "Download Report", icon: FileDown, path: "download-report" },
+                { label: "Bank Details", icon: Landmark, path: "update-bank-details" },
               ].map(({ label, icon: Icon, path }) => (
                 <button
                   key={path}
@@ -577,7 +577,8 @@ export default function Dashboard() {
                 <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-600 mb-2 px-0.5">
                   {group.label}
                 </p>
-                <div className="flex flex-wrap gap-2">
+                {/* Same 3 columns on every phone (320px and up), more as the screen widens */}
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 md:grid-cols-6 xl:grid-cols-8">
                   {group.items.map((tile) => {
                     const Icon = tile.icon
                     const badgeValue = tile.badgeKey ? stats[tile.badgeKey] : null
@@ -585,21 +586,21 @@ export default function Dashboard() {
                       <button
                         key={tile.path}
                         onClick={() => navigate(`${BASE}/${tile.path}`)}
-                        className="group flex flex-col items-center gap-2 p-3 w-[78px] flex-shrink-0 bg-white dark:bg-[#111] rounded-2xl border dark:border-gray-800 hover:shadow-[0_10px_20px_-12px_rgba(16,24,40,0.18)] active:scale-95 transition-all duration-150"
+                        className="group flex h-full min-w-0 flex-col items-center justify-start gap-2 rounded-2xl border bg-white px-1.5 pb-2.5 pt-3 dark:border-gray-800 dark:bg-[#111] hover:shadow-[0_10px_20px_-12px_rgba(16,24,40,0.18)] active:scale-95 transition-all duration-150"
                         style={{ borderColor: `${group.color}26` }}
                       >
                         <span
-                          className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-150 group-hover:scale-105"
                           style={{ background: `${group.color}17` }}
                         >
-                          <Icon className="w-[18px] h-[18px]" style={{ color: group.color }} strokeWidth={1.8} />
+                          <Icon className="h-5 w-5" style={{ color: group.color }} strokeWidth={1.9} />
                           {badgeValue > 0 && (
-                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white dark:border-[#111]">
+                            <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[9px] font-bold leading-none text-white dark:border-[#111]">
                               {badgeValue > 9 ? "9+" : badgeValue}
                             </span>
                           )}
                         </span>
-                        <span className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-400 text-center leading-tight">
+                        <span className="line-clamp-2 w-full break-words text-center text-[11px] font-semibold leading-tight text-gray-600 dark:text-gray-400">
                           {tile.label}
                         </span>
                       </button>

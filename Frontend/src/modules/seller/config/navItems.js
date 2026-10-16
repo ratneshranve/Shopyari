@@ -50,3 +50,19 @@ export const sellerNavItems = [
   { label: "Notifications", path: "/seller/notifications", icon: HiOutlineBell },
   { label: "Help Center", path: "/seller/support", icon: HiOutlineQuestionMarkCircle },
 ];
+
+const SECTION_PATHS = [
+  ["Operations", ["/seller", "/seller/orders", "/seller/returns", "/seller/tracking"]],
+  ["Catalog", ["/seller/products", "/seller/inventory", "/seller/coupons"]],
+  ["Finance", ["/seller/earnings", "/seller/analytics", "/seller/transactions", "/seller/withdrawals"]],
+  ["Account", ["/seller/profile", "/seller/notifications", "/seller/support"]],
+];
+
+/** The same sections grouped for the sidebar; Orders carries the pending-orders badge. */
+export const sellerNavGroups = SECTION_PATHS.map(([label, paths]) => ({
+  label,
+  items: paths
+    .map((path) => sellerNavItems.find((item) => item.path === path))
+    .filter(Boolean)
+    .map((item) => (item.path === "/seller/orders" ? { ...item, badge: true } : item)),
+}));
