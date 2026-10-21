@@ -823,10 +823,10 @@ export default function AccountSettings() {
       clearModuleAuth("restaurant")
       localStorage.removeItem("restaurant_onboarding")
       window.dispatchEvent(new Event("restaurantAuthChanged"))
-      navigate("/food/restaurant/login", { replace: true })
+      navigate("/all/vendorapps", { replace: true })
     } catch {
       clearModuleAuth("restaurant")
-      navigate("/food/restaurant/login", { replace: true })
+      navigate("/all/vendorapps", { replace: true })
     } finally { setIsLoggingOut(false) }
   }
 

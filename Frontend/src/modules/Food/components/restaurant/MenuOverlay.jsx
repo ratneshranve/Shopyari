@@ -157,7 +157,7 @@ export default function MenuOverlay({ showMenu, setShowMenu }) {
                             // Dispatch custom event for same-tab updates
                             window.dispatchEvent(new Event('restaurantAuthChanged'))
                             // Redirect to login
-                            navigate("/restaurant/login")
+                            navigate("/all/vendorapps")
                           }
                         } else {
                           navigate(option.route)

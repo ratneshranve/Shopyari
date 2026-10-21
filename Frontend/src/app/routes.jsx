@@ -15,6 +15,7 @@ import { UserRole } from '@core/constants/roles'
 import SellerAuthPage from '../modules/seller/pages/Auth'
 import ModuleAccessGuard from '@/modules/common/components/ModuleAccessGuard'
 import ModuleSelectionScreen from '@/modules/common/pages/ModuleSelectionScreen'
+import VendorAppsScreen from '@/modules/common/pages/VendorAppsScreen'
 import GlobalProfileRedirect from '@/modules/common/components/GlobalProfileRedirect'
 import { useEnabledModules } from '@/modules/common/hooks/useEnabledModules'
 import { getFirstEnabledModulePath } from '@/modules/common/utils/enabledModules'
@@ -235,6 +236,8 @@ const AppRoutes = () => {
         <Route path="/" element={<DefaultUserLanding />} />
         <Route path="/modules" element={<ModuleSelectionScreen />} />
         <Route path="/select-module" element={<ModuleSelectionScreen />} />
+        {/* Partner app picker: restaurant / seller / vendor / contractor logins; their logouts land here */}
+        <Route path="/all/vendorapps" element={<VendorAppsScreen />} />
         {/* The one customer profile. Outside the Food layout on purpose, so it carries no Food chrome. */}
         <Route path="/profile" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><GlobalProfilePage /></ProtectedRoute>} />
         {/* Profile sub-pages: global chrome too, so none of them sit inside the Food header and bottom bar. */}

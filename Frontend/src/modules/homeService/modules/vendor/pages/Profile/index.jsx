@@ -450,7 +450,7 @@ const Profile = () => {
               }
               
               toast.success('Logged out successfully');
-              __hsGoTo(isWorker ? '/worker/login' : '/vendor/login');
+              __hsGoTo('/all/vendorapps');
             }}
             className="w-full font-bold py-2.5 md:py-3 rounded-md active:scale-98 transition-all text-white flex items-center justify-center gap-2 text-xs md:text-sm"
             style={{

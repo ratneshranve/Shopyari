@@ -531,7 +531,7 @@ export default function ExploreMore() {
 
       // Small delay for UX, then navigate to welcome page
       setTimeout(() => {
-        navigate("/food/restaurant/login", { replace: true })
+        navigate("/all/vendorapps", { replace: true })
       }, 300)
     } catch (error) {
       // Even if there's an error, we should still clear local data and logout
@@ -598,7 +598,7 @@ export default function ExploreMore() {
 
       // Small delay for UX, then navigate to welcome page
       setTimeout(() => {
-        navigate("/food/restaurant/login", { replace: true })
+        navigate("/all/vendorapps", { replace: true })
       }, 300)
     } catch (error) {
       // Even if there's an error, we should still clear local data and logout

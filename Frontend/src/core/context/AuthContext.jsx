@@ -255,7 +255,7 @@ export const AuthProvider = ({ children }) => {
         // Final fallback: redirect based on current path if needed
         // (ProtectedRoute usually handles this, but explicit navigation is safer for some UI edge cases)
         if (path.startsWith('/admin')) window.location.href = MODULE_LOGIN_PATHS.admin;
-        else if (path.startsWith('/seller')) window.location.href = MODULE_LOGIN_PATHS.seller;
+        else if (path.startsWith('/seller')) window.location.href = '/all/vendorapps';
         else if (path.startsWith('/delivery')) window.location.href = MODULE_LOGIN_PATHS.delivery;
         else window.location.href = MODULE_LOGIN_PATHS.user;
     };

@@ -188,7 +188,7 @@ export default function RestaurantLayout() {
   const handleLogout = useCallback(() => {
     clearModuleAuth("restaurant")
     window.dispatchEvent(new Event("restaurantAuthChanged"))
-    navigate("/food/restaurant/login", { replace: true })
+    navigate("/all/vendorapps", { replace: true })
   }, [navigate])
 
   const restaurantName = restaurantData?.name || "My Restaurant"
