@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react"
-import { useNavigate, Link, useLocation } from "react-router-dom"
-import { ChevronRight } from "lucide-react"
+import { useNavigate, useLocation } from "react-router-dom"
+import { Mail } from "lucide-react"
 import { deliveryAPI } from "@food/api"
 import { clearModuleAuth } from "@food/utils/auth"
 import { useCompanyName } from "@food/hooks/useCompanyName"
@@ -9,14 +9,8 @@ import {
   getCachedSettings,
   getAppFavicon,
   updateBrowserFavicon,
-  getAppLogo,
 } from "@common/utils/businessSettings"
-import {
-  DeliveryPage,
-  DeliveryAuthHeader,
-  DeliveryPhoneInput,
-  DeliveryPrimaryButton,
-} from "../../components/ui/deliveryUi"
+import { BrandLogo, BrandWordmark, PhoneLoginCard } from "@common/components/auth/BrandLogin"
 import { resetOnboardingClientStateForPhone } from "../../utils/signupSubmit"
 
 export default function DeliverySignIn() {
@@ -31,7 +25,6 @@ export default function DeliverySignIn() {
     phone: "",
     countryCode: "+91",
   })
-  const [logoUrl, setLogoUrl] = useState(() => getAppLogo("delivery"))
   const [error, setError] = useState("")
   const [isSending, setIsSending] = useState(false)
   const [keyboardInset, setKeyboardInset] = useState(0)
@@ -55,8 +48,6 @@ export default function DeliverySignIn() {
     const applyDeliveryBranding = () => {
       const deliveryFavicon = getAppFavicon("delivery")
       if (deliveryFavicon) updateBrowserFavicon(deliveryFavicon)
-      const deliveryLogo = getAppLogo("delivery")
-      if (deliveryLogo) setLogoUrl(deliveryLogo)
     }
 
     if (getCachedSettings()) {
@@ -70,8 +61,6 @@ export default function DeliverySignIn() {
       if (!settings) return
       const favicon = settings.deliveryFavicon?.url || settings.favicon?.url || ""
       if (favicon) updateBrowserFavicon(favicon)
-      const deliveryLogo = getAppLogo("delivery")
-      if (deliveryLogo) setLogoUrl(deliveryLogo)
     }
 
     window.addEventListener("businessSettingsUpdated", handleSettingsUpdate)
@@ -158,60 +147,80 @@ export default function DeliverySignIn() {
   const isValid = !validatePhone(formData.phone)
 
   return (
-    <DeliveryPage className="bg-white justify-between" padded={false}>
-      <div
-        className="flex-1 flex flex-col px-5 pt-14 pb-6"
-        style={{ paddingBottom: keyboardInset ? keyboardInset + 24 : undefined }}
-      >
-        <DeliveryAuthHeader
-          logoUrl={logoUrl}
+    <div
+      className="relative min-h-screen w-full overflow-hidden bg-[#140b07] flex flex-col"
+      style={{ paddingBottom: keyboardInset ? keyboardInset + 24 : undefined }}
+    >
+      {/* ── Copper glow + flowing ribbons ── */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[520px] h-[520px] rounded-full bg-[#E8732C]/25 blur-[110px]" />
+        <div className="absolute bottom-[-120px] -right-20 w-[380px] h-[380px] rounded-full bg-[#C2541F]/30 blur-[100px]" />
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 860" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="dl-rib" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#F3A06A" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#7A2E10" stopOpacity="0.1" />
+            </linearGradient>
+          </defs>
+          <path d="M-40 120 C 80 60, 60 260, -20 340" stroke="url(#dl-rib)" strokeWidth="38" fill="none" />
+          <path d="M440 520 C 320 560, 360 720, 440 760" stroke="url(#dl-rib)" strokeWidth="44" fill="none" />
+          <path d="M-20 780 C 120 700, 280 860, 420 720 L420 900 L-20 900 Z" fill="#2a160c" />
+          <path d="M-20 790 C 120 710, 280 870, 420 730" stroke="#F3A06A" strokeOpacity="0.55" strokeWidth="1.5" fill="none" />
+          <path d="M60 170 Q 200 80 340 170" stroke="#E8732C" strokeOpacity="0.35" strokeDasharray="2 7" fill="none" />
+        </svg>
+        {/* Floating message tiles */}
+        <div className="absolute top-[11%] left-[7%] -rotate-12 w-12 h-12 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+          <Mail className="w-6 h-6 text-[#F3A06A]" />
+        </div>
+        <div className="absolute top-[9%] right-[7%] rotate-6 w-12 h-12 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+          <Mail className="w-6 h-6 text-[#F3A06A]" />
+        </div>
+      </div>
+
+      {/* ── Brand ── */}
+      <div className={`relative z-10 flex flex-col items-center text-center px-5 ${keyboardInset ? "pt-8 pb-5" : "pt-14 pb-8"}`}>
+        <BrandLogo
           companyName={companyName}
-          title="Welcome back"
-          subtitle="Sign in to your delivery partner account"
+          className={`${keyboardInset ? "w-14 h-14" : "w-24 h-24"} drop-shadow-[0_8px_24px_rgba(232,115,44,0.55)] transition-all`}
         />
-
-        <div className="space-y-5 delivery-animate-in">
-          <DeliveryPhoneInput
-            value={formData.phone}
-            onChange={handlePhoneChange}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && isValid) handleSendOTP()
-            }}
-            error={error}
-            inputRef={phoneInputRef}
-          />
-
-          <DeliveryPrimaryButton
-            onClick={handleSendOTP}
-            disabled={!isValid}
-            loading={isSending}
-          >
-            {!isSending && (
-              <>
-                Continue
-                <ChevronRight className="w-4 h-4" strokeWidth={2.5} />
-              </>
-            )}
-          </DeliveryPrimaryButton>
-
-          <p className={`text-center text-xs text-slate-500 leading-relaxed ${keyboardInset ? "hidden" : ""}`}>
-            By continuing you agree to our{" "}
-            <Link to="/food/delivery/terms" className="text-primary-orange font-semibold hover:underline">
-              Terms &amp; Conditions
-            </Link>{" "}
-            and{" "}
-            <Link to="/food/delivery/privacy" className="text-primary-orange font-semibold hover:underline">
-              Privacy Policy
-            </Link>
+        <BrandWordmark
+          name={companyName}
+          className="mt-3 text-3xl"
+          baseClass="text-white"
+          accentClass="text-[#E8732C]"
+        />
+        {!keyboardInset && (
+          <p className="mt-2 text-[10px] font-medium tracking-[0.35em] uppercase text-white/60">
+            Business Messaging Platform
           </p>
+        )}
+      </div>
+
+      {/* ── Login card ── */}
+      <div className="relative z-10 flex-1 px-5">
+        <div className="mx-auto w-full max-w-md delivery-animate-in">
+          <PhoneLoginCard
+            theme="delivery"
+            subtitle="Sign in to your delivery partner account"
+            phone={formData.phone}
+            onPhoneChange={handlePhoneChange}
+            onSubmit={handleSendOTP}
+            error={error}
+            loading={isSending}
+            disabled={!isValid}
+            inputRef={phoneInputRef}
+            termsTo="/food/delivery/terms"
+            privacyTo="/food/delivery/privacy"
+            hideTerms={!!keyboardInset}
+          />
         </div>
       </div>
 
       <p
-        className={`text-center text-[11px] text-slate-400 py-5 tracking-widest uppercase ${keyboardInset ? "hidden" : ""}`}
+        className={`relative z-10 text-center text-[11px] text-white/50 py-6 tracking-[0.3em] uppercase ${keyboardInset ? "hidden" : ""}`}
       >
         © {new Date().getFullYear()} {companyName} Partner
       </p>
-    </DeliveryPage>
+    </div>
   )
 }

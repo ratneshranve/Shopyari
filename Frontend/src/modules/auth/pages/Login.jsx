@@ -1,12 +1,11 @@
 import React, { useEffect, useState, useRef, useMemo } from "react"
-import { motion } from "framer-motion"
-import { Routes, Route, Navigate, Link, useLocation, useNavigate } from "react-router-dom"
-import { Phone, Lock, ArrowRight, ArrowLeft, ShieldCheck, Loader2, UserRound, Sparkles } from "lucide-react"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { ArrowLeft, ChevronRight, ShieldCheck, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { authAPI, userAPI } from "@food/api"
 import { isModuleAuthenticated, setAuthData } from "@food/utils/auth"
-import { loadBusinessSettings, getCachedSettings, getAppLogo, getCompanyName, setAppType } from "@common/utils/businessSettings"
-import loginBg from "@food/assets/loginbanner.png"
+import { loadBusinessSettings, getCompanyName, setAppType } from "@common/utils/businessSettings"
+import { UserLoginBackdrop, UserLoginHero } from "@common/components/auth/BrandLogin"
 import {
   resolvePostLoginRedirect,
   clearPostLoginRedirect,
@@ -32,12 +31,7 @@ export default function UnifiedOTPFastLogin() {
   const [nameError, setNameError] = useState("")
   const [phoneError, setPhoneError] = useState("")
   const [emailError, setEmailError] = useState("")
-  const [logoUrl, setLogoUrl] = useState(() => getAppLogo('user'))
   const [companyName, setCompanyName] = useState(() => getCompanyName())
-  const [bannerUrl, setBannerUrl] = useState(() => {
-    const b = getCachedSettings()?.loginBanner?.url
-    return b || loginBg
-  })
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -47,11 +41,7 @@ export default function UnifiedOTPFastLogin() {
         setAppType('user')
         const settings = await loadBusinessSettings()
         if (settings) {
-          setLogoUrl(getAppLogo('user'))
           setCompanyName(getCompanyName())
-          if (settings.loginBanner?.url) {
-            setBannerUrl(settings.loginBanner.url)
-          }
         }
       } catch (error) {}
     }
@@ -357,133 +347,86 @@ export default function UnifiedOTPFastLogin() {
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
   }
 
-  // Service images (served from public folder)
-  const foodIcon = "/super-app/food.png"
-
-  const groceryIcon = "/super-app/grocery.png"
-
-
-  const services = [
-    { id: 'food', name: 'Food Delivery', icon: foodIcon, label: 'Zomato', color: 'bg-red-500', shadow: 'shadow-red-200' },
-
-    { id: 'grocery', name: 'Quick Commerce', icon: groceryIcon, label: 'Blinkit', color: 'bg-green-500', shadow: 'shadow-green-200' },
-
-  ]
-
   return (
-    <div className="min-h-screen w-full flex bg-white dark:bg-[#0a0a0a] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300">
-      
-      {/* ── Desktop left image panel ── */}
-      <div className="hidden lg:flex lg:w-[52%] xl:w-[55%] relative overflow-hidden flex-shrink-0">
-        <img
-          src={bannerUrl}
-          alt="Partner banner"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-black/65 via-black/30 to-transparent" />
+    <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-b from-[#FFF6EA] via-[#FFF1E2] to-[#FFE6CC] text-slate-900 font-sans flex flex-col">
+      <UserLoginBackdrop />
+      <UserLoginHero companyName={companyName} compact={step !== 1} />
 
-        {/* Glass card */}
-        <div className="absolute inset-0 flex items-end justify-start p-12 xl:p-16">
-          <div className="bg-white/10 border border-white/20 backdrop-blur-xl rounded-3xl p-8 xl:p-10 max-w-sm">
-            {logoUrl && (
-              <img src={logoUrl} alt={companyName} className="h-10 w-auto object-contain mb-5 rounded-xl" />
-            )}
-            <h2 className="text-2xl xl:text-3xl font-bold text-white leading-tight mb-3">
-              Taste the best, <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF6A00] to-orange-400">
-                forget the rest
-              </span>
-            </h2>
-            <p className="text-sm text-white/70 leading-relaxed">
-              Order delicious meals from your favorite restaurants and get groceries delivered to your doorstep in minutes.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* ── Login card ── */}
+      <div className="relative z-10 flex-1 w-full max-w-md mx-auto px-5">
+        <div className="relative w-full rounded-[28px] bg-white/90 backdrop-blur-xl border border-white/70 shadow-[0_24px_60px_-20px_rgba(60,20,0,0.35)] px-6 pt-8 pb-7 sm:px-8">
+          <span className="absolute top-3 left-1/2 -translate-x-1/2 h-1 w-14 rounded-full bg-gradient-to-r from-[#FFA23A] to-[#F2542D]" />
 
-      {/* ── Right form panel ── */}
-      <div
-        className="flex-1 flex flex-col min-h-screen lg:min-h-0 lg:h-screen lg:overflow-y-auto"
-      >
-        {/* Form area */}
-        <div className="flex-1 flex flex-col items-center justify-center px-5 sm:px-8 lg:px-12 xl:px-16 pt-16 pb-8 lg:py-0">
-          
-          {/* Back button (Only when step is 2 or showNameInput) */}
           {(step === 2 || showNameInput) && (
-            <div className="w-full max-w-sm mb-4 flex justify-start">
-              <button
-                type="button"
-                onClick={handleEditNumber}
-                className="flex items-center gap-2 text-sm text-slate-500 dark:text-zinc-400 hover:text-[#FF6A00] transition-colors mb-6 group cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" strokeWidth={2} />
-                Back
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleEditNumber}
+              className="absolute top-5 left-5 flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#F2542D] transition-colors group"
+            >
+              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" strokeWidth={2} />
+              Back
+            </button>
           )}
 
-          {/* Logo & Header info */}
-          <div className="mb-8 w-full max-w-sm text-center">
-            {logoUrl ? (
-              <img src={logoUrl} alt={companyName} className="h-12 w-auto object-contain mx-auto mb-6 rounded-xl" />
-            ) : (
-              <div className="w-12 h-12 bg-[#FF6A00] rounded-2xl flex mx-auto items-center justify-center mb-6">
-                <ShieldCheck className="w-6 h-6 text-white" strokeWidth={2} />
-              </div>
-            )}
-            <h1 className="text-2xl xl:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-2">
-              {step === 1 ? "Welcome back" : showNameInput ? "Create Account" : "Verify OTP"}
+          <div className="text-center mb-7">
+            <h1 className="text-[28px] sm:text-[32px] font-extrabold tracking-tight text-slate-900 leading-tight">
+              {step === 1 ? (
+                <>Welcome <span className="text-[#F2542D]">back</span></>
+              ) : showNameInput ? (
+                <>Create <span className="text-[#F2542D]">Account</span></>
+              ) : (
+                <>Verify <span className="text-[#F2542D]">OTP</span></>
+              )}
             </h1>
-            <p className="text-sm text-gray-500 dark:text-zinc-400">
-              {step === 1 
-                ? "Sign in to your account to continue" 
-                : showNameInput 
+            <p className="mt-1.5 text-sm text-slate-500">
+              {step === 1
+                ? "Sign in to your account"
+                : showNameInput
                   ? "Tell us your name to set up your profile"
                   : `We sent a verification code to +91 ${phoneNumber}`}
             </p>
           </div>
 
-          <div className="w-full max-w-sm">
-            <form 
-              onSubmit={showNameInput ? handleSubmitName : step === 1 ? handleSendOTP : handleVerifyOTP} 
-              noValidate 
-              className="space-y-5"
-            >
-              {step === 1 ? (
-                <div className="space-y-5">
-                  <div className="space-y-4">
-                    <div className="space-y-1.5 group">
-                      <label className="text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">Phone Number</label>
-                      <div className={`flex items-center gap-3 h-14 bg-gray-50 dark:bg-zinc-900 border rounded-2xl px-4 transition-all duration-200 ${
-                        phoneError 
-                          ? "border-red-500 ring-2 ring-red-100 dark:ring-red-900/30" 
-                          : "border-gray-200 dark:border-zinc-800 focus-within:border-[#FF6A00] focus-within:ring-2 focus-within:ring-[#FF6A00]/10"
-                      }`}>
-                        <span className="text-sm font-semibold text-slate-500 dark:text-zinc-400 flex-shrink-0">+91</span>
-                        <div className="w-px h-5 bg-gray-200 dark:bg-zinc-800 flex-shrink-0" />
-                        <input
-                          type="tel"
-                          required
-                          autoFocus
-                          value={phoneNumber}
-                          onChange={(e) => {
-                            setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10));
-                            if (phoneError) setPhoneError("");
-                          }}
-                          maxLength={10}
-                          className="flex-1 bg-transparent border-0 outline-none ring-0 text-base font-semibold text-gray-900 dark:text-white placeholder-gray-350 dark:placeholder-gray-650 caret-[#FF6A00] min-w-0"
-                          placeholder="Enter 10-digit number"
-                        />
-                      </div>
-                      {phoneError && (
-                        <p className="text-xs font-semibold text-red-500 animate-fade-in">{phoneError}</p>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-slate-400 dark:text-zinc-500 text-center leading-relaxed">
-                    We will send verification code to your device
-                  </p>
+          <form
+            onSubmit={showNameInput ? handleSubmitName : step === 1 ? handleSendOTP : handleVerifyOTP}
+            noValidate
+            className="space-y-5"
+          >
+            {step === 1 ? (
+              <div className="space-y-2">
+                <label htmlFor="user-login-phone" className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  Mobile number <span className="text-red-500">*</span>
+                </label>
+                <div
+                  className={`flex items-center h-14 rounded-2xl bg-white border transition-all duration-200 focus-within:ring-4 ${
+                    phoneError
+                      ? "border-red-400 ring-4 ring-red-100"
+                      : "border-slate-200 focus-within:border-[#F7782F] focus-within:ring-[#F7782F]/15"
+                  }`}
+                >
+                  <span className="pl-4 pr-3 text-[15px] font-semibold text-slate-700">+91</span>
+                  <span className="w-px h-6 bg-slate-200" />
+                  <input
+                    id="user-login-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    required
+                    autoFocus
+                    value={phoneNumber}
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))
+                      if (phoneError) setPhoneError("")
+                    }}
+                    maxLength={10}
+                    className="flex-1 min-w-0 h-full bg-transparent border-0 outline-none px-3 text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 caret-[#F2542D]"
+                    placeholder="10-digit number"
+                  />
                 </div>
+                {phoneError && (
+                  <p className="pl-1 text-xs font-medium text-red-500">{phoneError}</p>
+                )}
+              </div>
               ) : showNameInput ? (
                 <div className="space-y-5">
                   {/* Unified verified block */}
@@ -502,7 +445,7 @@ export default function UnifiedOTPFastLogin() {
                     <button 
                       type="button" 
                       onClick={handleEditNumber} 
-                      className="text-xs text-[#FF6A00] hover:text-[#E85D04] font-bold underline cursor-pointer transition-colors"
+                      className="text-xs text-[#F2542D] hover:text-[#D9431F] font-bold underline cursor-pointer transition-colors"
                     >
                       Change
                     </button>
@@ -513,7 +456,7 @@ export default function UnifiedOTPFastLogin() {
                     <div className={`flex items-center gap-3 h-14 bg-gray-50 dark:bg-zinc-900 border rounded-2xl px-4 transition-all duration-200 ${
                       nameError 
                         ? "border-red-500 ring-2 ring-red-100 dark:ring-red-900/30" 
-                        : "border-gray-200 dark:border-zinc-800 focus-within:border-[#FF6A00] focus-within:ring-2 focus-within:ring-[#FF6A00]/10"
+                        : "border-gray-200 dark:border-zinc-800 focus-within:border-[#F2542D] focus-within:ring-2 focus-within:ring-[#F2542D]/10"
                     }`}>
                       <input
                         type="text"
@@ -524,7 +467,7 @@ export default function UnifiedOTPFastLogin() {
                           setName(e.target.value)
                           if (nameError) setNameError("")
                         }}
-                        className="flex-1 bg-transparent border-0 outline-none ring-0 text-base font-semibold text-gray-900 dark:text-white placeholder-gray-350 dark:placeholder-gray-655 caret-[#FF6A00] min-w-0"
+                        className="flex-1 bg-transparent border-0 outline-none ring-0 text-base font-semibold text-gray-900 dark:text-white placeholder-gray-350 dark:placeholder-gray-655 caret-[#F2542D] min-w-0"
                         placeholder="John Doe"
                       />
                     </div>
@@ -542,7 +485,7 @@ export default function UnifiedOTPFastLogin() {
                   {/* OTP info block */}
                   <div className="flex items-center justify-between bg-slate-50 dark:bg-zinc-900/50 p-4 rounded-xl border border-slate-200/50 dark:border-zinc-800/80">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 bg-[#FF6A00]/10 rounded-lg flex items-center justify-center text-[#FF6A00]">
+                      <div className="w-9 h-9 bg-[#F2542D]/10 rounded-lg flex items-center justify-center text-[#F2542D]">
                         <ShieldCheck className="w-5 h-5" />
                       </div>
                       <div>
@@ -555,7 +498,7 @@ export default function UnifiedOTPFastLogin() {
                     <button 
                       type="button" 
                       onClick={handleEditNumber} 
-                      className="text-xs text-[#FF6A00] hover:text-[#E85D04] font-bold underline cursor-pointer transition-colors"
+                      className="text-xs text-[#F2542D] hover:text-[#D9431F] font-bold underline cursor-pointer transition-colors"
                     >
                       Change
                     </button>
@@ -604,7 +547,7 @@ export default function UnifiedOTPFastLogin() {
                               document.getElementById(`otp-${Math.min(pasteData.length, 3)}`)?.focus();
                             }
                           }}
-                          className="w-14 h-14 sm:w-16 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold bg-gray-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 focus:border-[#FF6A00] focus:ring-4 focus:ring-[#FF6A00]/10 rounded-2xl outline-none transition-all text-slate-900 dark:text-white caret-[#FF6A00]"
+                          className="w-14 h-14 sm:w-16 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold bg-gray-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 focus:border-[#F2542D] focus:ring-4 focus:ring-[#F2542D]/10 rounded-2xl outline-none transition-all text-slate-900 dark:text-white caret-[#F2542D]"
                           placeholder="-"
                         />
                       ))}
@@ -613,14 +556,14 @@ export default function UnifiedOTPFastLogin() {
                     <div className="text-center">
                       {resendTimer > 0 ? (
                         <p className="text-xs font-semibold text-slate-400 dark:text-zinc-500">
-                          Resend code in <span className="text-[#FF6A00] font-bold">{formatResendTimer(resendTimer)}</span>
+                          Resend code in <span className="text-[#F2542D] font-bold">{formatResendTimer(resendTimer)}</span>
                         </p>
                       ) : (
                         <button
                           type="button"
                           onClick={handleResendOTP}
                           disabled={loading}
-                          className="text-xs font-bold text-[#FF6A00] hover:text-[#E85D04] hover:underline disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                          className="text-xs font-bold text-[#F2542D] hover:text-[#D9431F] hover:underline disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                         >
                           Resend OTP
                         </button>
@@ -633,37 +576,40 @@ export default function UnifiedOTPFastLogin() {
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full py-3.5 rounded-2xl font-bold text-sm tracking-wide transition-all duration-200 border-0 flex items-center justify-center gap-2 ${
-                  loading
-                    ? "bg-gray-100 dark:bg-zinc-800 text-gray-400 dark:text-zinc-600 cursor-not-allowed"
-                    : "bg-[#FF6A00] hover:bg-[#e05e00] text-white shadow-lg shadow-[#FF6A00]/25 active:scale-[0.98]"
+                className={`w-full h-[52px] rounded-2xl flex items-center justify-center gap-2 text-white font-semibold text-[15px] transition-all duration-200 bg-gradient-to-r from-[#FFA23A] via-[#F7782F] to-[#F2542D] shadow-[0_12px_28px_-10px_rgba(242,84,45,0.7)] ${
+                  loading ? "opacity-60 cursor-not-allowed" : "hover:brightness-105 active:scale-[0.98]"
                 }`}
-                style={{ height: 52 }}
               >
                 {loading ? (
-                  <span className="flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Processing…
-                  </span>
+                  </>
                 ) : (
-                  <span className="flex items-center justify-center gap-2 w-full">
-                    {step === 1 ? "Get Verification Code" : showNameInput ? "Save Name & Continue" : "Verify & Continue"}
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
+                  <>
+                    {step === 1 ? "Continue" : showNameInput ? "Save Name & Continue" : "Verify & Continue"}
+                    <ChevronRight className="w-4 h-4" strokeWidth={2.5} />
+                  </>
                 )}
               </button>
-            </form>
-          </div>
-        </div>
 
-        {/* Footer Terms & Conditions */}
-        <div className="text-center max-w-sm mx-auto pt-4 pb-5 md:pt-0">
-          <p className="text-[10px] text-slate-400 dark:text-zinc-500 leading-relaxed font-semibold">
-            By continuing, you agree to our <br className="sm:hidden" />
-            <Link to="/food/user/profile/terms" className="text-slate-500 dark:text-zinc-400 font-bold underline hover:text-[#FF6A00] transition-colors">Terms of Service</Link> & <Link to="/food/user/profile/privacy" className="text-slate-500 dark:text-zinc-400 font-bold underline hover:text-[#FF6A00] transition-colors">Privacy Policy</Link>
-          </p>
+              <p className="text-center text-xs text-slate-500 leading-relaxed">
+                By continuing you agree to our{" "}
+                <Link to="/food/user/profile/terms" className="text-[#F2542D] font-semibold hover:underline">
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and{" "}
+                <Link to="/food/user/profile/privacy" className="text-[#F2542D] font-semibold hover:underline">
+                  Privacy Policy
+                </Link>
+              </p>
+          </form>
         </div>
       </div>
+
+      <p className="relative z-10 text-center text-[11px] text-white py-5 tracking-[0.3em] uppercase">
+        © {new Date().getFullYear()} {companyName}
+      </p>
     </div>
   )
 }
