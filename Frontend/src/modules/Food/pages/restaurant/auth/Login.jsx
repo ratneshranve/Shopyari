@@ -6,6 +6,7 @@ import { useCompanyName } from "@food/hooks/useCompanyName"
 import { loadBusinessSettings, getRestaurantLoginBanner } from "@common/utils/businessSettings"
 import loginBg from "@food/assets/restaurant/restaurant_login_bg.png"
 import { BrandLogo, BrandWordmark, PhoneLoginCard } from "@common/components/auth/BrandLogin"
+import BackToVendorAppsButton from "@common/components/BackToVendorAppsButton"
 
 const DEFAULT_COUNTRY_CODE = "+91"
 
@@ -98,6 +99,8 @@ export default function RestaurantLogin() {
       className="relative min-h-screen w-full overflow-hidden bg-[#FFF1F1] flex flex-col"
       style={{ paddingBottom: keyboardInset ? `${keyboardInset}px` : undefined }}
     >
+      {!keyboardInset && <BackToVendorAppsButton />}
+
       {/* ── Hero image (admin banner or default kitchen photo) ── */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[62vh] min-h-[380px]">
         <img src={bannerUrl} alt="" className="w-full h-full object-cover object-right" />
@@ -111,7 +114,7 @@ export default function RestaurantLogin() {
       </svg>
 
       {/* ── Hero copy ── */}
-      <div className={`relative z-10 w-full max-w-md mx-auto px-6 ${keyboardInset ? "pt-6 pb-4" : "pt-12 pb-8"}`}>
+      <div className={`relative z-10 w-full max-w-md mx-auto px-6 ${keyboardInset ? "pt-6 pb-4" : "pt-16 pb-8"}`}>
         <div className="flex flex-col items-start">
           <BrandLogo companyName={companyName} className="w-14 h-14" />
           <BrandWordmark name={companyName} className="mt-1 text-lg" accentClass="text-[#D7141F]" />

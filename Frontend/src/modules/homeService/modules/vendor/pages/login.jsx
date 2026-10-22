@@ -4,6 +4,7 @@ import { FiPhone, FiArrowRight, FiChevronLeft, FiLock, FiEye, FiEyeOff, FiCheckC
 import { toast } from 'react-hot-toast';
 import { sendOTP, verifyLogin } from '../services/authService';
 import Logo from '../../../components/common/Logo';
+import BackToVendorAppsButton from '@common/components/BackToVendorAppsButton';
 import LogoLoader from '../../../components/common/LogoLoader';
 import loginIllustration from '../../../assets/images/loginpage.png';
 
@@ -251,6 +252,8 @@ const VendorLogin = () => {
     <div className="min-h-[100dvh] flex flex-col justify-start md:justify-center md:py-12 md:px-6 lg:px-8 relative overflow-x-hidden font-['Montserrat'] bg-[#F4F5F8] md:bg-gray-100 text-gray-900">
       <div className="w-full max-w-md mx-auto md:rounded-3xl md:shadow-2xl overflow-hidden flex flex-col min-h-[100dvh] md:min-h-0 relative animate-fade-in bg-white border-0 md:border md:border-gray-100">
         
+        {step === 'phone' && <BackToVendorAppsButton />}
+
         {/* Top Section: Header Banner with Illustration */}
         <div className="w-full h-[220px] relative flex items-center justify-center select-none border-b border-gray-100 overflow-hidden bg-[#F4F5F8]">
           <img 

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { HardHat, ArrowLeft } from "lucide-react";
 import contractorApi from "../services/contractorApi";
+import BackToVendorAppsButton from "@common/components/BackToVendorAppsButton";
 import { registerWebPushForCurrentModule } from "@/modules/Food/utils/firebaseMessaging";
 import {
   setContractorAuth,
@@ -102,7 +103,9 @@ export default function ContractorLogin() {
           >
             <ArrowLeft className="h-4 w-4" /> Change number
           </button>
-        ) : null}
+        ) : (
+          <BackToVendorAppsButton />
+        )}
       </div>
 
       <div className="flex flex-1 flex-col justify-center px-6 pb-16">
