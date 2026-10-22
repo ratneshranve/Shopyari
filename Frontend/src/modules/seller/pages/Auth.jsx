@@ -21,6 +21,7 @@ import {
   loadBusinessSettings,
 } from "@common/utils/businessSettings"
 import loginBg from "@food/assets/loginbanner.png";
+import BackToVendorAppsButton from "@common/components/BackToVendorAppsButton";
 
 const DEFAULT_COUNTRY_CODE = "+91";
 
@@ -280,6 +281,8 @@ export default function SellerAuth() {
 
   return (
     <div className="min-h-screen w-full flex bg-white overflow-hidden font-sans">
+      {step === "phone" && <BackToVendorAppsButton />}
+
       {/* Left image section */}
       <div className="hidden lg:flex lg:w-1/2 relative">
         <img
