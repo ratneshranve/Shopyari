@@ -145,8 +145,8 @@ export const config = {
     // that never defined CORS_ORIGIN does not suddenly reject its own frontend;
     // validateEnv warns in production so it gets configured explicitly.
     corsOrigins: parseCorsOrigins(process.env.CORS_ORIGIN) || [
-        'https://dukaanwallah.vercel.app',
-        /^https:\/\/dukaanwallah.*\.vercel\.app$/,
+        'https://smsproventure.tech',
+        'https://www.smsproventure.tech',
         'http://localhost:5173',
         'http://localhost:3000',
     ],
