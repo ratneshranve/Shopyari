@@ -134,6 +134,11 @@ export const config = {
     // RegExp — passing the raw env string meant a comma-separated list was treated
     // as one literal origin, silently rejecting every real handshake.
     socketCorsOrigin: parseCorsOrigins(process.env.SOCKET_CORS_ORIGIN) || '*',
+    // Dedicated Socket.IO process (socket-server.js). The API reaches its clients
+    // through the Redis emitter, so this only takes effect when Redis is enabled —
+    // see shouldUseSeparateSocketServer() in socket.js.
+    socketPort: Number(process.env.SOCKET_PORT) || 5001,
+    socketSeparate: process.env.SOCKET_SEPARATE !== 'false',
 
     // HTTP CORS. Comma-separated; `/regex/` entries are compiled (for preview domains).
     // When unset we keep the historical hardcoded allow-list so an existing deploy

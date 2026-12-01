@@ -166,6 +166,12 @@ export const validateConfig = () => {
             }
         }
 
+        if (config.socketSeparate && !config.redisEnabled) {
+            warnings.push(
+                `SOCKET_SEPARATE is on but Redis is disabled — Socket.IO stays on the API port instead of SOCKET_PORT (${config.socketPort})`,
+            );
+        }
+
         if (config.socketCorsOrigin === '*') {
             warnings.push('SOCKET_CORS_ORIGIN is "*" — restrict it to your frontend origin(s)');
         }

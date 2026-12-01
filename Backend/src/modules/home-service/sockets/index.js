@@ -64,8 +64,10 @@ const initializeSocket = (rootIo) => {
       // vendor never sees the search popup.
       setImmediate(() => {
         try {
-          const { getScheduler } = require('../services/bookingScheduler');
-          const scheduler = getScheduler();
+          const { getScheduler, BookingScheduler } = require('../services/bookingScheduler');
+          // On the dedicated socket server the scheduler loop runs in the API process, so
+          // there is no singleton here — replay only reads the DB, so a fresh instance is enough.
+          const scheduler = getScheduler() || new BookingScheduler(io);
           if (scheduler) {
             scheduler.replayPendingAlertsForVendor(socket.userId, socket).catch((err) => {
               console.error('[Socket] Pending booking replay failed:', err);
@@ -349,6 +351,18 @@ const updateWorkerOnlineStatus = async (workerId, isConnected, socketId) => {
   }
 };
 
+/**
+ * API process when Socket.IO runs in socket-server.js: emit into the `/home-service`
+ * namespace through the Redis emitter. No connection handlers here — those live on
+ * the socket server.
+ */
+const attachEmitter = (rootEmitter) => {
+  if (!rootEmitter || typeof rootEmitter.of !== 'function') {
+    throw new Error('Home Service sockets need a Socket.IO Redis emitter');
+  }
+  io = rootEmitter.of('/home-service');
+};
+
 // Get io instance for emitting notifications
 const getIO = () => {
   if (!io) {
@@ -357,5 +371,5 @@ const getIO = () => {
   return io;
 };
 
-module.exports = { initializeSocket, getIO };
+module.exports = { initializeSocket, attachEmitter, getIO };
 

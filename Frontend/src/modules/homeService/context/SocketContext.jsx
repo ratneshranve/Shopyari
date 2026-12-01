@@ -69,7 +69,13 @@ const SwipeableNotification = ({ t, data, onClick }) => {
 
 const SocketContext = createContext(null);
 
-const SOCKET_URL = (import.meta.env.VITE_API_BASE_URL?.replace(/\/api(\/v\d+)?\/?$/, '') || 'http://localhost:5000') + '/home-service';
+// Socket.IO may run on its own port (VITE_SOCKET_URL); otherwise it shares the API origin.
+const SOCKET_ORIGIN = (
+  import.meta.env.VITE_SOCKET_URL?.replace(/\/$/, '') ||
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/api(\/v\d+)?\/?$/, '') ||
+  'http://localhost:5000'
+);
+const SOCKET_URL = SOCKET_ORIGIN + '/home-service';
 
 export const SocketProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
@@ -135,7 +141,7 @@ export const SocketProvider = ({ children }) => {
     }
 
     // Use HTTP URL for socket.io client - it handles WS upgrade automatically
-    const socketBaseUrl = (import.meta.env.VITE_API_BASE_URL?.replace(/\/api(\/v\d+)?\/?$/, '') || 'http://localhost:5000') + '/home-service';
+    const socketBaseUrl = SOCKET_URL;
 
     const newSocket = io(socketBaseUrl, {
       auth: {

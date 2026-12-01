@@ -1,10 +1,13 @@
 /**
  * PM2 process definition for the SMS Pro backend.
  *
- * Two processes, deliberately:
+ * Three processes, deliberately:
  *
- *  1. `smspro-api` — the HTTP/Socket.IO API.
- *  2. `smspro-workers` — the BullMQ consumers.
+ *  1. `smspro-api` — the HTTP API (PORT).
+ *  2. `smspro-socket` — Socket.IO (SOCKET_PORT, default 5001). The API emits to it
+ *     through Redis; with REDIS_ENABLED=false the API keeps Socket.IO itself and this
+ *     process exits cleanly (exit 0 is a stop code below, so PM2 leaves it stopped).
+ *  3. `smspro-workers` — the BullMQ consumers.
  *
  * The worker process is the important part. Producers (order dispatch, scheduled
  * orders, location cold-storage sync, subscription expiry) enqueue jobs from the API
@@ -26,9 +29,9 @@ module.exports = {
             name: 'smspro-api',
             script: 'server.js',
             cwd: __dirname,
-            // API scaling is opt-in because server.js currently starts scheduled jobs
-            // as well as HTTP/Socket.IO. Set API_INSTANCES > 1 only after Redis is
-            // enabled and scheduled jobs are protected by distributed locks.
+            // API scaling is opt-in because server.js currently starts scheduled jobs.
+            // Set API_INSTANCES > 1 only after Redis is enabled and scheduled jobs are
+            // protected by distributed locks.
             instances: Number.parseInt(process.env.API_INSTANCES || '1', 10),
             exec_mode: Number.parseInt(process.env.API_INSTANCES || '1', 10) > 1 ? 'cluster' : 'fork',
             instance_var: 'API_INSTANCE_ID',
@@ -40,6 +43,22 @@ module.exports = {
             // crash-on-boot is reported as a failure instead of an endless restart loop.
             min_uptime: '20s',
             max_restarts: 10,
+            env: { NODE_ENV: 'development' },
+            env_production: { NODE_ENV: 'production' },
+        },
+        {
+            name: 'smspro-socket',
+            script: 'socket-server.js',
+            cwd: __dirname,
+            // One instance: more would need sticky sessions in nginx for the polling
+            // transport (the Redis adapter already handles the fan-out).
+            instances: 1,
+            exec_mode: 'fork',
+            max_memory_restart: '500M',
+            kill_timeout: 12000,
+            min_uptime: '20s',
+            max_restarts: 10,
+            stop_exit_codes: [0],
             env: { NODE_ENV: 'development' },
             env_production: { NODE_ENV: 'production' },
         },

@@ -1,4 +1,5 @@
 import { Server } from 'socket.io';
+import { Emitter } from '@socket.io/redis-emitter';
 import { config } from './env.js';
 import { logger } from '../utils/logger.js';
 import { verifyAccessToken } from '../core/auth/token.util.js';
@@ -6,6 +7,15 @@ import { getFirebaseDB } from './firebase.js';
 
 
 let io = null;
+let redisEmitter = null;
+
+/**
+ * Socket.IO runs in its own process (socket-server.js, SOCKET_PORT) only when the API
+ * can still reach those clients — i.e. through Redis. Without Redis, emits from the API
+ * would go nowhere, so it falls back to attaching Socket.IO to the API server itself.
+ */
+export const shouldUseSeparateSocketServer = () =>
+    Boolean(config.socketSeparate && config.redisEnabled && config.redisUrl);
 
 function logDeliverySocket(message, extra = {}) {
     const suffix = Object.keys(extra).length ? ` ${JSON.stringify(extra)}` : '';
@@ -661,14 +671,32 @@ export const initSocket = async (server) => {
 };
 
 /**
- * Returns the initialized Socket.IO instance.
- * @returns {Server | null}
+ * API process in separate-socket mode: broadcast through Redis to socket-server.js.
+ * The emitter supports to()/in()/except()/of()/emit(), which is all the API uses.
+ * @param {import('redis').RedisClientType | null} redisClient
+ */
+export const initRedisEmitter = (redisClient) => {
+    if (!redisClient) {
+        logger.warn('[Socket] Redis client unavailable — API cannot reach the socket server');
+        return null;
+    }
+    if (!redisEmitter) {
+        redisEmitter = new Emitter(redisClient);
+        logger.info('[Socket] Redis emitter initialized for API broadcasts');
+    }
+    return redisEmitter;
+};
+
+/**
+ * Returns the local Socket.IO server, or the Redis emitter when Socket.IO runs in
+ * socket-server.js.
+ * @returns {Server | Emitter | null}
  */
 export const getIO = () => {
-    if (!io) {
-        logger.warn('Socket.IO not initialized');
-    }
-    return io;
+    if (io) return io;
+    if (redisEmitter) return redisEmitter;
+    logger.warn('Socket.IO not initialized');
+    return null;
 };
 
 export const rooms = roomNames;

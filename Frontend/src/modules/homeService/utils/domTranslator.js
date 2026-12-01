@@ -27,7 +27,7 @@ import { hsLocal } from '../lib/storage';
  * This means navigating between pages with previously-seen text is instant.
  */
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '');
 const TRANSLATE_ENDPOINT = `${API_BASE}/public/translate`;
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'CODE', 'PRE', 'IFRAME']);

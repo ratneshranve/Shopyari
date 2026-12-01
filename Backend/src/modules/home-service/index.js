@@ -147,12 +147,23 @@ const ensureHomeServiceDefaults = async () => {
 
 let realtimeStarted = false;
 
-/** Attach Home Service sockets to SMSPRO's Socket.IO server and start its background schedulers. */
-const startHomeServiceRealtime = (rootIo) => {
+/**
+ * Attach Home Service sockets to SMSPRO's Socket.IO server and start its background schedulers.
+ *
+ * With a dedicated socket server the work is split: socket-server.js passes
+ * `{ schedulers: false }` (connections only), and the API passes its Redis emitter with
+ * `{ connections: false }` (schedulers + emits only), so the schedulers never run twice.
+ */
+const startHomeServiceRealtime = (rootIo, { connections = true, schedulers = true } = {}) => {
   if (realtimeStarted || !rootIo) return;
   realtimeStarted = true;
-  const { initializeSocket, getIO } = require('./sockets');
-  initializeSocket(rootIo);
+  const { initializeSocket, attachEmitter, getIO } = require('./sockets');
+  if (connections) initializeSocket(rootIo);
+  else attachEmitter(rootIo);
+  if (!schedulers) {
+    console.log('[home-service] socket handlers ready (namespace /home-service)');
+    return;
+  }
   const { initializeScheduler } = require('./services/bookingScheduler');
   initializeScheduler(getIO());
   const { initializeAvailabilityScheduler } = require('./services/bookingAvailabilityScheduler');
