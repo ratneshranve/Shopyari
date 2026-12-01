@@ -43,6 +43,13 @@ module.exports = {
             // crash-on-boot is reported as a failure instead of an endless restart loop.
             min_uptime: '20s',
             max_restarts: 10,
+            // Back off between restarts instead of respawning instantly. A config error
+            // at boot used to burn all 10 restarts in ~10s and flood the logs before PM2
+            // gave up; with backoff the first failure stays readable and a transient
+            // dependency (Mongo, Redis) gets time to come back.
+            exp_backoff_restart_delay: 1000,
+            // Timestamp every log line, including PM2's own restart notices.
+            time: true,
             env: { NODE_ENV: 'development' },
             env_production: { NODE_ENV: 'production' },
         },
@@ -59,6 +66,8 @@ module.exports = {
             min_uptime: '20s',
             max_restarts: 10,
             stop_exit_codes: [0],
+            exp_backoff_restart_delay: 1000,
+            time: true,
             env: { NODE_ENV: 'development' },
             env_production: { NODE_ENV: 'production' },
         },
@@ -78,6 +87,13 @@ module.exports = {
             kill_timeout: 20000,
             min_uptime: '20s',
             max_restarts: 10,
+            // Back off between restarts instead of respawning instantly. A config error
+            // at boot used to burn all 10 restarts in ~10s and flood the logs before PM2
+            // gave up; with backoff the first failure stays readable and a transient
+            // dependency (Mongo, Redis) gets time to come back.
+            exp_backoff_restart_delay: 1000,
+            // Timestamp every log line, including PM2's own restart notices.
+            time: true,
             env: { NODE_ENV: 'development' },
             env_production: { NODE_ENV: 'production' },
         },
