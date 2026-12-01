@@ -6,7 +6,8 @@
  * queue onto its own process, but for a single-VPS deployment one supervised
  * process is cheaper in memory and simpler to keep alive than five.
  *
- * Run via `npm run worker:all` (PM2 manages it as the `smspro-workers` app).
+ * Run via `npm run worker:all`. PM2 runs the per-queue entrypoints instead
+ * (`smspro-worker-*` in ecosystem.config.cjs), so use this one outside PM2 only.
  *
  * Without a worker process running, producers still enqueue successfully and the
  * queues simply grow — order dispatch retries, scheduled-order notifications,

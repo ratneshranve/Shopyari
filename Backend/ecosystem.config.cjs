@@ -1,101 +1,163 @@
 /**
  * PM2 process definition for the SMS Pro backend.
  *
- * Three processes, deliberately:
+ *  - `smspro-api`      HTTP API (PORT)
+ *  - `smspro-socket`   Socket.IO (SOCKET_PORT). With REDIS_ENABLED=false the API keeps
+ *                      Socket.IO itself and this process exits 0 (a stop code, so PM2
+ *                      leaves it stopped).
+ *  - `smspro-worker-*` One BullMQ consumer per queue. Producers in the API only enqueue;
+ *                      without these running the queues grow and dispatch retries,
+ *                      scheduled orders and subscription expiry silently stop.
  *
- *  1. `smspro-api` — the HTTP API (PORT).
- *  2. `smspro-socket` — Socket.IO (SOCKET_PORT, default 5001). The API emits to it
- *     through Redis; with REDIS_ENABLED=false the API keeps Socket.IO itself and this
- *     process exits cleanly (exit 0 is a stop code below, so PM2 leaves it stopped).
- *  3. `smspro-workers` — the BullMQ consumers.
+ * API instances: server.js starts crons and setInterval sweeps (dispatch resend, outbox,
+ * offer/FSSAI expiry). Under cluster mode every instance runs them, so dispatches and
+ * notifications fire N times. Keep API_INSTANCES=1 until those jobs are moved out or
+ * guarded by distributed locks.
  *
- * The worker process is the important part. Producers (order dispatch, scheduled
- * orders, location cold-storage sync, subscription expiry) enqueue jobs from the API
- * process, but nothing consumes them unless a worker is running. Previously the
- * deploy only restarted the API, so with BULLMQ_ENABLED=true the queues would grow
- * forever and dispatch retries would never fire — with no error visible in the API.
- *
- * `.cjs` extension: package.json sets "type": "module", and PM2 loads config files
- * with require().
+ * `.cjs`: package.json sets "type": "module", and PM2 loads config files with require().
  *
  * Usage on the VPS:
- *   pm2 start ecosystem.config.cjs --env production
- *   pm2 reload ecosystem.config.cjs --env production   # zero-downtime for the API
+ *   pm2 start ecosystem.config.cjs
+ *   pm2 reload ecosystem.config.cjs   # zero-downtime for the API
  *   pm2 save
  */
+const API_INSTANCES = process.env.API_INSTANCES || 1;
+
 module.exports = {
     apps: [
         {
             name: 'smspro-api',
-            script: 'server.js',
+            script: './server.js',
             cwd: __dirname,
-            // API scaling is opt-in because server.js currently starts scheduled jobs.
-            // Set API_INSTANCES > 1 only after Redis is enabled and scheduled jobs are
-            // protected by distributed locks.
-            instances: Number.parseInt(process.env.API_INSTANCES || '1', 10),
-            exec_mode: Number.parseInt(process.env.API_INSTANCES || '1', 10) > 1 ? 'cluster' : 'fork',
+            instances: API_INSTANCES,
+            exec_mode: String(API_INSTANCES) === '1' ? 'fork' : 'cluster',
             instance_var: 'API_INSTANCE_ID',
+            autorestart: true,
+            watch: false,
             max_memory_restart: '600M',
-            // Give in-flight requests time to drain; server.js runs a graceful shutdown
-            // on SIGTERM with its own 10s ceiling.
+            merge_logs: true,
+            log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+            // server.js drains in-flight requests on SIGTERM with its own 10s ceiling.
             kill_timeout: 12000,
-            // Treat the process as up only once it has stayed alive this long, so a
-            // crash-on-boot is reported as a failure instead of an endless restart loop.
+            // A crash-on-boot counts as a failure instead of an endless restart loop,
+            // and backoff keeps the first error readable instead of flooding the logs.
             min_uptime: '20s',
             max_restarts: 10,
-            // Back off between restarts instead of respawning instantly. A config error
-            // at boot used to burn all 10 restarts in ~10s and flood the logs before PM2
-            // gave up; with backoff the first failure stays readable and a transient
-            // dependency (Mongo, Redis) gets time to come back.
             exp_backoff_restart_delay: 1000,
-            // Timestamp every log line, including PM2's own restart notices.
-            time: true,
-            env: { NODE_ENV: 'development' },
-            env_production: { NODE_ENV: 'production' },
+            env: { NODE_ENV: 'production' },
         },
         {
             name: 'smspro-socket',
-            script: 'socket-server.js',
+            script: './socket-server.js',
             cwd: __dirname,
             // One instance: more would need sticky sessions in nginx for the polling
             // transport (the Redis adapter already handles the fan-out).
             instances: 1,
             exec_mode: 'fork',
+            autorestart: true,
+            watch: false,
             max_memory_restart: '500M',
+            merge_logs: true,
+            log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
             kill_timeout: 12000,
             min_uptime: '20s',
             max_restarts: 10,
-            stop_exit_codes: [0],
             exp_backoff_restart_delay: 1000,
-            time: true,
-            env: { NODE_ENV: 'development' },
-            env_production: { NODE_ENV: 'production' },
+            stop_exit_codes: [0],
+            env: { NODE_ENV: 'production' },
         },
         {
-            name: 'smspro-workers',
-            script: 'src/queues/workers/index.js',
+            name: 'smspro-worker-otp',
+            script: './src/queues/workers/otp.worker.js',
             cwd: __dirname,
-            // Workers are safe to scale independently because BullMQ coordinates
-            // job ownership through Redis. Override with WORKER_INSTANCES in PM2's
-            // environment when queue throughput needs to increase.
-            instances: Number.parseInt(process.env.WORKER_INSTANCES || '1', 10),
+            instances: 1,
             exec_mode: 'fork',
-            instance_var: 'WORKER_INSTANCE_ID',
-            max_memory_restart: '500M',
-            // Longer than the API: workers wait for in-flight jobs to finish
-            // (SHUTDOWN_TIMEOUT_MS is 15s in the worker entrypoint).
+            autorestart: true,
+            watch: false,
+            max_memory_restart: '300M',
+            merge_logs: true,
+            log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
             kill_timeout: 20000,
             min_uptime: '20s',
             max_restarts: 10,
-            // Back off between restarts instead of respawning instantly. A config error
-            // at boot used to burn all 10 restarts in ~10s and flood the logs before PM2
-            // gave up; with backoff the first failure stays readable and a transient
-            // dependency (Mongo, Redis) gets time to come back.
             exp_backoff_restart_delay: 1000,
-            // Timestamp every log line, including PM2's own restart notices.
-            time: true,
-            env: { NODE_ENV: 'development' },
-            env_production: { NODE_ENV: 'production' },
+            // With BULLMQ_ENABLED=false a worker exits 0 with nothing to do; don't respawn it.
+            stop_exit_codes: [0],
+            env: { NODE_ENV: 'production' },
+        },
+        {
+            name: 'smspro-worker-order',
+            script: './src/queues/workers/order.worker.js',
+            cwd: __dirname,
+            instances: 1,
+            exec_mode: 'fork',
+            autorestart: true,
+            watch: false,
+            max_memory_restart: '300M',
+            merge_logs: true,
+            log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+            kill_timeout: 20000,
+            min_uptime: '20s',
+            max_restarts: 10,
+            exp_backoff_restart_delay: 1000,
+            stop_exit_codes: [0],
+            env: { NODE_ENV: 'production' },
+        },
+        {
+            name: 'smspro-worker-tracking',
+            script: './src/queues/workers/tracking.worker.js',
+            cwd: __dirname,
+            instances: 1,
+            exec_mode: 'fork',
+            autorestart: true,
+            watch: false,
+            max_memory_restart: '300M',
+            merge_logs: true,
+            log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+            kill_timeout: 20000,
+            min_uptime: '20s',
+            max_restarts: 10,
+            exp_backoff_restart_delay: 1000,
+            stop_exit_codes: [0],
+            env: { NODE_ENV: 'production' },
+        },
+        {
+            name: 'smspro-worker-payment',
+            script: './src/queues/workers/payment.worker.js',
+            cwd: __dirname,
+            instances: 1,
+            exec_mode: 'fork',
+            autorestart: true,
+            watch: false,
+            max_memory_restart: '300M',
+            merge_logs: true,
+            log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+            kill_timeout: 20000,
+            min_uptime: '20s',
+            max_restarts: 10,
+            exp_backoff_restart_delay: 1000,
+            stop_exit_codes: [0],
+            env: { NODE_ENV: 'production' },
+        },
+        {
+            name: 'smspro-worker-subscription',
+            script: './src/queues/workers/subscription.worker.js',
+            cwd: __dirname,
+            // Must stay at 1: the expiry sweep is a single batch pass and overlapping
+            // runs would process the same subscriptions twice.
+            instances: 1,
+            exec_mode: 'fork',
+            autorestart: true,
+            watch: false,
+            max_memory_restart: '300M',
+            merge_logs: true,
+            log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+            kill_timeout: 20000,
+            min_uptime: '20s',
+            max_restarts: 10,
+            exp_backoff_restart_delay: 1000,
+            stop_exit_codes: [0],
+            env: { NODE_ENV: 'production' },
         },
     ],
 };
