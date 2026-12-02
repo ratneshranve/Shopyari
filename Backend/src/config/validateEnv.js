@@ -101,22 +101,36 @@ export const validateConfig = () => {
         // The single most dangerous dev flag: makes every OTP "1234", i.e. anyone can
         // sign in as any phone number.
         //
-        // Fatal by default. The escape hatch exists because flipping USE_DEFAULT_OTP
-        // to false requires working SMS delivery — if the DLT template does not match
-        // exactly, sends fail and NOBODY can log in. That makes "just turn it off" a
-        // potentially worse outage than the hole itself, so operators need a way to
-        // restore service while they fix SMS, without the fix being a silent revert.
-        // The acknowledgement is deliberately verbose and greppable.
+        // Warning, not fatal. This used to exit(1) unless ALLOW_INSECURE_DEFAULT_OTP
+        // acknowledged it, which meant a deploy with USE_DEFAULT_OTP=true crash-looped
+        // under PM2 and nginx served 502 with nothing in the response to explain why.
+        // USE_DEFAULT_OTP is now a plain switch — true boots with the fixed OTP, false
+        // boots with real SMS — because an operator who sets it has already decided
+        // that reachable-but-insecure beats a hard outage. The hole is still real, so
+        // it is logged on every boot and kept greppable.
         if (config.useDefaultOtp) {
-            if (process.env.ALLOW_INSECURE_DEFAULT_OTP === 'true') {
+            warnings.push(
+                'SECURITY: USE_DEFAULT_OTP=true in production — every OTP is "1234" and any account can be ' +
+                'accessed with any phone number. Set USE_DEFAULT_OTP=false once SMS delivery works.',
+            );
+        }
+
+        // The other half of the switch: USE_DEFAULT_OTP=false only works if SMS can
+        // actually be sent. otp.service.js sends via SMS India Hub exclusively when
+        // BOTH the API key and sender id are set — otherwise it logs the OTP and
+        // returns, so logins fail silently with no SMS and no error. Boot is the only
+        // place that is visible before users start reporting it.
+        if (!config.useDefaultOtp) {
+            const smsGaps = [
+                ['SMS_INDIA_HUB_API_KEY', config.smsApiKey],
+                ['SMS_INDIA_HUB_SENDER_ID', config.smsSenderId],
+            ].filter(([, value]) => !value).map(([name]) => name);
+
+            if (smsGaps.length > 0) {
                 warnings.push(
-                    'SECURITY: USE_DEFAULT_OTP=true in production — every OTP is "1234" and any account can be accessed with any phone number. ' +
-                    'Running only because ALLOW_INSECURE_DEFAULT_OTP=true. Fix SMS delivery, then remove BOTH variables.',
-                );
-            } else {
-                missing.push(
-                    'USE_DEFAULT_OTP must be false in production (it forces every OTP to 1234). ' +
-                    'If you must boot before SMS is fixed, set ALLOW_INSECURE_DEFAULT_OTP=true to acknowledge the risk.',
+                    `USE_DEFAULT_OTP=false but ${smsGaps.join(' and ')} ${smsGaps.length > 1 ? 'are' : 'is'} empty — ` +
+                    'real OTPs are generated but never delivered, so nobody can log in. ' +
+                    'Set the missing value(s) from the SMS India Hub dashboard.',
                 );
             }
         }

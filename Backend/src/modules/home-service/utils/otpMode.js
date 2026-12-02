@@ -1,12 +1,16 @@
 /**
  * Single source of truth for the fixed development OTP.
  *
- * Two conditions are required, deliberately:
- *  - NODE_ENV must not be 'production', so a misconfigured deploy cannot enable it.
- *  - USE_DEFAULT_OTP must be explicitly 'true', so it is never on by accident locally.
+ * USE_DEFAULT_OTP must be explicitly 'true', so it is never on by accident.
  *
- * Never gate this on a specific phone number. A per-number exemption is an
- * unauthenticated login for whoever owns that number.
+ * NOTE: this is NOT gated on NODE_ENV. An earlier version of this comment claimed it
+ * was, but the check below never looked at NODE_ENV — and validateEnv.js now boots
+ * production with USE_DEFAULT_OTP=true as a logged warning rather than refusing to
+ * start. So 'true' means the fixed OTP is live in production too. That is the intended
+ * switch, not an oversight: see the security warning in validateEnv.js.
+ *
+ * Also note the fixed OTP here is 6 digits ('123456'), while core/otp/otp.service.js
+ * uses 4 ('1234'). Home Service logins want this one.
  */
 const DEFAULT_OTP = '123456';
 
