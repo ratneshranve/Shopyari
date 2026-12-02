@@ -70,7 +70,21 @@ const startServer = async () => {
 
         // 3. Socket.IO. Normally it runs in socket-server.js on SOCKET_PORT and the API
         // broadcasts through the Redis emitter; without Redis it stays on this server.
-        const separateSocket = shouldUseSeparateSocketServer();
+        //
+        // shouldUseSeparateSocketServer() reads only the flags, so REDIS_ENABLED=true
+        // with an unreachable Redis used to hand off to a socket server that could not
+        // start, while the API skipped Socket.IO entirely — real-time went fully dark.
+        // Verify the client actually connected before giving up local Socket.IO.
+        const redisLive = !config.redisEnabled || Boolean(getRedisClient()?.isReady);
+        const separateSocket = shouldUseSeparateSocketServer() && redisLive;
+
+        if (shouldUseSeparateSocketServer() && !redisLive) {
+            logger.error(
+                '[Socket] REDIS_ENABLED=true but Redis is not reachable — keeping Socket.IO on the API ' +
+                'server instead of handing off to socket-server.js. Fix REDIS_URL, then restart.',
+            );
+        }
+
         if (separateSocket) {
             initRedisEmitter(getRedisClient());
             logger.info(`[Socket] Socket.IO runs in socket-server.js on port ${config.socketPort}; API emits via Redis`);
