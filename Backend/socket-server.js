@@ -67,7 +67,19 @@ const startSocketServer = async () => {
         await connectDB();
 
         // Used by the location handlers (hot location buffer) and the Redis adapter.
-        await connectRedis();
+        const redisClient = await connectRedis();
+
+        // connectRedis() swallows connection failures and returns null. Without Redis the
+        // adapter cannot fan out, and server.js has already kept Socket.IO on the API for
+        // the same reason — so stand down with exit 0 (a stop code, see ecosystem.config.cjs)
+        // rather than exiting 1 and crash-looping against a Redis that is not there.
+        if (!redisClient?.isReady) {
+            logger.error(
+                '[Socket] Redis is enabled but not reachable — not starting the dedicated socket server. ' +
+                'Socket.IO stays on the API server. Fix REDIS_URL, then restart this process.',
+            );
+            process.exit(0);
+        }
 
         const httpServer = http.createServer(app);
         const io = await initSocket(httpServer);
