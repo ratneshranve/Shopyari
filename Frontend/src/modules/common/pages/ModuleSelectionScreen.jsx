@@ -44,19 +44,19 @@ const unsplash = (id, w = 600) => `https://images.unsplash.com/photo-${id}?w=${w
 // Order here is the order on screen. `comingSoon` cards are shown but not clickable yet.
 const ALL_MODULE_DEFINITIONS = [
   {
+    id: "security",
+    moduleKey: "security",
+    title: "QR Security",
+    path: "/security",
+    image: securityCardImage,
+  },
+  {
     id: "construction",
     moduleKey: "construction",
     title: "Construction",
     tagline: "Materials & Services",
     path: "/construction",
     image: constructionCardImage,
-  },
-  {
-    id: "security",
-    moduleKey: "security",
-    title: "QR Security",
-    path: "/security",
-    image: securityCardImage,
   },
   {
     id: "serviceProvider",
