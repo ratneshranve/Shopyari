@@ -6,9 +6,17 @@ import { AdminHeader, AdminPage, Badge, Pager, TAG_TONE, Table, btnOutline, fmtD
 
 const LIMIT = 25;
 const TYPE_LABEL = { self: "Personal", vehicle: "Vehicle", person: "Family", item: "Item" };
+const REVIEW_TONE = { pending: "amber", approved: "green", rejected: "red" };
+const REVIEW_LABEL = { pending: "Pending review", approved: "Approved", rejected: "Rejected" };
 
 export default function SecurityAdminTags() {
-  const [query, setQuery] = useState({ search: "", type: "", status: "", page: 1 });
+  const [query, setQuery] = useState(() => ({
+    search: "",
+    type: "",
+    status: "",
+    review: new URLSearchParams(window.location.search).get("review") || "",
+    page: 1,
+  }));
   const [draft, setDraft] = useState("");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -35,6 +43,24 @@ export default function SecurityAdminTags() {
     try {
       await securityAdminApi.setTagStatus(tag.id, status);
       toast.success(`Tag ${status === "active" ? "re-activated" : status}`);
+      load();
+    } catch (e) {
+      toast.error(adminErrorMessage(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const review = async (tag, decision) => {
+    let note;
+    if (decision === "reject") {
+      note = window.prompt(`Reject ${tag.displayCode}? Reason shown to the owner (optional):`, "");
+      if (note === null) return;
+    }
+    setBusy(tag.id);
+    try {
+      await securityAdminApi.reviewTag(tag.id, decision, note?.trim() || undefined);
+      toast.success(decision === "approve" ? "QR approved — the owner has been notified" : "QR rejected — the owner has been notified");
       load();
     } catch (e) {
       toast.error(adminErrorMessage(e));
@@ -83,6 +109,8 @@ export default function SecurityAdminTags() {
       render: (t) => (
         <div className="space-y-1">
           <Badge tone={TAG_TONE[t.status]}>{t.status}</Badge>
+          {t.review && t.review !== "approved" ? <Badge tone={REVIEW_TONE[t.review]}>{REVIEW_LABEL[t.review]}</Badge> : null}
+          {t.review === "rejected" && t.reviewNote ? <p className="text-[11px] text-gray-500">{t.reviewNote}</p> : null}
           {t.revokedReason ? <p className="text-[11px] text-gray-500">{t.revokedReason.replace("_", " ")}</p> : null}
         </div>
       ),
@@ -107,6 +135,16 @@ export default function SecurityAdminTags() {
       render: (t) =>
         t.status === "revoked" ? null : (
           <div className="flex justify-end gap-1.5">
+            {t.review !== "approved" ? (
+              <button type="button" className={`${btnOutline} h-8 px-2.5 text-xs text-emerald-700`} disabled={busy === t.id} onClick={() => review(t, "approve")}>
+                Approve
+              </button>
+            ) : null}
+            {t.review === "pending" ? (
+              <button type="button" className={`${btnOutline} h-8 px-2.5 text-xs text-rose-700`} disabled={busy === t.id} onClick={() => review(t, "reject")}>
+                Reject
+              </button>
+            ) : null}
             {t.status === "active" ? (
               <button type="button" className={`${btnOutline} h-8 px-2.5 text-xs`} disabled={busy === t.id} onClick={() => setStatus(t, "paused")}>
                 Pause
@@ -151,6 +189,12 @@ export default function SecurityAdminTags() {
           <option value="active">Active</option>
           <option value="paused">Paused</option>
           <option value="revoked">Revoked</option>
+        </select>
+        <select className={inputCls} value={query.review} onChange={(e) => setQuery((q) => ({ ...q, review: e.target.value, page: 1 }))}>
+          <option value="">Any review</option>
+          <option value="pending">Pending review</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
         </select>
         <button type="submit" className={btnOutline}>
           Search

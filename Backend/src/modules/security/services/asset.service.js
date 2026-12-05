@@ -4,7 +4,7 @@ import { FoodUser } from '../../../core/users/user.model.js';
 import { recordAudit } from '../../../core/audit/audit.service.js';
 import { securityConfig } from '../security.config.js';
 import { SecurityAsset } from '../models/securityAsset.model.js';
-import { SecurityTag } from '../models/securityTag.model.js';
+import { SecurityTag, isTagApproved } from '../models/securityTag.model.js';
 import { SecurityScanEvent } from '../models/securityScanEvent.model.js';
 import { SecurityAlert } from '../models/securityAlert.model.js';
 import { SecurityDriverLink } from '../models/securityDriverLink.model.js';
@@ -22,11 +22,14 @@ export const qrSvg = (text) =>
     color: { dark: '#1C1A17', light: '#FFFFFF' },
   });
 
-/** Retries on the (astronomically unlikely) unique-code collision. */
-const issueTag = async ({ assetId, ownerId }) => {
+/**
+ * Retries on the (astronomically unlikely) unique-code collision. Every new QR
+ * waits for admin approval unless `review` says otherwise (a rotation keeps it).
+ */
+const issueTag = async ({ assetId, ownerId, review = { status: 'pending' } }) => {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
-      return await SecurityTag.create({ code: generateTagCode(), assetId, ownerId });
+      return await SecurityTag.create({ code: generateTagCode(), assetId, ownerId, review });
     } catch (error) {
       if (error?.code !== 11000) throw error;
     }
@@ -39,6 +42,12 @@ const currentTag = (assetId) =>
 
 const serializeTag = async (tag, { withQr = false } = {}) => {
   if (!tag) return null;
+  const approved = isTagApproved(tag);
+  const review = { status: approved ? 'approved' : tag.review.status, note: approved ? '' : tag.review.note || '' };
+  // Until an admin approves it the owner gets no code or QR, so nothing can be printed yet.
+  if (!approved) {
+    return { id: String(tag._id), status: tag.status, review, scanCount: 0, alertCount: 0, createdAt: tag.createdAt };
+  }
   const url = tagUrl(tag.code);
   return {
     id: String(tag._id),
@@ -46,6 +55,7 @@ const serializeTag = async (tag, { withQr = false } = {}) => {
     displayCode: formatTagCode(tag.code),
     url,
     status: tag.status,
+    review,
     scanCount: tag.scanCount || 0,
     alertCount: tag.alertCount || 0,
     lastScannedAt: tag.lastScannedAt,
@@ -119,6 +129,8 @@ export const getOverview = async (ownerId) => {
     SecurityDriverLink.find({ ownerId, status: 'active' }).select('status onDuty').lean(),
     SecurityDriverInvite.countDocuments({ ownerId, status: 'pending', expiresAt: { $gt: new Date() } }),
   ]);
+  // This user as someone else's driver: drives the Home banner, since there is no separate driver button.
+  const asDriver = await SecurityDriverLink.find({ driverUserId: ownerId, status: { $in: ['invited', 'active', 'suspended'] } }).select('status').lean();
 
   const byType = Object.fromEntries(counts.map((c) => [c._id, c.n]));
   return {
@@ -133,6 +145,10 @@ export const getOverview = async (ownerId) => {
     },
     unreadAlerts,
     recentAlerts: recentAlerts.map(serializeAlertForOwner),
+    asDriver: {
+      pendingRequests: asDriver.filter((l) => l.status === 'invited').length,
+      employers: asDriver.filter((l) => l.status !== 'invited').length,
+    },
   };
 };
 
@@ -250,7 +266,11 @@ export const setTagStatus = async (ownerId, assetId, status, reqUser) => {
 export const rotateTag = async (ownerId, assetId, reqUser) => {
   const asset = await loadOwnedAsset(ownerId, assetId);
   const old = await SecurityTag.findOne({ assetId: asset._id, status: { $in: ['active', 'paused'] } });
-  const fresh = await issueTag({ assetId: asset._id, ownerId });
+  // A replacement sticker for an approved QR does not go back into the review queue.
+  const review = old && isTagApproved(old)
+    ? { status: 'approved', at: new Date(), note: 'Carried over from rotated tag' }
+    : { status: 'pending' };
+  const fresh = await issueTag({ assetId: asset._id, ownerId, review });
   if (old) {
     old.status = 'revoked';
     old.revokedReason = 'rotated';
@@ -263,8 +283,11 @@ export const rotateTag = async (ownerId, assetId, reqUser) => {
 
 export const getTagForSticker = async (ownerId, assetId) => {
   const asset = await loadOwnedAsset(ownerId, assetId);
+  const current = await currentTag(asset._id);
+  if (!current) throw new NotFoundError('Tag not found');
+  if (!isTagApproved(current)) throw new ValidationError('Your QR is under review. You can download it once it is approved.');
   const tag = await SecurityTag.findOneAndUpdate(
-    { assetId: asset._id, status: { $in: ['active', 'paused'] } },
+    { _id: current._id, status: { $in: ['active', 'paused'] } },
     { $set: { printedAt: new Date() } },
     { new: true },
   ).lean();

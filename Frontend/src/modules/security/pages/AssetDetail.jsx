@@ -29,6 +29,7 @@ import {
   ErrorState,
   Field,
   QrImage,
+  QrUnderReview,
   Section,
   SecurityShell,
   Sheet,
@@ -40,6 +41,7 @@ import {
   TopBar,
   TYPE_META,
   TypeIcon,
+  tagUnderReview,
   timeAgo,
 } from "../components/ui";
 
@@ -73,6 +75,7 @@ export default function AssetDetail() {
   }, [load]);
 
   const paused = asset?.tag?.status === "paused";
+  const inReview = tagUnderReview(asset?.tag);
 
   const togglePause = async () => {
     setBusy(true);
@@ -93,7 +96,7 @@ export default function AssetDetail() {
     try {
       const tag = await securityApi.rotateTag(id);
       setAsset((a) => ({ ...a, tag: { ...a.tag, ...tag } }));
-      setSheet("download");
+      if (!tagUnderReview(tag)) setSheet("download");
       toast.success("New QR issued. The old sticker no longer works — print the new one.");
       refreshOverview();
     } catch (e) {
@@ -193,6 +196,11 @@ export default function AssetDetail() {
 
       {/* QR card */}
       <div className="px-4 pt-4">
+        {inReview ? (
+          <Card className="flex flex-col items-center p-5">
+            <QrUnderReview tag={asset.tag} size={240} />
+          </Card>
+        ) : (
         <Card className="flex flex-col items-center p-5">
           <div className="relative">
             <QrImage svg={asset.tag?.qrSvg} size={220} dim={paused} />
@@ -245,6 +253,7 @@ export default function AssetDetail() {
             <ExternalLink size={13} /> See what people see when they scan
           </a>
         </Card>
+        )}
       </div>
 
       {/* Details */}

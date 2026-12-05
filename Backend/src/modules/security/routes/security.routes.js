@@ -8,6 +8,7 @@ import {
   sensitiveActionRateLimiter,
   securityPublicReadLimiter,
   securityPublicWriteLimiter,
+  securityDriverLookupLimiter,
 } from '../../../middleware/rateLimit.js';
 import * as c from '../controllers/security.controller.js';
 
@@ -55,7 +56,9 @@ router.post('/alerts/seen-all', ...ownerLive, c.markAllSeen);
 router.patch('/alerts/:id', ...ownerLive, c.updateAlert);
 
 router.get('/drivers', ...ownerLive, c.listDrivers);
-router.post('/drivers', ...ownerCreate, c.inviteDriver); // issues a one-time code
+router.post('/drivers', ...ownerCreate, c.inviteDriver); // issues a one-time code (legacy flow)
+router.post('/drivers/lookup', ...ownerLive, securityDriverLookupLimiter, c.lookupDriver);
+router.post('/drivers/request', ...ownerCreate, securityDriverLookupLimiter, c.requestDriver);
 router.delete('/drivers/invites/:id', ...ownerLive, c.cancelInvite);
 router.patch('/drivers/:linkId', ...ownerLive, c.updateDriver);
 router.delete('/drivers/:linkId', ...ownerLive, c.revokeDriver);
@@ -79,6 +82,7 @@ router.post('/driver/location/batch', ...ownerLive, realtimeRateLimiter, c.locat
 router.get('/admin/stats', ...admin('security::dashboard', 'view'), c.adminStats);
 router.get('/admin/tags', ...admin('security::tags', 'view'), c.adminTags);
 router.patch('/admin/tags/:id', ...admin('security::tags', 'edit'), c.adminTagStatus);
+router.patch('/admin/tags/:id/review', ...admin('security::tags', 'edit'), c.adminReviewTag);
 router.get('/admin/alerts', ...admin('security::alerts', 'view'), c.adminAlerts);
 router.get('/admin/abuse', ...admin('security::abuse', 'view'), c.adminAbuse);
 router.get('/admin/reasons', ...admin('security::settings', 'view'), c.adminReasons);

@@ -1,14 +1,15 @@
 import mongoose from 'mongoose';
-import { NotFoundError } from '../../../core/auth/errors.js';
+import { NotFoundError, ValidationError } from '../../../core/auth/errors.js';
 import { FoodUser } from '../../../core/users/user.model.js';
 import { recordAudit } from '../../../core/audit/audit.service.js';
 import { SecurityAsset } from '../models/securityAsset.model.js';
-import { SecurityTag } from '../models/securityTag.model.js';
+import { SecurityTag, isTagApproved } from '../models/securityTag.model.js';
 import { SecurityAlert } from '../models/securityAlert.model.js';
 import { SecurityScanEvent } from '../models/securityScanEvent.model.js';
 import { SecurityDriverLink } from '../models/securityDriverLink.model.js';
 import { normalizeTagCode, formatTagCode, normalizePhone, phoneVariants } from '../utils/code.util.js';
 import { isSmsConfigured, isWhatsAppConfigured } from '../security.config.js';
+import { notifyUser } from './notify.service.js';
 
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const page = (q) => {
@@ -28,7 +29,7 @@ export const getStats = async () => {
   const since = new Date(new Date(`${dayKeys[0]}T00:00:00Z`).getTime() - 864e5);
   const dayKey = { $dateToString: { format: '%Y-%m-%d', date: '$at', timezone: STATS_TZ } };
 
-  const [assetsByType, owners, activeTags, alertsBySeverity, openAlerts, drivers, onDuty, scansDaily, alertsDaily, channelFailures] =
+  const [assetsByType, owners, activeTags, alertsBySeverity, openAlerts, drivers, onDuty, scansDaily, alertsDaily, channelFailures, pendingReview] =
     await Promise.all([
       SecurityAsset.aggregate([{ $match: { status: 'active' } }, { $group: { _id: '$type', n: { $sum: 1 } } }]),
       SecurityAsset.distinct('ownerId', { status: 'active' }).then((r) => r.length),
@@ -43,6 +44,7 @@ export const getStats = async () => {
         { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: STATS_TZ } }, n: { $sum: 1 } } },
       ]),
       SecurityAlert.countDocuments({ $or: [{ 'channels.sms.status': 'failed' }, { 'channels.whatsapp.status': 'failed' }] }),
+      SecurityTag.countDocuments({ 'review.status': 'pending', status: { $ne: 'revoked' } }),
     ]);
 
   const scanMap = new Map(scansDaily.map((d) => [d._id, d.n]));
@@ -59,6 +61,7 @@ export const getStats = async () => {
     drivers,
     onDuty,
     channelFailures,
+    pendingReview,
     daily: days,
     providers: { sms: isSmsConfigured(), whatsapp: isWhatsAppConfigured() },
   };
@@ -73,6 +76,8 @@ export const listTags = async (q = {}) => {
 
   let tagFilter = {};
   if (q.status) tagFilter.status = q.status;
+  if (q.review === 'pending' || q.review === 'rejected') tagFilter['review.status'] = q.review;
+  else if (q.review === 'approved') tagFilter.$or = [{ 'review.status': 'approved' }, { 'review.status': { $exists: false } }];
 
   if (term) {
     const code = normalizeTagCode(term);
@@ -113,6 +118,8 @@ export const listTags = async (q = {}) => {
       code: t.code,
       displayCode: formatTagCode(t.code),
       status: t.status,
+      review: isTagApproved(t) ? 'approved' : t.review.status,
+      reviewNote: t.review?.note || '',
       revokedReason: t.revokedReason,
       scanCount: t.scanCount,
       alertCount: t.alertCount,
@@ -134,6 +141,37 @@ export const adminSetTagStatus = async (tagId, status, reqUser) => {
   await tag.save();
   recordAudit({ module: 'security', entityType: 'SecurityTag', entityId: tag._id, action: `admin_${status}`, before: { status: before }, after: { status }, reqUser });
   return { id: String(tag._id), status: tag.status };
+};
+
+const REVIEW_TEXT = {
+  approved: { title: 'Your QR is approved', message: 'It is live now. Download and print your sticker.' },
+  rejected: { title: 'Your QR was not approved', message: 'Open QR Security to see why.' },
+};
+
+/** Approve or reject a QR waiting for review; the owner is told either way. */
+export const adminReviewTag = async (tagId, { decision, note }, reqUser) => {
+  const tag = await SecurityTag.findById(tagId);
+  if (!tag) throw new NotFoundError('Tag not found');
+  if (tag.status === 'revoked') throw new ValidationError('This tag is revoked');
+  const status = decision === 'approve' ? 'approved' : 'rejected';
+  const before = isTagApproved(tag) ? 'approved' : tag.review.status;
+  tag.review = { status, note: status === 'rejected' ? note || '' : '', at: new Date(), by: reqUser?.userId || undefined };
+  await tag.save();
+  recordAudit({ module: 'security', entityType: 'SecurityTag', entityId: tag._id, action: `admin_review_${status}`, before: { review: before }, after: { review: status, note }, reqUser });
+
+  if (before !== status) {
+    const text = REVIEW_TEXT[status];
+    notifyUser({
+      userId: tag.ownerId,
+      source: 'SECURITY_TAG_REVIEW',
+      title: text.title,
+      message: status === 'rejected' && note ? `${note}` : text.message,
+      link: `/security/tags/${tag.assetId}`,
+      event: 'security:tag-review',
+      payload: { assetId: String(tag.assetId), review: status },
+    }).catch(() => {});
+  }
+  return { id: String(tag._id), review: status };
 };
 
 export const listAllAlerts = async (q = {}) => {

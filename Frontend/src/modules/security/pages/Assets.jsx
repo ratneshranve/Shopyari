@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronRight, Plus, QrCode, ScanLine } from "lucide-react";
 import { securityApi, errorMessage } from "../services/api";
 import BottomNav from "../components/BottomNav";
-import { Card, Empty, ErrorState, ListSkeleton, Segmented, SecurityShell, StatusPill, T, TopBar, TypeIcon, timeAgo } from "../components/ui";
+import { Card, Empty, ErrorState, ListSkeleton, Segmented, SecurityShell, StatusPill, T, TopBar, TypeIcon, tagUnderReview, timeAgo } from "../components/ui";
 
 const TABS = [
   { value: "all", label: "All" },
@@ -103,7 +103,11 @@ export default function Assets() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-[15px] font-bold">{a.label}</p>
-                  {a.tag?.status === "paused" ? <StatusPill tone="warn">Paused</StatusPill> : null}
+                  {tagUnderReview(a.tag) ? (
+                    <StatusPill tone={a.tag.review.status === "rejected" ? "bad" : "warn"}>{a.tag.review.status === "rejected" ? "Not approved" : "Under review"}</StatusPill>
+                  ) : a.tag?.status === "paused" ? (
+                    <StatusPill tone="warn">Paused</StatusPill>
+                  ) : null}
                 </div>
                 <p className="truncate text-[12.5px]" style={{ color: T.inkSoft }}>
                   {assetSubtitle(a)}

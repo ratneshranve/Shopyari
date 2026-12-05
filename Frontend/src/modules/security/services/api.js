@@ -50,6 +50,11 @@ export const securityApi = {
   },
   /** Issues a one-time code (valid 24 h) for the owner to give to their driver. */
   createInvite: async (body) => unwrap(await axiosInstance.post("/security/drivers", body)),
+  /** Who owns this personal QR code (name + last 4 phone digits), before sending a request. */
+  lookupDriver: async (code) => unwrap(await axiosInstance.post("/security/drivers/lookup", { code })),
+  /** Sends a driver request; the driver accepts it in their own app. */
+  requestDriver: async (code, vehicleAssetIds = []) =>
+    unwrap(await axiosInstance.post("/security/drivers/request", { code, vehicleAssetIds })),
   cancelInvite: async (id) => unwrap(await axiosInstance.delete(`/security/drivers/invites/${id}`)),
   updateDriver: async (linkId, body) => unwrap(await axiosInstance.patch(`/security/drivers/${linkId}`, body)),
   revokeDriver: async (linkId) => unwrap(await axiosInstance.delete(`/security/drivers/${linkId}`)),

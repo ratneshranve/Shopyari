@@ -21,7 +21,7 @@ import { securityApi, errorMessage } from "../services/api";
 import { useSecurity } from "../context/SecurityContext";
 import BottomNav from "../components/BottomNav";
 import { AlertRow } from "../components/AlertRow";
-import { Card, ErrorState, QrImage, Section, SecurityShell, Skeleton, T } from "../components/ui";
+import { Card, ErrorState, QrImage, QrUnderReview, Section, SecurityShell, Skeleton, T, tagUnderReview } from "../components/ui";
 
 const PROTECT = [
   { key: "vehicle", label: "Vehicle", sub: "Car, bike, scooter", icon: Car, tint: "#E6EEF7", ink: "#1F4E85", to: "/security/tags/new?type=vehicle" },
@@ -42,6 +42,8 @@ export default function SecurityHome() {
   const [downloading, setDownloading] = useState(false);
   const self = overview?.self;
   const counts = overview?.counts || {};
+  const asDriver = overview?.asDriver || {};
+  const selfInReview = tagUnderReview(self?.tag);
 
   const downloadSelf = async () => {
     if (!self) return;
@@ -79,15 +81,6 @@ export default function SecurityHome() {
             </h1>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate("/security/driver")}
-          className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[12.5px] font-semibold shadow-sm"
-          style={{ border: `1px solid ${T.line}` }}
-        >
-          <IdCard size={15} style={{ color: T.goldDeep }} />
-          I'm a driver
-        </button>
       </header>
 
       {/* Personal QR hero */}
@@ -112,11 +105,22 @@ export default function SecurityHome() {
                 <p className="mt-3 truncate text-[22px] font-bold leading-tight" style={{ fontFamily: T.heading }}>
                   {self.label}
                 </p>
-                <p className="mt-1 font-mono text-[13px] tracking-wider text-white/70">{self.tag?.displayCode}</p>
-                <p className="mt-2 text-[12px] leading-snug text-white/60">
-                  Keep it in your wallet. If something happens, anyone can alert your family.
-                </p>
+                {selfInReview ? (
+                  <p className="mt-2 text-[12px] leading-snug text-white/60">
+                    {self.tag?.review?.status === "rejected"
+                      ? "Your QR was not approved. Contact support for help."
+                      : "Your QR is under review. We'll notify you once it's approved — then you can download your wallet card."}
+                  </p>
+                ) : (
+                  <>
+                    <p className="mt-1 font-mono text-[13px] tracking-wider text-white/70">{self.tag?.displayCode}</p>
+                    <p className="mt-2 text-[12px] leading-snug text-white/60">
+                      Keep it in your wallet. If something happens, anyone can alert your family.
+                    </p>
+                  </>
+                )}
                 <div className="mt-4 flex gap-2">
+                  {selfInReview ? null : (
                   <button
                     type="button"
                     onClick={downloadSelf}
@@ -126,6 +130,7 @@ export default function SecurityHome() {
                   >
                     <Download size={14} /> {downloading ? "Preparing…" : "Wallet card"}
                   </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => navigate(`/security/tags/${self.id}`)}
@@ -136,12 +141,43 @@ export default function SecurityHome() {
                 </div>
               </div>
               <button type="button" onClick={() => navigate(`/security/tags/${self.id}`)} aria-label="Open my QR">
-                <QrImage svg={self.tag?.qrSvg} size={118} dim={self.tag?.status === "paused"} className="shadow-lg" />
+                {selfInReview ? (
+                  <QrUnderReview tag={self.tag} size={118} dark />
+                ) : (
+                  <QrImage svg={self.tag?.qrSvg} size={118} dim={self.tag?.status === "paused"} className="shadow-lg" />
+                )}
               </button>
             </div>
           </motion.div>
         ) : null}
       </div>
+
+      {/* Driver side: requests from employers, or a way back to driver mode */}
+      {asDriver.pendingRequests || asDriver.employers ? (
+        <div className="px-4 pt-3">
+          <button
+            type="button"
+            onClick={() => navigate("/security/driver")}
+            className="flex w-full items-center gap-3 rounded-[18px] px-4 py-3 text-left"
+            style={{ backgroundColor: "#EDE6F6", color: "#3B2766" }}
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#5B3E96" }}>
+              <IdCard size={19} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-bold">
+                {asDriver.pendingRequests
+                  ? `${asDriver.pendingRequests} driver request${asDriver.pendingRequests > 1 ? "s" : ""}`
+                  : "Driver mode"}
+              </span>
+              <span className="block text-[12px] opacity-80">
+                {asDriver.pendingRequests ? "Someone wants to add you as their driver. Tap to accept or decline." : "Start duty and show your verified pass."}
+              </span>
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      ) : null}
 
       {/* Unread alerts banner */}
       {unread > 0 ? (

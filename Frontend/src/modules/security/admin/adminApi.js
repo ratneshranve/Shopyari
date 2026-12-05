@@ -10,6 +10,7 @@ const securityAdminApi = {
   stats: async () => unwrap(await axiosInstance.get("/security/admin/stats")),
   tags: async (params) => unwrap(await axiosInstance.get("/security/admin/tags", { params })),
   setTagStatus: async (id, status) => unwrap(await axiosInstance.patch(`/security/admin/tags/${id}`, { status })),
+  reviewTag: async (id, decision, note) => unwrap(await axiosInstance.patch(`/security/admin/tags/${id}/review`, { decision, note })),
   alerts: async (params) => unwrap(await axiosInstance.get("/security/admin/alerts", { params })),
   abuse: async () => unwrap(await axiosInstance.get("/security/admin/abuse")),
   reasons: async () => unwrap(await axiosInstance.get("/security/admin/reasons"))?.reasons || [],

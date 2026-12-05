@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Car, Check, Eye, IdCard, LogOut, MapPin, Power, QrCode, ShieldCheck, Signal, X } from "lucide-react";
@@ -7,7 +7,7 @@ import { securityApi, errorMessage } from "../services/api";
 import { useSecurityEvents } from "../services/socket";
 import { useDutyTracker } from "../hooks/useDutyTracker";
 import JoinWithCode from "../components/JoinWithCode";
-import { Button, Card, ChoiceChips, ConfirmSheet, ErrorState, ListSkeleton, SecurityShell, T, TopBar, timeAgo } from "../components/ui";
+import { Button, Card, ChoiceChips, ConfirmSheet, Empty, ErrorState, ListSkeleton, SecurityShell, T, TopBar, timeAgo } from "../components/ui";
 
 const CONSENT_POINTS = [
   { icon: MapPin, text: "Your live location is shared with this employer only while you are on duty." },
@@ -17,6 +17,9 @@ const CONSENT_POINTS = [
 
 export default function DriverMode() {
   const navigate = useNavigate();
+  // Old invite links (/security/driver?code=…) still work; new drivers are added by the owner scanning their QR.
+  const [params] = useSearchParams();
+  const legacyCode = Boolean(params.get("code"));
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [consent, setConsent] = useState({});
@@ -156,7 +159,15 @@ export default function DriverMode() {
         ) : !data ? (
           <ListSkeleton rows={2} />
         ) : links.length === 0 ? (
-          <JoinWithCode onJoined={load} />
+          legacyCode ? (
+            <JoinWithCode onJoined={load} />
+          ) : (
+            <Empty
+              icon={IdCard}
+              title="No driver requests yet"
+              text="Show your personal QR (or its 12-character code) to your employer. When they add you, the request appears here for you to accept."
+            />
+          )
         ) : (
           links.map((link) =>
             link.status === "invited" ? (
@@ -251,7 +262,7 @@ export default function DriverMode() {
           )
         )}
 
-        {data && links.length > 0 && !onDutyLink ? <JoinWithCode compact onJoined={load} /> : null}
+        {legacyCode && data && links.length > 0 && !onDutyLink ? <JoinWithCode compact onJoined={load} /> : null}
       </div>
 
       <ConfirmSheet

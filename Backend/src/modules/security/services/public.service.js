@@ -1,6 +1,6 @@
 import { logger } from '../../../utils/logger.js';
 import { isModuleEnabled } from '../../../core/modules/moduleEnabled.service.js';
-import { SecurityTag } from '../models/securityTag.model.js';
+import { SecurityTag, isTagApproved } from '../models/securityTag.model.js';
 import { SecurityAsset } from '../models/securityAsset.model.js';
 import { SecurityScanEvent } from '../models/securityScanEvent.model.js';
 import { SecurityAlert } from '../models/securityAlert.model.js';
@@ -30,10 +30,12 @@ const fingerprint = (req) => ({
 /** Inactive, unknown and malformed codes all look the same from outside. */
 const INACTIVE = { state: 'inactive' };
 
+/** A QR still waiting for admin approval behaves exactly like an unknown one. */
 const resolveTag = async (rawCode) => {
   const code = normalizeTagCode(rawCode);
   if (!isWellFormedTagCode(code)) return null;
-  return SecurityTag.findOne({ code }).lean();
+  const tag = await SecurityTag.findOne({ code }).lean();
+  return tag && isTagApproved(tag) ? tag : null;
 };
 
 export const getPublicTag = async (rawCode, req) => {

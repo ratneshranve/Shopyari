@@ -25,7 +25,7 @@ export function DriverAvatar({ driver, size = 48 }) {
 }
 
 export function DriverStatus({ driver }) {
-  if (driver.status === "invited") return <StatusPill tone="warn">Invite pending</StatusPill>;
+  if (driver.status === "invited") return <StatusPill tone="warn">Request sent</StatusPill>;
   if (driver.status === "declined") return <StatusPill tone="bad">Declined</StatusPill>;
   if (driver.status === "suspended") return <StatusPill tone="neutral">Suspended</StatusPill>;
   if (driver.onDuty) return <StatusPill tone="live">On duty · live</StatusPill>;

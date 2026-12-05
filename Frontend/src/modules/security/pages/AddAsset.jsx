@@ -7,7 +7,7 @@ import { Bike, Car, Check, ChevronRight, Eye, IdCard, Lock, Package, ShieldCheck
 import { securityApi, errorMessage } from "../services/api";
 import PhotoPicker from "../components/PhotoPicker";
 import StickerDownloads from "../components/StickerDownloads";
-import { Button, Card, ChoiceChips, Field, QrImage, SecurityShell, T, TextInput, TopBar } from "../components/ui";
+import { Button, Card, ChoiceChips, Field, QrImage, QrUnderReview, SecurityShell, T, TextInput, TopBar, tagUnderReview } from "../components/ui";
 
 const TYPES = [
   { value: "vehicle", title: "Vehicle", text: "Car, bike or scooter. Get alerts for wrong parking, lights on, towing or damage.", icon: Car, tint: "#E6EEF7", ink: "#1F4E85" },
@@ -107,22 +107,32 @@ export default function AddAsset() {
         <TopBar title="Your QR is ready" backTo="/security/tags" />
         <div className="px-4 pt-6 text-center">
           <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto w-fit">
-            <QrImage svg={created.tag?.qrSvg} size={220} className="shadow-[0_10px_30px_rgba(28,26,23,0.12)]" />
+            {tagUnderReview(created.tag) ? (
+              <QrUnderReview tag={created.tag} size={220} />
+            ) : (
+              <QrImage svg={created.tag?.qrSvg} size={220} className="shadow-[0_10px_30px_rgba(28,26,23,0.12)]" />
+            )}
           </motion.div>
           <p className="mt-4 text-[22px] font-extrabold" style={{ fontFamily: T.heading }}>
-            {created.label} is protected
+            {tagUnderReview(created.tag) ? `${created.label} is saved` : `${created.label} is protected`}
           </p>
-          <p className="mt-1 font-mono text-[14px] tracking-widest" style={{ color: T.inkSoft }}>
-            {created.tag?.displayCode}
-          </p>
+          {tagUnderReview(created.tag) ? null : (
+            <p className="mt-1 font-mono text-[14px] tracking-widest" style={{ color: T.inkSoft }}>
+              {created.tag?.displayCode}
+            </p>
+          )}
           <p className="mx-auto mt-2 max-w-[320px] text-[13px] leading-relaxed" style={{ color: T.inkSoft }}>
-            Print the sticker and attach it. Anyone who scans it can alert you — they never see your number.
+            {tagUnderReview(created.tag)
+              ? "Your QR is under review. We'll notify you once it's approved — then you can download and print the sticker."
+              : "Print the sticker and attach it. Anyone who scans it can alert you — they never see your number."}
           </p>
         </div>
-        <div className="px-4 pt-6">
-          <p className="mb-2 text-[13px] font-bold">Download & print</p>
-          <StickerDownloads asset={created} />
-        </div>
+        {tagUnderReview(created.tag) ? null : (
+          <div className="px-4 pt-6">
+            <p className="mb-2 text-[13px] font-bold">Download & print</p>
+            <StickerDownloads asset={created} />
+          </div>
+        )}
         <div className="flex gap-2 px-4 pt-5">
           <Button variant="outline" className="flex-1" onClick={() => { setCreated(null); setForm(initialForm); setLabelTouched(false); }}>
             Add another

@@ -1,19 +1,27 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Car, ChevronRight, Clock, Copy, IdCard, KeyRound, MapPin, MessageCircle, Plus, QrCode, Share2, UserPlus, X } from "lucide-react";
+import { Car, ChevronRight, Clock, Copy, IdCard, MapPin, MessageCircle, Plus, QrCode, ScanLine, Send, Share2, UserPlus, X } from "lucide-react";
 import { securityApi, errorMessage } from "../services/api";
 import { useSecurity } from "../context/SecurityContext";
 import BottomNav from "../components/BottomNav";
-import PhotoPicker from "../components/PhotoPicker";
+import QrScanner, { codeFromQrText } from "../components/QrScanner";
 import { DriverAvatar, DriverStatus, inviteShareText, inviteShareUrl, timeLeft } from "../components/DriverBits";
 import { Button, Card, ConfirmSheet, Empty, ErrorState, Field, ListSkeleton, QrImage, SecurityShell, Sheet, T, TextInput, TopBar } from "../components/ui";
 
 const HOW = [
-  { icon: KeyRound, text: "You create a one-time code and give it to your driver" },
-  { icon: QrCode, text: "They enter it in their own app, accept, and get a live, screenshot-proof pass" },
+  { icon: ScanLine, text: "Scan your driver's personal QR, or type the 12-character code printed under it" },
+  { icon: Send, text: "They get a request in their app and accept it — then they get a live, screenshot-proof pass" },
   { icon: MapPin, text: "You see their live location only while they're on duty" },
 ];
+
+/** "7k2m9xpaq3td" → "7K2M-9XPA-Q3TD" while typing. */
+const formatCodeInput = (raw) =>
+  String(raw || "")
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 12)
+    .replace(/(.{4})(?=.)/g, "$1-");
 
 export function VehiclePicker({ vehicles, value, onChange }) {
   if (!vehicles.length) {
@@ -121,9 +129,12 @@ export default function Drivers() {
   const [data, setData] = useState(null);
   const [vehicles, setVehicles] = useState([]);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ driverName: "", vehicleAssetIds: [], photoUrl: "" });
+  const [code, setCode] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [found, setFound] = useState(null); // the person behind the code
+  const [vehicleAssetIds, setVehicleAssetIds] = useState([]);
   const [saving, setSaving] = useState(false);
-  const [created, setCreated] = useState(null);
   const [showing, setShowing] = useState(null); // a pending invite opened from the list
   const [cancelling, setCancelling] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -144,18 +155,49 @@ export default function Drivers() {
     load();
   }, [load, driverTick]);
 
-  const closeInvite = () => {
-    setParams({}, { replace: true });
-    setCreated(null);
-    setForm({ driverName: "", vehicleAssetIds: [], photoUrl: "" });
+  const resetAdd = () => {
+    setCode("");
+    setScanning(false);
+    setFound(null);
+    setVehicleAssetIds([]);
   };
 
-  const submit = async () => {
-    if (form.driverName.trim().length < 2) return toast.error("Enter the driver's name");
+  const closeInvite = () => {
+    setParams({}, { replace: true });
+    resetAdd();
+  };
+
+  const lookup = useCallback(async (value) => {
+    const raw = codeFromQrText(value);
+    if (!raw) {
+      toast.error("The code has 12 letters and numbers, like 7K2M-9XPA-Q3TD.");
+      return;
+    }
+    setChecking(true);
+    try {
+      setFound(await securityApi.lookupDriver(raw));
+      setCode(formatCodeInput(raw));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  const onScanned = useCallback(
+    (scanned) => {
+      setScanning(false);
+      lookup(scanned);
+    },
+    [lookup],
+  );
+
+  const sendRequest = async () => {
     setSaving(true);
     try {
-      const invite = await securityApi.createInvite({ ...form, driverName: form.driverName.trim(), photoUrl: form.photoUrl || undefined });
-      setCreated(invite);
+      await securityApi.requestDriver(found.code, vehicleAssetIds);
+      toast.success(`Request sent to ${found.name}. They'll be your driver once they accept.`);
+      closeInvite();
       load();
       refreshOverview();
     } catch (e) {
@@ -206,7 +248,7 @@ export default function Drivers() {
           <Empty
             icon={IdCard}
             title="No drivers yet"
-            text="Create a code and give it to the driver you employ. They enter it in their app and you're connected."
+            text="Scan your driver's personal QR or enter its code. They accept the request in their app and you're connected."
             action={
               <Button icon={UserPlus} onClick={() => setParams({ invite: "1" })}>
                 Add a driver
@@ -280,39 +322,82 @@ export default function Drivers() {
         </Card>
       </div>
 
-      {/* Add driver → create code */}
+      {/* Add driver → enter or scan their personal QR → send request */}
       <Sheet
         open={inviteOpen}
         onClose={closeInvite}
-        title={created ? "Code ready" : "Add a driver"}
+        title={found ? "Send driver request" : "Add a driver"}
         footer={
-          created ? (
-            <Button variant="outline" className="w-full" onClick={closeInvite}>
-              Done
+          found ? (
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={resetAdd}>
+                Back
+              </Button>
+              <Button className="flex-1" icon={Send} loading={saving} disabled={Boolean(found.linkStatus)} onClick={sendRequest}>
+                Send request
+              </Button>
+            </div>
+          ) : scanning ? (
+            <Button variant="outline" className="w-full" onClick={() => setScanning(false)}>
+              Type the code instead
             </Button>
           ) : (
-            <Button className="w-full" icon={KeyRound} loading={saving} onClick={submit}>
-              Create code
+            <Button className="w-full" icon={UserPlus} loading={checking} onClick={() => lookup(code)}>
+              Find driver
             </Button>
           )
         }
       >
-        {created ? (
-          <InviteCodeView invite={created} />
+        {found ? (
+          <div className="space-y-4">
+            <Card className="flex items-center gap-3 p-4">
+              <DriverAvatar driver={{ driverName: found.name, photoUrl: found.photoUrl }} size={54} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[16px] font-bold" style={{ fontFamily: T.heading }}>{found.name}</p>
+                {found.phoneLast4 ? (
+                  <p className="text-[13px]" style={{ color: T.inkSoft }}>Phone ••••••{found.phoneLast4}</p>
+                ) : null}
+                <p className="mt-0.5 flex items-center gap-1 font-mono text-[12.5px] font-semibold tracking-wider" style={{ color: T.goldDeep }}>
+                  <QrCode size={13} /> {found.displayCode}
+                </p>
+              </div>
+            </Card>
+            {found.linkStatus ? (
+              <p className="rounded-2xl p-3 text-[12.5px] leading-snug" style={{ backgroundColor: "#FEF3C7", color: "#92400E" }}>
+                {found.linkStatus === "invited" ? "You've already sent this person a request. Waiting for them to accept." : "This person is already your driver."}
+              </p>
+            ) : (
+              <>
+                <Field label="Vehicles they drive" optional as="div">
+                  <VehiclePicker vehicles={vehicles} value={vehicleAssetIds} onChange={setVehicleAssetIds} />
+                </Field>
+                <p className="rounded-2xl p-3 text-[12.5px] leading-snug" style={{ backgroundColor: "#F3EFE8", color: T.inkSoft }}>
+                  Check this is the right person. They'll get a request in their app and become your driver only after they accept.
+                </p>
+              </>
+            )}
+          </div>
+        ) : scanning ? (
+          <QrScanner onCode={onScanned} />
         ) : (
           <div className="space-y-4">
-            <Field label="Driver's name">
-              <TextInput value={form.driverName} onChange={(e) => setForm((f) => ({ ...f, driverName: e.target.value }))} placeholder="Mohan Kumar" maxLength={60} autoComplete="off" />
+            <Button variant="outline" className="w-full" icon={ScanLine} onClick={() => setScanning(true)}>
+              Scan driver's QR
+            </Button>
+            <div className="flex items-center gap-3 text-[12px]" style={{ color: T.inkSoft }}>
+              <span className="h-px flex-1" style={{ backgroundColor: T.line }} /> or enter the code <span className="h-px flex-1" style={{ backgroundColor: T.line }} />
+            </div>
+            <Field label="Driver's QR code" hint="The 12 letters and numbers printed under their personal QR">
+              <TextInput
+                value={code}
+                onChange={(e) => setCode(formatCodeInput(e.target.value))}
+                onKeyDown={(e) => e.key === "Enter" && lookup(code)}
+                placeholder="7K2M-9XPA-Q3TD"
+                className="font-mono tracking-[0.15em]"
+                autoComplete="off"
+                autoCapitalize="characters"
+              />
             </Field>
-            <Field label="Vehicles they drive" optional as="div">
-              <VehiclePicker vehicles={vehicles} value={form.vehicleAssetIds} onChange={(ids) => setForm((f) => ({ ...f, vehicleAssetIds: ids }))} />
-            </Field>
-            <Field label="Photo" optional as="div">
-              <PhotoPicker value={form.photoUrl} onChange={(url) => setForm((f) => ({ ...f, photoUrl: url }))} label="Driver photo" note="Shown on their verified pass so people can recognise them." />
-            </Field>
-            <p className="rounded-2xl p-3 text-[12.5px] leading-snug" style={{ backgroundColor: "#F3EFE8", color: T.inkSoft }}>
-              You'll get a one-time code. Your driver enters it in their own app — no phone number needed.
-            </p>
           </div>
         )}
       </Sheet>

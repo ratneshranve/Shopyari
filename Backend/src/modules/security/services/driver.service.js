@@ -9,10 +9,12 @@ import { SecurityDriverLink, LOCATION_CONSENT_VERSION } from '../models/security
 import { SecurityDutySession } from '../models/securityDutySession.model.js';
 import { SecurityLocationPoint } from '../models/securityLocationPoint.model.js';
 import { SecurityAsset } from '../models/securityAsset.model.js';
+import { SecurityTag, isTagApproved } from '../models/securityTag.model.js';
 import { SecurityDriverInvite, INVITE_TTL_MS } from '../models/securityDriverInvite.model.js';
 import {
   normalizePhone,
   normalizeTagCode,
+  isWellFormedTagCode,
   formatTagCode,
   generateInviteCode,
   isWellFormedInviteCode,
@@ -245,6 +247,95 @@ export const redeemInvite = async (userId, rawCode, consentVersion, reqUser) => 
   }).catch(() => {});
   recordAudit({ module: 'security', entityType: 'SecurityDriverLink', entityId: link._id, action: 'redeem_code', meta: { consentVersion }, reqUser });
   return { linkId: String(link._id) };
+};
+
+// ---------- Driver requests: the owner enters or scans the driver's personal QR ----------
+
+const phoneLast4 = (phone) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.length >= 4 ? digits.slice(-4) : '';
+};
+
+/**
+ * The person behind a personal QR code. Only an approved, active personal QR
+ * counts; a vehicle or item QR, or an unknown code, gets the same answer.
+ */
+const resolveDriverByCode = async (ownerId, rawCode) => {
+  const code = normalizeTagCode(rawCode);
+  const notFound = new ValidationError("No driver found for this QR. Enter or scan the driver's personal QR.");
+  if (!isWellFormedTagCode(code)) throw notFound;
+  const tag = await SecurityTag.findOne({ code, status: 'active' }).lean();
+  if (!tag || !isTagApproved(tag)) throw notFound;
+  const asset = await SecurityAsset.findOne({ _id: tag.assetId, status: 'active' }).select('type').lean();
+  if (!asset) throw notFound;
+  if (asset.type !== 'self') throw new ValidationError("This QR belongs to a vehicle or item. Scan the driver's personal QR.");
+  if (String(tag.ownerId) === String(ownerId)) throw new ValidationError('This is your own QR. Scan your driver’s QR.');
+  const user = await FoodUser.findOne({ _id: tag.ownerId, isActive: { $ne: false } }).select('name phone profileImage').lean();
+  if (!user) throw notFound;
+  return { code, user };
+};
+
+/** Owner entered or scanned a QR: show who it is before sending the request. */
+export const lookupDriver = async (ownerId, rawCode) => {
+  const { code, user } = await resolveDriverByCode(ownerId, rawCode);
+  const existing = await SecurityDriverLink.findOne({ ownerId, driverUserId: user._id, status: { $in: OPEN_STATUSES } }).select('status').lean();
+  return {
+    code,
+    displayCode: formatTagCode(code),
+    name: user.name || 'QR Security user',
+    phoneLast4: phoneLast4(user.phone),
+    photoUrl: user.profileImage || '',
+    linkStatus: existing?.status || null,
+  };
+};
+
+/** Sends a driver request. Nothing is shared until the driver accepts with consent. */
+export const requestDriver = async (ownerId, { code: rawCode, vehicleAssetIds = [] }, reqUser) => {
+  const { user } = await resolveDriverByCode(ownerId, rawCode);
+  const settings = await getSettings();
+  const [openLinks, openInvites] = await Promise.all([
+    SecurityDriverLink.countDocuments({ ownerId, status: { $in: OPEN_STATUSES } }),
+    SecurityDriverInvite.countDocuments(pendingInviteFilter(ownerId)),
+  ]);
+  if (openLinks + openInvites >= settings.limits.maxDriversPerOwner) {
+    throw new ValidationError(`You can add up to ${settings.limits.maxDriversPerOwner} drivers. Remove one first.`);
+  }
+  const existing = await SecurityDriverLink.findOne({ ownerId, driverUserId: user._id, status: { $in: OPEN_STATUSES } }).select('status').lean();
+  if (existing) {
+    throw new ValidationError(existing.status === 'invited' ? 'Request already sent. Waiting for the driver to accept.' : 'This person is already your driver.');
+  }
+  const ids = await assertOwnedVehicles(ownerId, vehicleAssetIds);
+
+  let link;
+  try {
+    link = await SecurityDriverLink.create({
+      ownerId,
+      driverUserId: user._id,
+      invitePhone: normalizePhone(user.phone) || `user:${user._id}`,
+      driverName: String(user.name || 'Driver').trim().slice(0, 60) || 'Driver',
+      photoUrl: user.profileImage || '',
+      vehicleAssetIds: ids,
+      status: 'invited',
+      passSecret: encryptSecret(generatePassSecret()),
+    });
+  } catch (error) {
+    if (error?.code === 11000) throw new ValidationError('Request already sent. Waiting for the driver to accept.');
+    throw error;
+  }
+
+  const owner = await FoodUser.findById(ownerId).select('name').lean();
+  notifyUser({
+    userId: user._id,
+    source: 'SECURITY_DRIVER',
+    title: 'Driver request',
+    message: `${firstName(owner?.name) || 'Someone'} wants to add you as their driver. Tap to accept or decline.`,
+    link: '/security/driver',
+    event: 'security:driver-invite',
+    payload: { linkId: String(link._id) },
+  }).catch(() => {});
+  recordAudit({ module: 'security', entityType: 'SecurityDriverLink', entityId: link._id, action: 'request', reqUser });
+  const vmap = await vehiclesFor([link]);
+  return serializeLink(link.toObject(), { vehicles: pickVehicles(link, vmap) });
 };
 
 const loadOwnerLink = async (ownerId, linkId) => {

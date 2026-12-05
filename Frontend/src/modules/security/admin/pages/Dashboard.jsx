@@ -107,6 +107,20 @@ export default function SecurityAdminDashboard() {
             </div>
           ) : null}
 
+          {stats.pendingReview ? (
+            <button
+              type="button"
+              onClick={() => navigate("/admin/security/tags?review=pending")}
+              className="flex w-full items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-900 hover:bg-amber-100"
+            >
+              <QrCode className="h-4 w-4 shrink-0" />
+              <span className="flex-1">
+                <b>{stats.pendingReview}</b> QR{stats.pendingReview > 1 ? "s are" : " is"} waiting for approval. Owners can't use them until you approve.
+              </span>
+              <span className="font-semibold">Review →</span>
+            </button>
+          ) : null}
+
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="Owners" value={stats.owners} hint="Users with at least one tag" icon={UserRound} />
             <Stat label="Active tags" value={stats.activeTags} icon={QrCode} tone="gold" />

@@ -352,6 +352,37 @@ export function QrImage({ svg, size = 200, dim = false, className }) {
   );
 }
 
+/** The QR waits for admin approval: no code, no QR image, no sticker yet. */
+export const tagUnderReview = (tag) => Boolean(tag?.review && tag.review.status !== "approved");
+
+export function QrUnderReview({ tag, size = 200, dark = false, className }) {
+  const rejected = tag?.review?.status === "rejected";
+  return (
+    <div
+      className={cn("flex shrink-0 flex-col items-center justify-center rounded-2xl p-3 text-center", className)}
+      style={{
+        width: size,
+        minHeight: size,
+        backgroundColor: dark ? "rgba(255,255,255,0.08)" : rejected ? "#FEF2F2" : "#FBF3E4",
+        border: `1px dashed ${dark ? "rgba(255,255,255,0.3)" : rejected ? "#FCA5A5" : "#E3C98F"}`,
+        color: dark ? "#fff" : T.ink,
+      }}
+    >
+      <span className="text-[26px] leading-none">{rejected ? "⚠️" : "⏳"}</span>
+      <p className={cn("mt-2 font-bold leading-tight", size < 150 ? "text-[12px]" : "text-[14px]")}>
+        {rejected ? "QR not approved" : "Your QR is under review"}
+      </p>
+      {size >= 150 ? (
+        <p className="mt-1 text-[11.5px] leading-snug" style={{ color: dark ? "rgba(255,255,255,0.7)" : T.inkSoft }}>
+          {rejected
+            ? tag?.review?.note || "Please contact support."
+            : "We'll notify you once it's approved. Then you can download and print it."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function Empty({ icon: Icon, title, text, action }) {
   return (
     <div className="flex flex-col items-center rounded-[22px] bg-white px-6 py-10 text-center" style={{ border: `1px dashed ${T.line}` }}>

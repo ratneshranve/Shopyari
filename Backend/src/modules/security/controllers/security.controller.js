@@ -35,8 +35,10 @@ export const listAssets = wrap(async (req, res) => {
   sendResponse(res, 200, 'Assets', { assets: await assets.listAssets(uid(req), { type }) });
 });
 
-export const createAsset = wrap(async (req, res) =>
-  sendResponse(res, 201, 'Protected — your QR is ready', await assets.createAsset(uid(req), v.validateCreateAsset(req.body), req.user)));
+export const createAsset = wrap(async (req, res) => {
+  const asset = await assets.createAsset(uid(req), v.validateCreateAsset(req.body), req.user);
+  sendResponse(res, 201, asset.tag?.review?.status === 'approved' ? 'Protected — your QR is ready' : 'Saved — your QR is under review', asset);
+});
 
 export const getAsset = wrap(async (req, res) =>
   sendResponse(res, 200, 'Asset', await assets.getAsset(uid(req), v.validateObjectId(req.params.id, 'asset id'))));
@@ -80,6 +82,12 @@ export const listDrivers = wrap(async (req, res) => sendResponse(res, 200, 'Driv
 
 export const inviteDriver = wrap(async (req, res) =>
   sendResponse(res, 201, 'Code ready — give it to your driver', await drivers.createInvite(uid(req), v.validateInviteDriver(req.body), req.user)));
+
+export const lookupDriver = wrap(async (req, res) =>
+  sendResponse(res, 200, 'Driver', await drivers.lookupDriver(uid(req), v.validateDriverCode(req.body).code)));
+
+export const requestDriver = wrap(async (req, res) =>
+  sendResponse(res, 201, 'Request sent — the driver needs to accept', await drivers.requestDriver(uid(req), v.validateDriverRequest(req.body), req.user)));
 
 export const cancelInvite = wrap(async (req, res) =>
   sendResponse(res, 200, 'Code cancelled', await drivers.cancelInvite(uid(req), v.validateObjectId(req.params.id, 'code'), req.user)));
@@ -155,6 +163,8 @@ export const adminStats = wrap(async (_req, res) => sendResponse(res, 200, 'Stat
 export const adminTags = wrap(async (req, res) => sendResponse(res, 200, 'Tags', await admin.listTags(req.query)));
 export const adminTagStatus = wrap(async (req, res) =>
   sendResponse(res, 200, 'Tag updated', await admin.adminSetTagStatus(v.validateObjectId(req.params.id, 'tag'), v.validateAdminTagStatus(req.body), req.user)));
+export const adminReviewTag = wrap(async (req, res) =>
+  sendResponse(res, 200, 'Review saved', await admin.adminReviewTag(v.validateObjectId(req.params.id, 'tag'), v.validateTagReview(req.body), req.user)));
 export const adminAlerts = wrap(async (req, res) => sendResponse(res, 200, 'Alerts', await admin.listAllAlerts(req.query)));
 export const adminAbuse = wrap(async (_req, res) => sendResponse(res, 200, 'Abuse', await admin.getAbuse()));
 export const adminReasons = wrap(async (_req, res) =>

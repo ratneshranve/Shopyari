@@ -79,8 +79,16 @@ export function SecurityProvider({ children }) {
       setDriverTick((n) => n + 1);
       refresh();
     },
+    "security:tag-review": (payload) => {
+      refresh();
+      if (payload?.title) {
+        const show = payload.review === "rejected" ? toast.error : toast.success;
+        show(payload.title, { description: payload.message });
+      }
+    },
     "security:driver-invite": (payload) => {
       setDriverTick((n) => n + 1);
+      refresh();
       if (payload?.title) {
         toast(payload.title, { description: payload.message, action: { label: "Open", onClick: () => navigate("/security/driver") } });
       }

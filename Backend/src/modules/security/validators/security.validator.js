@@ -128,6 +128,11 @@ export const validateInviteDriver = (body) =>
     body,
   );
 
+export const validateDriverCode = (body) => parse(z.object({ code: z.string().trim().min(4).max(40) }), body);
+
+export const validateDriverRequest = (body) =>
+  parse(z.object({ code: z.string().trim().min(4).max(40), vehicleAssetIds: z.array(objectId).max(20).default([]) }), body);
+
 export const validateUpdateDriver = (body) =>
   parse(
     z.object({
@@ -189,6 +194,9 @@ export const validateUpdateReason = (body) => parse(reasonBody.partial(), body);
 
 export const validateAdminTagStatus = (body) =>
   parse(z.object({ status: z.enum(['active', 'paused', 'revoked']) }), body).status;
+
+export const validateTagReview = (body) =>
+  parse(z.object({ decision: z.enum(['approve', 'reject']), note: cleanText(200).optional() }), body);
 
 export const validateSettings = (body) =>
   parse(

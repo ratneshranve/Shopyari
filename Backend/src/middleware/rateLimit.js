@@ -273,6 +273,19 @@ export const securityPublicReadLimiter = rateLimit({
     message: { success: false, message: 'Too many scans. Please wait a minute.' },
 });
 
+/**
+ * QR Security "find your driver by QR code". Each lookup reveals who owns a
+ * code, so it is capped per account to stop anyone guessing through codes.
+ */
+export const securityDriverLookupLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: config.nodeEnv === 'development' ? 300 : 40,
+    ...commonLimiterOptions,
+    store: new LazyRedisStore('rl:secsearch:'),
+    keyGenerator: identityKey,
+    message: { success: false, message: 'Too many searches. Please wait a few minutes.' },
+});
+
 export const securityPublicWriteLimiter = rateLimit({
     windowMs: 10 * 60 * 1000,
     max: config.nodeEnv === 'development' ? 100 : 6,
