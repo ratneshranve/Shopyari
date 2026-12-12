@@ -190,7 +190,7 @@ export default function DesktopNavbar({ showLogo = true }) {
                                     {logoUrl ? (
                                         <img
                                             src={logoUrl}
-                                            alt={companyName || "Logo"}
+                                            alt={companyName || getCompanyName()}
                                             className="h-10 w-auto md:h-14 lg:h-16 object-contain"
                                             onError={(e) => {
                                                 e.target.style.display = 'none'

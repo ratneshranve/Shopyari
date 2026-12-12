@@ -1,3 +1,4 @@
+import { getCompanyName, getSupportEmail } from "@/modules/common/utils/businessSettings";
 /**
  * Placeholder support content for Taxi User — no API wiring.
  */
@@ -140,7 +141,7 @@ export const getSupportTopic = (slug) => {
 export const SUPPORT_CONTACT = {
   phone: "+91 1800-123-4567",
   phoneDisplay: "1800-123-4567",
-  email: "taxi.support@smspro.in",
+  get email() { return getSupportEmail(); },
   hours: "24×7 · All days",
   hoursDetail: "Peak support: 7:00 AM – 11:00 PM IST",
 };
@@ -209,7 +210,7 @@ export const SUPPORT_FAQS = [
     category: "Safety",
     question: "What happens when I tap SOS?",
     answer:
-      "You can call police/ambulance, share live location with emergency contacts, and alert Just Order safety desk.",
+      "You can call police/ambulance, share live location with emergency contacts, and alert the safety desk.",
   },
   {
     id: "f6",
@@ -229,7 +230,7 @@ export const CHAT_THREAD = [
   {
     id: "m1",
     type: "agent",
-    text: "Hi! Welcome to Just Order Taxi Support. How can we help you today?",
+    get text() { return `Hi! Welcome to ${getCompanyName()} Taxi Support. How can we help you today?`; },
     time: "10:02 AM",
   },
   {
@@ -293,5 +294,5 @@ export const SOS_INSTRUCTIONS = [
   "Move to a well-lit, public area if it is safe to do so.",
   "Keep the app open so Live Location can be shared.",
   "Note the vehicle number and driver name from the ride screen.",
-  "After calling emergency services, inform Just Order Support via Live Chat.",
+  "After calling emergency services, inform our support team via Live Chat.",
 ];

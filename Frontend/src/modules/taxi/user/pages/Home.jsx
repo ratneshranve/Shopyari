@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -833,7 +834,7 @@ export default function TaxiHome({ embedded = false }) {
         amount,
         currency: razorpay.currency || "INR",
         order_id: orderId,
-        name: "Just Order Taxi",
+        name: `${getCompanyName()} Taxi`,
         description: `Taxi fare · ${activeRide.rideNumber || ""}`,
         prefill,
         notes: { type: "taxi_ride", rideId: String(activeRide.id) },

@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import api, { adminAPI } from "@food/api"
@@ -48,7 +49,7 @@ export default function AboutUs() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [aboutData, setAboutData] = useState({
-    appName: 'Appzeto Food',
+    appName: getCompanyName(),
     version: '1.0.0',
     description: '',
     logo: '',

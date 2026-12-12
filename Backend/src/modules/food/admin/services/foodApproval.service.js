@@ -5,6 +5,7 @@ import { FoodAddon } from '../../restaurant/models/foodAddon.model.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { syncMenuItemApprovalStatus } from '../../restaurant/services/restaurantMenu.service.js';
 import { getFoodDisplayPrice, getFoodDisplayOtherPrice, serializeFoodVariants } from './foodVariant.service.js';
+import { brandImage } from '../../../../core/brand/brand.service.js';
 
 const toRestaurantDisplayId = (mongoId) => {
     const s = String(mongoId || '');
@@ -159,7 +160,7 @@ export async function approveFoodItem(id, performer = null) {
                 {
                     title: 'Dish Approved! 🍲',
                     body: `Your dish "${updated.name}" has been approved and is now visible to customers.`,
-                    image: updated.image || 'https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png',
+                    image: updated.image || brandImage(),
                     data: {
                         type: 'food_approved',
                         foodId: String(updated._id),
@@ -197,7 +198,7 @@ export async function rejectFoodItem(id, reason, performer = null) {
                 {
                     title: 'Dish Rejected ❌',
                     body: `Your dish "${updated.name}" was rejected. Reason: ${r}`,
-                    image: updated.image || 'https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png',
+                    image: updated.image || brandImage(),
                     data: {
                         type: 'food_rejected',
                         foodId: String(updated._id),

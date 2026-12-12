@@ -18,7 +18,7 @@ const securitySettingsSchema = new mongoose.Schema(
       whatsapp: { type: Boolean, default: true },
     },
     publicPage: {
-      brandName: { type: String, default: 'SMSPRO QR Security', maxlength: 60 },
+      brandName: { type: String, default: '', maxlength: 60 }, // '' = "<app name> QR Security"
       supportText: {
         type: String,
         default: "The owner's phone number stays private. They are notified instantly.",

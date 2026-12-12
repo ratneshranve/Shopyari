@@ -1,3 +1,5 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
+import { getBrandLogo } from "@/modules/common/utils/businessSettings";
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
 import { adminAPI } from "@food/api"
@@ -252,7 +254,7 @@ export default function AdminLogin() {
           <div className="text-center mb-8">
             <div className="mx-auto w-16 h-16 bg-neutral-50 rounded-2xl border border-neutral-100 flex items-center justify-center mb-6 shadow-sm">
               <img
-                src={logoUrl || "/logo.jpg"}
+                src={logoUrl || getBrandLogo("admin") || undefined}
                 alt="Logo"
                 className="w-10 h-10 object-contain"
                 onError={(e) => {
@@ -437,7 +439,7 @@ export default function AdminLogin() {
           </form>
 
           <p className="text-center text-sm text-neutral-500 mt-8">
-            Secure login provided by Dukaanwallah Admin Gateway
+            Secure login provided by {getCompanyName()} Admin Gateway
           </p>
         </div>
       </div>

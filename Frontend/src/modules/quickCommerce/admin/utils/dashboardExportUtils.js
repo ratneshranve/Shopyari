@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 const formatCurrencyExcel = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
 const formatCurrencyPdf = (value) => `Rs. ${Number(value || 0).toLocaleString('en-IN')}`;
 
@@ -129,7 +130,7 @@ export async function exportDashboardToExcel(statsData) {
 
   const workbook = XLSX.utils.book_new();
   const reportHeader = [
-    ['JUST ORDER QUICK COMMERCE - DASHBOARD REPORT'],
+    [`${getCompanyName().toUpperCase()} QUICK COMMERCE - DASHBOARD REPORT`],
     [`Generated: ${generated.date} at ${generated.time}`],
     [],
   ];
@@ -328,7 +329,7 @@ export async function exportDashboardToPDF(statsData) {
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
     doc.text(
-      `Page ${i} of ${pageCount}  |  Just Order Quick Commerce`,
+      `Page ${i} of ${pageCount}  |  ${getCompanyName()} Quick Commerce`,
       pageWidth / 2,
       doc.internal.pageSize.getHeight() - 8,
       { align: 'center' },

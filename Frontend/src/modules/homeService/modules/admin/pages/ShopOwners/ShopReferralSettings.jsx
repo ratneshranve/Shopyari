@@ -149,7 +149,7 @@ const ShopReferralSettings = () => {
             value={form.shopReferralQrCodeUrl}
             onChange={handleChange}
             className="block w-full px-3 py-2 bg-transparent border border-gray-200 rounded-lg text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500 transition disabled:opacity-60 disabled:cursor-not-allowed"
-            placeholder="e.g. https://doormeets.com/download"
+            placeholder="e.g. https://yourapp.com/download"
           />
           <p className="text-[10px] text-gray-400">
             Enter the URL link to generate a QR Code. This QR code will be displayed on the Shop Owner dashboard.

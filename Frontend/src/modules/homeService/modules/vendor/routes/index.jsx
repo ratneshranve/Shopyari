@@ -160,7 +160,8 @@ const VendorRoutes = () => {
               <Route path="/address-management" element={<ProtectedRoute userType="vendor"><AddressManagement /></ProtectedRoute>} />
               <Route path="/notifications" element={<ProtectedRoute userType="vendor"><Notifications /></ProtectedRoute>} />
               <Route path="/my-ratings" element={<ProtectedRoute userType="vendor"><MyRatings /></ProtectedRoute>} />
-              <Route path="/about-sms-pro" element={<ProtectedRoute userType="vendor"><AboutCleaningExpert /></ProtectedRoute>} />
+              <Route path="/about" element={<ProtectedRoute userType="vendor"><AboutCleaningExpert /></ProtectedRoute>} />
+              <Route path="/about-sms-pro" element={<Navigate to="/vendor/about" replace />} />
               <Route path="/my-services" element={<ProtectedRoute userType="vendor"><MyServices /></ProtectedRoute>} />
               <Route path="/categories" element={<ProtectedRoute userType="vendor"><Categories /></ProtectedRoute>} />
               <Route path="/categories/:categoryId" element={<ProtectedRoute userType="vendor"><CategoryDetail /></ProtectedRoute>} />

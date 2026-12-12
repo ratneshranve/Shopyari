@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { getBookedDuration } from '../../../../utils/bookedDuration';
 import api from '../../../../services/api';
@@ -245,7 +246,7 @@ export default function BookingDetails({ adminMode: adminModeProp = false, admin
   const [categoryServices, setCategoryServices] = useState([]);
 
   const [companyDetails, setCompanyDetails] = useState({
-    companyName: 'Doormeeets',
+    companyName: getCompanyName(),
     companyGSTIN: '',
     companyPAN: '',
     companyAddress: '',
@@ -643,7 +644,7 @@ export default function BookingDetails({ adminMode: adminModeProp = false, admin
         const response = await api.get('/public/config');
         if (response.data?.success && response.data?.settings) {
           setCompanyDetails({
-            companyName: response.data.settings.companyName || 'Doormeeets',
+            companyName: response.data.settings.companyName || getCompanyName(),
             companyGSTIN: response.data.settings.companyGSTIN || '',
             companyPAN: response.data.settings.companyPAN || '',
             companyAddress: response.data.settings.companyAddress || '',
@@ -713,7 +714,7 @@ export default function BookingDetails({ adminMode: adminModeProp = false, admin
             <td style="vertical-align: top;">
               <!-- Typographic Logo -->
               <div style="font-weight: bold; font-size: 22px; color: #000; letter-spacing: -0.5px; text-transform: lowercase; display: inline-flex; align-items: center;">
-                <span style="background: #000; color: #fff; padding: 2px 6px; margin-right: 4px; border-radius: 4px; font-size: 15px; font-weight: 800; text-transform: uppercase;">dm</span>${companyDetails.companyName.toLowerCase().replace('doormeeets', 'doormeets')}
+                <span style="background: #000; color: #fff; padding: 2px 6px; margin-right: 4px; border-radius: 4px; font-size: 15px; font-weight: 800; text-transform: uppercase;">${String(companyDetails.companyName || '').trim().charAt(0)}</span>${companyDetails.companyName.toLowerCase()}
               </div>
               <div style="font-size: 11px; color: #555; margin-top: 10px; line-height: 1.5;">
                 <strong>${companyDetails.companyName}</strong><br/>

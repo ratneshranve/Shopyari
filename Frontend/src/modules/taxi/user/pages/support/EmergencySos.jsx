@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { toast } from "sonner";
 import { Ambulance, MapPinned, Phone, Siren, ShieldAlert } from "lucide-react";
 import {
@@ -101,7 +102,7 @@ export default function EmergencySos() {
             })
           }
         >
-          Alert Just Order Safety Desk
+          Alert {getCompanyName()} Safety Desk
         </PrimaryButton>
       </main>
     </TaxiPageShell>

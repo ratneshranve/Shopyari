@@ -360,7 +360,7 @@ export default function ModuleSelectionScreen() {
           </section>
 
           <p className="mt-8 text-center text-[11px]" style={{ color: INK_SOFT }}>
-            &copy; 2026 SMSPRO. All rights reserved.
+            &copy; {new Date().getFullYear()} {getCompanyName()}. All rights reserved.
           </p>
         </main>
       </div>

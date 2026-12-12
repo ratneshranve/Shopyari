@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { fullMoney } from "./format";
 
 /**
@@ -63,7 +64,7 @@ export default function MoneyBar({ money, side = "customer" }) {
 
       {side === "customer" && held > 0.005 && (
         <p className="text-[11px] font-medium text-slate-500 leading-relaxed">
-          Everything you pay goes to SMS Pro first. Our team pays the contractor stage by stage, only after you approve each completed stage.
+          Everything you pay goes to {getCompanyName()} first. Our team pays the contractor stage by stage, only after you approve each completed stage.
         </p>
       )}
     </div>

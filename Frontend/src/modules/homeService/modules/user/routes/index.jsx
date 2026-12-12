@@ -220,8 +220,9 @@ const UserRoutes = () => {
                 <Route path="/select-location" element={<SelectLocationRedirect />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
-                <Route path="/about-sms-pro" element={<AboutCleaningExpert />} />
-                <Route path="/about-cleaning-expert" element={<Navigate to="/user/about-sms-pro" replace />} />
+                <Route path="/about" element={<AboutCleaningExpert />} />
+                <Route path="/about-sms-pro" element={<Navigate to="/user/about" replace />} />
+                <Route path="/about-cleaning-expert" element={<Navigate to="/user/about" replace />} />
                 <Route path="/help-support" element={<HelpSupport />} />
                 <Route path="/cancellation-policy" element={<CancellationPolicy />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />

@@ -2,7 +2,7 @@
  * Home Service branding comes from SMSPRO's business settings (Admin → Global Settings), so the
  * ported screens show the platform's own name, logo and support details — never "Doormeets".
  */
-import { getCachedSettings, getAppLogo } from '@common/utils/businessSettings';
+import { getCachedSettings, getAppLogo, getCompanyName } from '@common/utils/businessSettings';
 
 const SETTINGS_KEY = 'global_business_settings';
 
@@ -16,7 +16,7 @@ const settings = () => {
   }
 };
 
-export const brandName = () => settings()?.companyName || 'SMS Pro';
+export const brandName = () => getCompanyName();
 
 // Every logo SMSPRO has configured, best match first — an uploaded file can go missing from the
 // server, so the screens fall through to the next one instead of showing a broken image.

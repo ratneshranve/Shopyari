@@ -915,7 +915,7 @@ const AddressesPage = () => {
                                 Secondary Address (House No. / Flat / Floor)
                             </Label>
                             <Input
-                                placeholder="E.g. Flat 402, 4th Floor, AppZeto Building"
+                                placeholder="E.g. Flat 402, 4th Floor, Sunrise Apartments"
                                 value={addForm.landmark}
                                 onChange={(e) => setAddForm({ ...addForm, landmark: e.target.value })}
                                 onFocus={() => scrollFieldIntoView("landmark")}

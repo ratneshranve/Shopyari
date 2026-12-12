@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -489,7 +490,7 @@ export default function ConstructionHome({ serviceType = null }) {
                 <div className="relative z-10 max-w-2xl space-y-3">
                   <div className="inline-flex items-center gap-1.5 bg-amber-500/20 border border-amber-500/40 px-3 py-1 rounded-full text-xs font-extrabold text-amber-300">
                     <ShieldCheck className="w-4 h-4 text-amber-400" />
-                    <span>SMSPRO Escrow Guarantee & Verified Quality</span>
+                    <span>{getCompanyName()} Escrow Guarantee & Verified Quality</span>
                   </div>
                   <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight tracking-tight">
                     Build Your Dream Property with <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-amber-300">100% Price & Escrow Protection</span>

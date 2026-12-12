@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -22,7 +23,7 @@ const AdminAuth = () => {
     const { login } = useAuth();
     const { settings } = useSettings();
     const navigate = useNavigate();
-    const appName = settings?.appName || 'App';
+    const appName = settings?.appName || getCompanyName();
     const logoUrl = settings?.logoUrl || '';
 
     const [formData, setFormData] = useState({

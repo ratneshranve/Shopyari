@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { Link, useNavigate } from "react-router-dom"
 import { useState, useEffect } from "react"
 import { ArrowLeft, XCircle, Loader2 } from "lucide-react"
@@ -71,7 +72,7 @@ export default function Cancellation() {
             <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white tracking-tight leading-none">
               {cancellationData.title || "Cancellation Policy"}
             </h1>
-            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">SMS Pro Policy</p>
+            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">{getCompanyName()} Policy</p>
           </div>
         </div>
       </div>
@@ -102,7 +103,7 @@ export default function Cancellation() {
 
         <p className="text-center mt-10 text-[10px] text-gray-400 font-bold uppercase tracking-[0.2em] leading-relaxed">
           Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })} <br />
-          © {new Date().getFullYear()} Dukaanwallah. All Rights Reserved.
+          © {new Date().getFullYear()} {getCompanyName()}. All Rights Reserved.
         </p>
       </div>
     </AnimatedPage>

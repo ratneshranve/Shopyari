@@ -10,6 +10,7 @@ import { validateReferralSettingsUpsertDto } from '../validators/referralSetting
 import { resolveActionPerformerSnapshot } from '../../../../core/utils/performer.js';
 import { invalidateCache } from '../../../../middleware/cache.js';
 import { INVALIDATION_GROUPS } from '../../../../config/cacheKeys.js';
+import { brandImage } from '../../../../core/brand/brand.service.js';
 
 // ----- Customers / Users -----
 export async function getCustomers(req, res, next) {
@@ -1371,7 +1372,7 @@ export async function processRefund(req, res, next) {
                 {
                     title: 'Refund Processed! 💸',
                     body: `Your refund of ₹${refundAmount || order.totalAmount || order.total || 0} for Order #${order.orderId} has been processed successfully.`,
-                    image: 'https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png',
+                    image: brandImage(),
                     data: {
                         type: 'refund_processed',
                         orderId: String(order.orderId),

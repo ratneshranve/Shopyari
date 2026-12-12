@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Send, Phone, Paperclip, Smile } from 'lucide-react';
@@ -9,7 +10,7 @@ const emojis = ['😀', '😂', '😍', '🥺', '😎', '😭', '😡', '👍', 
 const ChatPage = () => {
     const navigate = useNavigate();
     const { settings } = useSettings();
-    const appName = settings?.appName || 'App';
+    const appName = settings?.appName || getCompanyName();
     const [messages, setMessages] = useState([
         { id: 1, text: 'Hi there! 👋 Welcome to Support.', sender: 'support', time: '10:00 AM' },
         { id: 2, text: 'How can we help you today?', sender: 'support', time: '10:00 AM' },

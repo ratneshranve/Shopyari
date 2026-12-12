@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect, useMemo } from 'react';
 import { getBookedDuration } from '../../../../utils/bookedDuration';
 import { serviceTypeLabel, serviceTypeBadgeClass } from '../../utils/serviceTypeLabels';
@@ -568,7 +569,7 @@ const BookingDetails = () => {
       const settings = result?.settings;
       if (!settings) return;
       setCompanyDetails({
-        companyName: settings.companyName || 'Doormeeets',
+        companyName: settings.companyName || getCompanyName(),
         companyGSTIN: settings.companyGSTIN || '',
         companyPAN: settings.companyPAN || '',
         companyAddress: settings.companyAddress || '',

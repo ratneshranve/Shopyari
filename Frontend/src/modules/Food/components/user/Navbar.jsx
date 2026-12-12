@@ -118,7 +118,7 @@ export default function Navbar() {
             {logoUrl ? (
               <img
                 src={logoUrl}
-                alt={companyName || "Logo"}
+                alt={companyName || getCompanyName()}
                 className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 object-contain"
                 onError={(e) => {
                   e.target.style.display = 'none'

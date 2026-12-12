@@ -141,7 +141,7 @@ export const sanitizeTheme = (input = {}) => {
 
 const loadSettings = async () => {
   let settings = await GlobalSettings.findOne();
-  if (!settings) settings = await GlobalSettings.create({ companyName: "Appzeto", email: "admin@appzeto.com" });
+  if (!settings) settings = await GlobalSettings.create({ companyName: "Shopyari", email: "" });
   return settings;
 };
 

@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { ShieldCheck, BadgeIndianRupee, Headphones } from "lucide-react";
 import { useCompanyName } from "@food/hooks/useCompanyName";
 
@@ -13,7 +14,7 @@ export default function BrandBanner() {
   return (
     <section
       className="relative overflow-hidden rounded-[1.35rem] border border-slate-200/80 bg-[linear-gradient(145deg,#FFF8F3_0%,#FFFFFF_42%,#F8FAFC_100%)] px-5 py-6 shadow-[0_8px_28px_rgba(15,23,42,0.05)]"
-      aria-label="About Just Order Taxi"
+      aria-label={`About ${companyName || getCompanyName()} Taxi`}
     >
       <span
         className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#FF6A00]/10 blur-2xl"
@@ -25,10 +26,10 @@ export default function BrandBanner() {
       />
 
       <p className="relative text-[11px] font-semibold uppercase tracking-[0.18em] text-[#FF6A00]">
-        Just Order Taxi
+        {companyName || getCompanyName()} Taxi
       </p>
       <h3 className="relative mt-2 max-w-[18ch] text-xl font-semibold leading-snug tracking-tight text-slate-900 sm:max-w-none sm:text-2xl">
-        {companyName || "Just Order"} — Made for India,
+        {companyName || getCompanyName()} — Made for India,
         <br className="hidden sm:block" /> Crafted in Indore.
       </h3>
       <p className="relative mt-2.5 max-w-md text-sm leading-relaxed text-slate-600">

@@ -1211,7 +1211,7 @@ export default function AdminSidebar({
                   {logoUrl ? (
                     <img
                       src={logoUrl}
-                      alt={companyName || "Company"}
+                      alt={companyName || getCompanyName()}
                       className="w-44 h-14 object-contain"
                       loading="lazy"
                       onError={(e) => {
@@ -1232,7 +1232,7 @@ export default function AdminSidebar({
                   {faviconUrl ? (
                     <img
                       src={faviconUrl}
-                      alt={companyName || "Company"}
+                      alt={companyName || getCompanyName()}
                       className="w-10 h-10 object-contain"
                       loading="lazy"
                       onError={(e) => {
@@ -1241,7 +1241,7 @@ export default function AdminSidebar({
                     />
                   ) : (
                     <span className="text-xs font-bold text-[#1A1A1A] uppercase">
-                      {(companyName || "A")[0]}
+                      {(companyName || getCompanyName())[0]}
                     </span>
                   )}
                 </div>

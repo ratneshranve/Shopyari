@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React from 'react';
 import { useRouteError, useNavigate, isRouteErrorResponse } from 'react-router-dom';
 import { ShoppingBag, RefreshCw, Home, AlertCircle } from 'lucide-react';
@@ -7,7 +8,7 @@ const RootErrorBoundary = () => {
     const error = useRouteError();
     const navigate = useNavigate();
     const { settings } = useSettings();
-    const appName = settings?.appName || 'App';
+    const appName = settings?.appName || getCompanyName();
     console.error('Route Error:', error);
 
     let errorMessage = "An unexpected error occurred.";

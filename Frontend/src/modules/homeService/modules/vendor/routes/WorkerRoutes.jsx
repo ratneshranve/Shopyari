@@ -106,7 +106,8 @@ const WorkerRoutes = () => {
               <Route path="/support" element={<ProtectedRoute userType="worker"><Support /></ProtectedRoute>} />
               <Route path="/support/:id" element={<ProtectedRoute userType="worker"><TicketDetails /></ProtectedRoute>} />
               <Route path="/operating-zone" element={<ProtectedRoute userType="worker"><OperatingZone /></ProtectedRoute>} />
-              <Route path="/about-sms-pro" element={<ProtectedRoute userType="worker"><AboutCleaningExpert /></ProtectedRoute>} />
+              <Route path="/about" element={<ProtectedRoute userType="worker"><AboutCleaningExpert /></ProtectedRoute>} />
+              <Route path="/about-sms-pro" element={<Navigate to="/worker/about" replace />} />
               <Route path="/notifications" element={<ProtectedRoute userType="worker"><Notifications /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to="/worker/dashboard" replace />} />
             </Routes>

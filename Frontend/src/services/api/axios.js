@@ -156,7 +156,7 @@ function getAccessToken(config) {
     }
     
     // 2. Fallback to generic token only for non-admin modules
-    if (module !== "admin") {
+    if (module !== "admin" && module !== "developer") {
       return localStorage.getItem("accessToken") || null;
     }
     return null;
@@ -172,7 +172,7 @@ function getRefreshToken(module) {
     if (moduleRefreshToken) return moduleRefreshToken;
     
     // 2. Fallback to generic refresh token only for non-admin modules
-    if (module !== "admin") {
+    if (module !== "admin" && module !== "developer") {
       return localStorage.getItem("refreshToken") || null;
     }
     return null;

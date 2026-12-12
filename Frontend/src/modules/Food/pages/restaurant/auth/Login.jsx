@@ -116,7 +116,7 @@ export default function RestaurantLogin() {
       {/* ── Hero copy ── */}
       <div className={`relative z-10 w-full max-w-md mx-auto px-6 ${keyboardInset ? "pt-6 pb-4" : "pt-16 pb-8"}`}>
         <div className="flex flex-col items-start">
-          <BrandLogo companyName={companyName} className="w-14 h-14" />
+          <BrandLogo appType="restaurant" companyName={companyName} className="w-14 h-14" />
           <BrandWordmark name={companyName} className="mt-1 text-lg" accentClass="text-[#D7141F]" />
         </div>
 

@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React from "react"
 import { motion } from "framer-motion"
 import { useNavigate } from "react-router-dom"
@@ -182,7 +183,7 @@ export default function MasterLandingPage() {
 
       {/* Footer */}
       <footer className="py-12 mt-10 border-t border-gray-200/60 text-center text-gray-500 font-medium relative z-10 w-full bg-white/50 backdrop-blur-sm">
-        <p>&copy; 2026 Dukaanwallah Master Product. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} {getCompanyName()}. All rights reserved.</p>
       </footer>
     </div>
   )

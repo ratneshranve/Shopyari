@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React from 'react';
 import { ChevronLeft, ScrollText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +7,7 @@ import { useSettings } from '@core/context/SettingsContext';
 const TermsPage = () => {
     const navigate = useNavigate();
     const { settings } = useSettings();
-    const appName = settings?.appName || 'App';
+    const appName = settings?.appName || getCompanyName();
     const companyName = settings?.companyName || appName;
     return (
         <div className="min-h-screen bg-slate-50 font-sans pb-10">

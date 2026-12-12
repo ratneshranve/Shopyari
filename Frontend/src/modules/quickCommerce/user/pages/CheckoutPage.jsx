@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 // ============================================================
 // OPTIMIZED CheckoutPage.jsx — Performance + Bug Fixes
 // Functionality 100% preserved. Street validation fixed.
@@ -377,7 +378,7 @@ const CheckoutPage = () => {
     return () => { mounted = false; };
   }, [isAuthenticated, userProfile?.walletBalance]);
 
-  const appName = settings?.appName || "App";
+  const appName = settings?.appName || getCompanyName();
   const {
     savedAddresses: locationSavedAddresses, currentLocation,
     refreshLocation, isFetchingLocation, updateLocation,

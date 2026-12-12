@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -182,7 +183,7 @@ export default function FloatingServiceSwitcher() {
                       Switch Service
                     </h3>
                     <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-                      SMSPRO Super-App
+                      {getCompanyName()} Super-App
                     </p>
                   </div>
                 </div>

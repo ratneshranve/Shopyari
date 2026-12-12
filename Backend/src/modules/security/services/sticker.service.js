@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { formatTagCode } from '../utils/code.util.js';
 import { tagUrl } from './asset.service.js';
 import { getSettings } from './settings.service.js';
+import { brandName } from '../../../core/brand/brand.service.js';
 
 /**
  * Printable sticker sheets, generated on the server so every phone gets the
@@ -105,7 +106,7 @@ const header = (doc, title, subtitle) => {
  */
 export const renderSticker = async ({ tag, asset, layout = 'vehicle' }) => {
   const settings = await getSettings();
-  const brand = settings.publicPage?.brandName || 'QR Security';
+  const brand = settings.publicPage?.brandName || `${brandName()} QR Security`;
   const qr = await QRCode.toBuffer(tagUrl(tag.code), {
     errorCorrectionLevel: 'Q',
     margin: 1,

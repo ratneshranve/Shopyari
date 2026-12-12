@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useMemo, useState, useEffect } from 'react';
 import { Facebook, Twitter, Instagram, Youtube, Mail, MapPin, Phone } from 'lucide-react';
 import Logo from '@/assets/dukaanwallah.jpeg';
@@ -38,7 +39,7 @@ const Footer = () => {
     }, []);
 
     const primaryColor = themeColor;
-    const appName = settings?.appName || 'DukaanWallah';
+    const appName = settings?.appName || getCompanyName();
     console.log("settings?.appName :",);
     const currentYear = useMemo(() => new Date().getFullYear(), []); // year never changes in session
 

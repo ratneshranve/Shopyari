@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Info, Paperclip, Send, X } from "lucide-react";
 import { PhotoPicker } from "./FilePicker";
@@ -209,7 +210,7 @@ function MessageBubble({ message, isMine, onRetract }) {
       <div className={`max-w-[82%] ${isMine ? "items-end" : "items-start"}`}>
         {!isMine && (
           <p className="mb-0.5 px-1 text-[10px] font-bold text-slate-500">
-            {isSupport ? "SMS Pro Support" : message.senderName}
+            {isSupport ? `${getCompanyName()} Support` : message.senderName}
           </p>
         )}
         <div

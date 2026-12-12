@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 /**
  * Placeholder profile content for Taxi User — no API wiring.
  */
@@ -209,7 +210,7 @@ export const POLICY_TERMS = {
   sections: [
     {
       heading: "Service",
-      body: "Just Order Taxi connects riders with independent driver partners. Fares, ETAs, and availability are estimates and may change with traffic and demand.",
+      get body() { return `${getCompanyName()} Taxi connects riders with independent driver partners. Fares, ETAs, and availability are estimates and may change with traffic and demand.`; },
     },
     {
       heading: "User responsibilities",
@@ -221,7 +222,7 @@ export const POLICY_TERMS = {
     },
     {
       heading: "Liability",
-      body: "To the extent permitted by law, Just Order is not liable for indirect losses arising from delays, traffic, or third-party driver conduct.",
+      get body() { return `To the extent permitted by law, ${getCompanyName()} is not liable for indirect losses arising from delays, traffic, or third-party driver conduct.`; },
     },
   ],
 };

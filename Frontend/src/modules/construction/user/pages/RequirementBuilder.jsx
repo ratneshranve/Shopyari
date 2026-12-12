@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -293,7 +294,7 @@ export default function RequirementBuilder() {
   };
 
   const handleSendWhatsAppRequirement = () => {
-    const msg = `*SMSPRO ${segmentLabel} Construction Requirement*
+    const msg = `*${getCompanyName()} ${segmentLabel} Construction Requirement*
 ----------------------------------------
 *Package:* ${builderPackage.name} (${builderPackage.price}/sq.ft)
 *Built-up Area:* ${hasArea ? `${totalBuiltupArea} sq.ft (${areaPerFloor} sq.ft × ${floorCount} floor${floorCount > 1 ? "s" : ""})` : "Not entered yet"}

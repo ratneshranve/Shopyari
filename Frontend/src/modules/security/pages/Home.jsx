@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -74,7 +75,7 @@ export default function SecurityHome() {
           </button>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: T.goldDeep }}>
-              SMSPRO
+              {getCompanyName()}
             </p>
             <h1 className="text-[22px] font-extrabold leading-none tracking-tight" style={{ fontFamily: T.heading }}>
               QR Security

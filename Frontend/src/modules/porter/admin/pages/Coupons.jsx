@@ -240,7 +240,7 @@ const Coupons = () => {
               <FormSection title="Basic Details">
                 <FormRow>
                   <FormField label="Coupon Code" required error={errors.code}>
-                    <Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="SMSPRO50" />
+                    <Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="SAVE50" />
                   </FormField>
                   <FormField label="Coupon Name" required error={errors.name}>
                     <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

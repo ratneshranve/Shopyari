@@ -1,3 +1,4 @@
+import { brandLogo as __hsFallbackLogo } from "@/modules/homeService/lib/brand";
 import React, { useRef, useState, useEffect } from 'react';
 import DetailedServiceCard from '../../../components/common/DetailedServiceCard';
 import ScrollArrowButton from '../../../components/common/ScrollArrowButton';
@@ -107,7 +108,7 @@ const NewAndNoteworthy = React.memo(({ services, onServiceClick, onSeeAllClick, 
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-gray-100">
                       <img
-                        src="/cleaning-expert-logo.png"
+                        src={__hsFallbackLogo()}
                         alt="Placeholder"
                         className="w-10 h-10 object-contain opacity-40 grayscale"
                       />

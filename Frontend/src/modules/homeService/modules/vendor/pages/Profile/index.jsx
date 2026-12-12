@@ -31,14 +31,14 @@ const Profile = () => {
   const menuItems = isWorker ? [
     { id: 2, label: 'Wallet & Payouts', icon: FaWallet, path: '/worker/wallet' },
     { id: 8, label: 'Settings', icon: FiSettings, path: '/worker/settings' },
-    { id: 9, label: `About ${__hsBrandName()}`, icon: null, customIcon: 'S', path: '/worker/about-sms-pro' },
+    { id: 9, label: `About ${__hsBrandName()}`, icon: null, customIcon: 'S', path: '/worker/about' },
   ] : [
     { id: 5, label: 'My Ratings', icon: FiStar, path: '/vendor/my-ratings' },
     { id: 10, label: 'Categories', icon: FiGrid, path: '/vendor/categories' },
     { id: 12, label: 'Performance & Stats', icon: FiBox, path: '/vendor/my-services' },
     { id: 7, label: 'Manage Address', icon: FiMapPin, path: '/vendor/address-management' },
     { id: 8, label: 'Settings', icon: FiSettings, path: '/vendor/settings' },
-    { id: 9, label: `About ${__hsBrandName()}`, icon: null, customIcon: 'S', path: '/vendor/about-sms-pro' }
+    { id: 9, label: `About ${__hsBrandName()}`, icon: null, customIcon: 'S', path: '/vendor/about' }
   ];
 
   const [profile, setProfile] = useState(null);

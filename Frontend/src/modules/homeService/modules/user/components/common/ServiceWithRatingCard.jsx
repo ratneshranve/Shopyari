@@ -1,3 +1,4 @@
+import { brandLogo as __hsFallbackLogo } from "@/modules/homeService/lib/brand";
 import React, { memo } from 'react';
 import { Link } from '../../../../lib/router';
 
@@ -38,7 +39,7 @@ const ServiceWithRatingCard = memo(({
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gray-100">
             <img
-              src="/cleaning-expert-logo.png"
+              src={__hsFallbackLogo()}
               alt="Placeholder"
               className="w-10 h-10 object-contain opacity-40 grayscale"
             />

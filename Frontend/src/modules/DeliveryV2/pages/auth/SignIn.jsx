@@ -180,6 +180,7 @@ export default function DeliverySignIn() {
       {/* ── Brand ── */}
       <div className={`relative z-10 flex flex-col items-center text-center px-5 ${keyboardInset ? "pt-8 pb-5" : "pt-14 pb-8"}`}>
         <BrandLogo
+          appType="delivery"
           companyName={companyName}
           className={`${keyboardInset ? "w-14 h-14" : "w-24 h-24"} drop-shadow-[0_8px_24px_rgba(232,115,44,0.55)] transition-all`}
         />

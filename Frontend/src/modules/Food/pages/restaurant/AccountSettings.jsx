@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useState, useEffect, useRef, useMemo } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
@@ -326,7 +327,7 @@ function EditOwnerTab({ onHasChanges }) {
             <div className="mx-auto mb-3 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
               <span className="text-2xl leading-none text-red-600">!</span>
             </div>
-            <DialogTitle className="text-base font-semibold text-center">Delete your Appzeto account?</DialogTitle>
+            <DialogTitle className="text-base font-semibold text-center">Delete your {getCompanyName()} account?</DialogTitle>
             <DialogDescription className="mt-2 text-sm text-gray-600 text-center">All information will be permanently deleted and cannot be recovered.</DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex flex-col gap-2">

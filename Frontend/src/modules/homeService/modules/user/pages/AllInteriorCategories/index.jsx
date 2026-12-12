@@ -1,3 +1,4 @@
+import { brandLogo as __hsFallbackLogo } from "@/modules/homeService/lib/brand";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from '../../../../lib/router';
 import { motion } from "framer-motion";
@@ -75,7 +76,7 @@ const AllInteriorCategories = () => {
           <button onClick={() => navigate(-1)} className="p-1 -ml-1 text-gray-800 hover:opacity-70 transition-opacity">
             <FiArrowLeft className="w-5 h-5" />
           </button>
-          <img src="/cleaning-expert-logo.png" alt={`${__hsBrandName()}`} className="h-7 w-auto object-contain" />
+          <img src={__hsFallbackLogo()} alt={`${__hsBrandName()}`} className="h-7 w-auto object-contain" />
         </div>
         <div className="flex items-center gap-3 text-gray-700">
           <button onClick={() => navigate("/user/home")} className="hover:opacity-70 transition-opacity">

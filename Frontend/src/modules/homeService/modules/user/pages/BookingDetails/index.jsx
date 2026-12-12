@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect } from 'react';
 import { getBookedDuration } from '../../../../utils/bookedDuration';
 import MinuteTimerCard from '../../../vendor/components/common/MinuteTimerCard';
@@ -217,7 +218,7 @@ const BookingDetails = () => {
             phone: supportPhone || '+919999999999'
           });
           setCompanyDetails({
-            companyName: settings.companyName || 'Doormeeets',
+            companyName: settings.companyName || getCompanyName(),
             companyGSTIN: settings.companyGSTIN || '',
             companyPAN: settings.companyPAN || '',
             companyAddress: settings.companyAddress || '',

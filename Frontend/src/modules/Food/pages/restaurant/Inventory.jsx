@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useState, useEffect, useRef, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
@@ -2709,7 +2710,7 @@ export default function Inventory() {
                         />
                       </div>
                       <p className="text-sm text-gray-500">
-                        Item won't be visible to customers on Just Order app till you mark it back in stock
+                        Item won't be visible to customers on {getCompanyName()} app till you mark it back in stock
                       </p>
                     </div>
                   </label>

@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React from "react";
 import getImageUrl from "@/shared/utils/getImageUrl";
 import { StatusPill, T, timeAgo } from "./ui";
@@ -34,7 +35,7 @@ export function DriverStatus({ driver }) {
 
 /** The message an owner sends with a driver code. */
 export const inviteShareText = (invite) =>
-  `Hi ${String(invite?.driverName || "").split(" ")[0]}, I've added you as my driver on SMSPRO QR Security.\n\n` +
+  `Hi ${String(invite?.driverName || "").split(" ")[0]}, I've added you as my driver on ${getCompanyName()} QR Security.\n\n` +
   `Your code: ${invite?.displayCode}\n\n` +
   `Open this link, log in, and accept: ${invite?.url}\n(Code works once and expires in 24 hours.)`;
 

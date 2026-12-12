@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { 
@@ -105,7 +106,7 @@ export const ViewSupportTicketV2 = () => {
 
          <div className="mt-10 flex flex-col items-center justify-center opacity-20 gap-4">
             <Mail className="w-12 h-12" />
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-center">AppZeto Support Fleet</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-center">{getCompanyName()} Support Fleet</p>
          </div>
       </div>
     </div>

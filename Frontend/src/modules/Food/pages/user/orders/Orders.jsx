@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useState, useEffect } from "react"
 import { onOrderEvent } from "@core/sync/orderSync"
 import { Link, useNavigate } from "react-router-dom"

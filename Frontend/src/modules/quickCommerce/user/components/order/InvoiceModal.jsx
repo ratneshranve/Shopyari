@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React from 'react';
 import { X, Printer, Download, Share2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -5,7 +6,7 @@ import { useSettings } from '@core/context/SettingsContext';
 
 const InvoiceModal = ({ isOpen, onClose, order }) => {
     const { settings } = useSettings();
-    const appName = settings?.appName || 'App';
+    const appName = settings?.appName || getCompanyName();
     const primaryColor = settings?.primaryColor || '#0c831f';
     if (!order) return null;
 
@@ -48,7 +49,7 @@ const InvoiceModal = ({ isOpen, onClose, order }) => {
                                 <div className="flex justify-between items-start">
                                     <div>
                                         <h1 className="text-2xl font-black tracking-tight" style={{ color: primaryColor }}>{appName}</h1>
-                                        <p className="text-xs text-slate-500 mt-1">{settings?.companyName || 'Quick Commerce'}<br />{settings?.address || '—'}</p>
+                                        <p className="text-xs text-slate-500 mt-1">{settings?.companyName || getCompanyName()}<br />{settings?.address || '—'}</p>
                                     </div>
                                     <div className="text-right">
                                         <p className="text-sm font-bold text-slate-800">Bill To:</p>

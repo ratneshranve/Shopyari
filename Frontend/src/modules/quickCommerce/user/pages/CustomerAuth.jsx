@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -72,7 +73,7 @@ const CustomerAuth = () => {
     const [carouselIndex, setCarouselIndex] = useState(0);
     const { login } = useAuth();
     const { settings } = useSettings();
-    const appName = settings?.appName || 'App';
+    const appName = settings?.appName || getCompanyName();
     const logoUrl = settings?.logoUrl || '';
     const navigate = useNavigate();
 

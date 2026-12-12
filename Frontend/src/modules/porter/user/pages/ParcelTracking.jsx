@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -212,7 +213,7 @@ export default function ParcelTracking() {
         amount,
         currency: razorpay.currency || "INR",
         order_id: orderId,
-        name: "Just Order Porter",
+        name: `${getCompanyName()} Porter`,
         description: `Porter fare · ${trip?.tripNumber || ""}`,
         prefill,
         notes: { type: "porter_trip_drop", tripId: String(tripId) },

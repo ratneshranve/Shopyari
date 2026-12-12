@@ -1,3 +1,4 @@
+import { getSupportEmail } from "@/modules/common/utils/businessSettings";
 import { useParams, Link, useNavigate } from "react-router-dom"
 import {
   ArrowLeft,
@@ -434,10 +435,10 @@ export default function OrderHelp() {
                       Include order {order.id} in subject
                     </p>
                     <a
-                      href={`mailto:support@appzeto.com?subject=Help with Order ${order.id}`}
+                      href={`mailto:${getSupportEmail()}?subject=Help with Order ${order.id}`}
                       className="text-sm text-primary hover:underline font-medium"
                     >
-                      support@appzeto.com
+                      {getSupportEmail()}
                     </a>
                   </div>
                 </div>

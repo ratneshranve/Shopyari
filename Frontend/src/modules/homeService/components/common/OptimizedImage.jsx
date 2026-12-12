@@ -1,3 +1,4 @@
+import { brandLogo as __hsFallbackLogo } from "@/modules/homeService/lib/brand";
 import React, { useState, useRef, useEffect } from 'react';
 import { optimizeCloudinaryUrl } from '../../utils/cloudinaryOptimize';
 
@@ -74,7 +75,7 @@ const OptimizedImage = ({
         style={{ width, height, ...style }}
       >
         <img
-          src="/cleaning-expert-logo.png"
+          src={__hsFallbackLogo()}
           alt="Image not available"
           className="w-12 h-12 object-contain opacity-40 grayscale"
         />

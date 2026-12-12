@@ -1,3 +1,4 @@
+import AppBrandLogo from "@/modules/common/components/BrandLogo";
 import { useId } from "react"
 import { Link } from "react-router-dom"
 import { ChevronRight, Loader2, AlertCircle, Bike, Heart, Leaf, MapPin } from "lucide-react"
@@ -52,13 +53,14 @@ export function BrandWordmark({ name = "", className = "", baseClass = "text-sla
   )
 }
 
-/** SMSPRO logo (public/logo.jpg) shown as a rounded app-icon tile. */
-export function BrandLogo({ companyName, className = "w-16 h-16" }) {
+/** The app logo set in the developer panel (Logo), shown as a rounded app-icon tile. */
+export function BrandLogo({ companyName, appType = "user", className = "w-16 h-16" }) {
   return (
-    <img
-      src="/logo.jpg"
-      alt={companyName || "Logo"}
-      className={`${className} object-cover rounded-2xl shadow-lg ring-1 ring-black/5`}
+    <AppBrandLogo
+      appType={appType}
+      alt={companyName}
+      className={`${className} rounded-2xl shadow-lg ring-1 ring-black/5`}
+      imgClassName="object-cover"
     />
   )
 }

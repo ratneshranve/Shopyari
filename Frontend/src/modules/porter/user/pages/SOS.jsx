@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Shield, Phone, MapPin, AlertTriangle } from "lucide-react";
@@ -73,7 +74,7 @@ export default function SOS() {
       <div className="flex items-start gap-2 rounded-2xl bg-amber-50 p-3">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
         <p className="text-[11px] text-amber-800">
-          Misuse of SOS may result in account suspension. Just Order shares your trip details with authorities when SOS is triggered.
+          Misuse of SOS may result in account suspension. {getCompanyName()} shares your trip details with authorities when SOS is triggered.
         </p>
       </div>
 

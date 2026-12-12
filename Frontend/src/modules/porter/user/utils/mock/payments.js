@@ -1,13 +1,14 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 export const PAYMENT_METHODS = [
   { id: "cash", label: "Cash", subtitle: "Pay partner at pickup", icon: "cash", recommended: true },
-  { id: "wallet", label: "Just Order Wallet", subtitle: "Pay from wallet balance", icon: "wallet" },
+  { id: "wallet", get label() { return `${getCompanyName()} Wallet`; }, subtitle: "Pay from wallet balance", icon: "wallet" },
   { id: "upi", label: "UPI", subtitle: "Google Pay, PhonePe, Paytm", icon: "upi" },
 ];
 
 export const OFFERS = [
   { id: "o1", title: "Free insurance up to ₹5,000", subtitle: "On all parcel bookings this week", icon: "🛡️" },
   { id: "o2", title: "Zero surge on EV Van", subtitle: "Go green & save on delivery", icon: "⚡" },
-  { id: "o3", title: "Refer & earn ₹100", subtitle: "Share Just Order Porter with friends", icon: "🎁" },
+  { id: "o3", title: "Refer & earn ₹100", get subtitle() { return `Share ${getCompanyName()} Porter with friends`; }, icon: "🎁" },
 ];
 
 export const EMERGENCY_CONTACTS = [

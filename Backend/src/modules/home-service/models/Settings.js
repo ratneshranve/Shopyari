@@ -551,12 +551,12 @@ const settingsSchema = new mongoose.Schema({
     }
   },
   aboutPageConfig: {
-    title: { type: String, default: 'Welcome to SMS Pro' },
+    title: { type: String, default: '' }, // '' = "Welcome to <app name>"
     subtitle: { type: String, default: 'Your trusted partner for premium home and personal care services.' },
     happyCustomers: { type: String, default: '10K+' },
     servicePartners: { type: String, default: '500+' },
     appRating: { type: String, default: '4.8' },
-    mission: { type: String, default: 'SMS Pro is dedicated to revolutionizing how you experience home services. We connect you with top-tier professionals to deliver safe, reliable, and high-quality services right at your doorstep. We believe in making life simpler, one service at a time.' },
+    mission: { type: String, default: 'We are dedicated to revolutionizing how you experience home services. We connect you with top-tier professionals to deliver safe, reliable, and high-quality services right at your doorstep. We believe in making life simpler, one service at a time.' },
     logoUrl: { type: String, default: '' },
     features: {
       type: [{

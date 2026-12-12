@@ -1,3 +1,4 @@
+import { brandLogo as __hsFallbackLogo } from "@/modules/homeService/lib/brand";
 import React, { useState, useEffect, useRef } from 'react';
 
 /**
@@ -82,7 +83,7 @@ const LazyImage = ({
         style={{ backgroundColor: hasError ? '#f9fafb' : placeholder }}
       >
         <img
-          src="/cleaning-expert-logo.png"
+          src={__hsFallbackLogo()}
           alt="Broken image"
           className="w-12 h-12 object-contain opacity-40 grayscale"
         />

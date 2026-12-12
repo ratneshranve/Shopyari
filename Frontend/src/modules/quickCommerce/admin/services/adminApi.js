@@ -1,3 +1,5 @@
+import { getSupportEmail } from "@/modules/common/utils/businessSettings";
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import axiosInstance from '@core/api/axios';
 
 const emptyResponse = (result = {}) =>
@@ -10,7 +12,7 @@ const emptyResponse = (result = {}) =>
   });
 
 const mapBusinessSettings = (raw = {}) => ({
-  appName: raw.companyName || 'Appzeto',
+  appName: raw.companyName || getCompanyName(),
   supportEmail: raw.email || '',
   supportPhone: raw.phone?.number || '',
   currencySymbol: 'Rs',
@@ -30,15 +32,15 @@ const mapBusinessSettings = (raw = {}) => ({
   youtube: '',
   playStoreLink: '',
   appStoreLink: '',
-  metaTitle: raw.companyName || 'Appzeto',
+  metaTitle: raw.companyName || getCompanyName(),
   metaDescription: '',
   metaKeywords: '',
   keywords: [],
 });
 
 const buildSettingsPayload = (data = {}) => ({
-  companyName: data.companyName || data.appName || 'Appzeto',
-  email: data.supportEmail || 'admin@appzeto.com',
+  companyName: data.companyName || data.appName || getCompanyName(),
+  email: data.supportEmail || getSupportEmail(),
   phoneCountryCode: '+91',
   phoneNumber: String(data.supportPhone || '').replace(/\D/g, '') || '9999999999',
   address: data.address || '',

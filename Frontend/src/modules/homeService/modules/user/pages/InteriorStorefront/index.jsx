@@ -1,3 +1,4 @@
+import { brandLogo as __hsFallbackLogo } from "@/modules/homeService/lib/brand";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from '../../../../lib/router';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -269,7 +270,7 @@ const InteriorStorefront = () => {
               {/* Brand Logo */}
               <Link to="/user/home" className="flex items-center shrink-0">
                 <img 
-                  src="/cleaning-expert-logo.png" 
+                  src={__hsFallbackLogo()} 
                   alt={`${__hsBrandName()}`} 
                   className="h-7 sm:h-8 md:h-9 w-auto object-contain shrink-0" 
                 />

@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 /**
  * Razorpay Payment Integration Utility
  * Handles Razorpay payment initialization and verification
@@ -90,7 +91,7 @@ export const initRazorpayPayment = async (options) => {
       amount: options.amount,
       currency: options.currency || 'INR',
       order_id: options.order_id,
-      name: options.name || 'Appzeto Food',
+      name: options.name || getCompanyName(),
       description: options.description || 'Order Payment',
       prefill: {
         name: options.prefill?.name || '',
@@ -202,7 +203,7 @@ export const initRazorpaySubscription = async (options) => {
     const razorpayOptions = {
       key: options.key,
       subscription_id: options.subscription_id,
-      name: options.name || 'Appzeto Subscriptions',
+      name: options.name || `${getCompanyName()} Subscriptions`,
       description: options.description || 'Plan Subscription',
       prefill: {
         name: options.prefill?.name || '',

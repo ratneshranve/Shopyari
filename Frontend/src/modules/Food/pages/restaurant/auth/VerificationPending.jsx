@@ -1,3 +1,4 @@
+import { getSupportEmail } from "@/modules/common/utils/businessSettings";
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { CheckCircle2, Clock, Mail, Phone, ShieldCheck, Store, ChevronRight } from "lucide-react"
@@ -354,7 +355,7 @@ export default function VerificationPending() {
         <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-4">
           Need help?{" "}
           <a
-            href="mailto:support@smspro.in"
+            href={`mailto:${getSupportEmail()}`}
             className="text-[#FF6A00] font-medium hover:underline"
           >
             Contact support

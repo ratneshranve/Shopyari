@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { getCompanyNameAsync } from "@/modules/common/utils/businessSettings";
 
 const safeFilePart = (value) =>
@@ -30,7 +31,7 @@ const paymentLines = (breakdown = {}) => {
   return lines.filter((line) => line.value > 0);
 };
 
-export function buildPorterInvoiceShareText(shipment, breakdown = {}, companyName = "Just Order") {
+export function buildPorterInvoiceShareText(shipment, breakdown = {}, companyName = getCompanyName()) {
   const lines = [
     `${companyName} — Porter delivery invoice`,
     `Tracking ID: ${shipment.trackingId || "—"}`,
@@ -54,7 +55,7 @@ export function buildPorterInvoiceShareText(shipment, breakdown = {}, companyNam
   return lines.join("\n");
 }
 
-export async function createPorterInvoicePdf(shipment, breakdown = {}, companyName = "Just Order") {
+export async function createPorterInvoicePdf(shipment, breakdown = {}, companyName = getCompanyName()) {
   const { jsPDF } = await import("jspdf");
 
   const doc = new jsPDF();

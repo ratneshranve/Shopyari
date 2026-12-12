@@ -550,7 +550,7 @@ const Account = () => {
 
                   <motion.button
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => navigate('/user/about-sms-pro')}
+                    onClick={() => navigate('/user/about')}
                     className="w-full flex items-center justify-between px-3 py-2.5 md:px-4 md:py-3.5 bg-hs-card-bg hover:bg-gray-50/50 dark:hover:bg-zinc-800/40 transition-colors group cursor-pointer text-left"
                   >
                     <div className="flex items-center gap-2.5 md:gap-3.5">

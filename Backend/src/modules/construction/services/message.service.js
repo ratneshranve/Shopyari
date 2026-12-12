@@ -13,6 +13,7 @@ import { ProjectMessage } from '../models/projectMessage.model.js';
  */
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { notifyNewMessage } from './notify.service.js';
+import { brandName } from '../../../core/brand/brand.service.js';
 
 /**
  * Project messaging (BRD C20).
@@ -45,7 +46,7 @@ const resolveParticipant = async (projectId, { customerId, contractorId, isAdmin
   const projectCustomerId = String(project.customerId?._id || project.customerId);
   const projectContractorId = String(project.contractorId?._id || project.contractorId);
 
-  if (isAdmin) return { project, role: 'ADMIN', name: 'SMS Pro Support' };
+  if (isAdmin) return { project, role: 'ADMIN', name: `${brandName()} Support` };
 
   if (customerId && String(customerId) === projectCustomerId) {
     return { project, role: 'CUSTOMER', name: project.customerId?.name || 'Customer' };
@@ -139,7 +140,7 @@ export const postSystemMessage = async (projectId, {
     const message = await ProjectMessage.create({
       projectId,
       senderType: 'SYSTEM',
-      senderName: 'SMS Pro',
+      senderName: brandName(),
       body: String(body).trim(),
       systemEvent: String(systemEvent || '').trim(),
       relatedStageId,

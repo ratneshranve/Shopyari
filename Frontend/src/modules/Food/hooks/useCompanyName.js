@@ -3,13 +3,13 @@ import { loadBusinessSettings, getCachedSettings, getCompanyName } from '@common
 
 /**
  * Custom hook to get company name from business settings
- * @returns {string} Company name with fallback to "Just Order"
+ * @returns {string} Company name (developer panel > App Settings)
  */
 export const useCompanyName = () => {
   const [companyName, setCompanyName] = useState(() => {
     // Initialize with cached value if available
     const cached = getCachedSettings();
-    return cached?.companyName || 'Just Order';
+    return cached?.companyName || getCompanyName();
   });
 
   useEffect(() => {

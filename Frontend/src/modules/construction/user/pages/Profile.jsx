@@ -1,3 +1,4 @@
+import { getCompanyName, getSupportEmail } from "@/modules/common/utils/businessSettings";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
@@ -172,7 +173,7 @@ export default function Profile() {
                 label: "Customer Support & Help Center",
                 desc: "Contact support team",
                 icon: HelpCircle,
-                action: () => toast.info("Support Team: support@smspro.in"),
+                action: () => toast.info(getSupportEmail() ? `Support Team: ${getSupportEmail()}` : "Please contact our support team"),
               },
             ].map((item, idx) => (
               <button
@@ -206,7 +207,7 @@ export default function Profile() {
         </button>
 
         <p className="text-center text-[10.5px] font-medium text-slate-400">
-          SMS Pro Construction Module · v2.4.0
+          {getCompanyName()} Construction Module · v2.4.0
         </p>
       </div>
 
@@ -231,7 +232,7 @@ export default function Profile() {
             <ul className="space-y-2.5 text-xs text-slate-700 font-medium leading-relaxed">
               <li className="flex gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5 stroke-[2.5]" />
-                <span><strong>Funds held safely:</strong> Deposits are held securely in SMS Pro escrow accounts.</span>
+                <span><strong>Funds held safely:</strong> Deposits are held securely in {getCompanyName()} escrow accounts.</span>
               </li>
               <li className="flex gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5 stroke-[2.5]" />

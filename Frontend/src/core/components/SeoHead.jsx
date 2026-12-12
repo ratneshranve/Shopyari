@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { useEffect, useRef } from 'react';
 import { useSettings } from '@core/context/SettingsContext';
 
@@ -12,7 +13,7 @@ export default function SeoHead() {
     useEffect(() => {
         if (!settings) return;
 
-        const title = settings.metaTitle || settings.appName || 'App';
+        const title = settings.metaTitle || settings.appName || getCompanyName();
         document.title = title;
 
         const desc = settings.metaDescription || '';

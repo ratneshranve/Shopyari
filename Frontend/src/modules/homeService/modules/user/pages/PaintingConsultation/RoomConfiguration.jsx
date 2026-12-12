@@ -1,3 +1,4 @@
+import { getSupportPhone } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from '../../../../lib/router';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -571,7 +572,7 @@ const RoomConfiguration = ({ onSuccess }) => {
 
           {/* Right Action button */}
           <a
-            href="tel:+1800DOORMEETS"
+            href={`tel:${getSupportPhone()}`}
             className="bg-[#E85D3F] hover:bg-[#d04a2d] text-white font-bold px-8 py-4 rounded-full transition-all duration-300 hover:shadow-lg hover:shadow-[#E85D3F]/20 hover:scale-[1.02] flex items-center justify-center gap-2 shrink-0 text-xs md:text-sm uppercase tracking-wider"
             style={{ minHeight: '48px' }}
           >

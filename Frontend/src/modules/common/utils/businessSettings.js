@@ -94,6 +94,7 @@ export const loadBusinessSettings = async () => {
       const settings = response?.data?.data || response?.data;
 
       if (settings) {
+        const changed = JSON.stringify(settings) !== JSON.stringify(cachedSettings);
         cachedSettings = settings;
         try {
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -276,7 +277,22 @@ export const updateBrowserFavicon = (url) => {
  */
 export const getCompanyName = () => {
   const settings = getCachedSettings();
-  return settings?.companyName || "Appzeto";
+  return String(settings?.companyName || "").trim() || DEFAULT_BRAND_NAME;
+};
+
+/** Support email set in App Settings, or ''. */
+export const getSupportEmail = () => String(getCachedSettings()?.email || "").trim();
+
+/** Support phone set in App Settings, or ''. */
+export const getSupportPhone = () => {
+  const p = getCachedSettings()?.phone;
+  return p?.number ? `${p.countryCode || ""}${p.number}` : "";
+};
+
+/** The app's logo for one panel (admin | user | delivery | restaurant | seller), falling back to the other logos, or ''. */
+export const getBrandLogo = (appType = "user") => {
+  const s = getCachedSettings() || {};
+  return getAppLogo(appType) || s.userLogo?.url || s.adminLogo?.url || "";
 };
 
 /**
@@ -285,8 +301,8 @@ export const getCompanyName = () => {
 export const getCompanyNameAsync = async () => {
   try {
     const settings = await loadBusinessSettings();
-    return settings?.companyName || "Appzeto";
+    return String(settings?.companyName || "").trim() || DEFAULT_BRAND_NAME;
   } catch (error) {
-    return "Appzeto";
+    return DEFAULT_BRAND_NAME;
   }
 };

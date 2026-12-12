@@ -89,6 +89,7 @@ import {
 import { resolveDeliveryDocumentType } from '../../../quick-commerce/services/dispatchDocument.service.js';
 import { DISPATCH_DOCUMENT_TYPES } from '../../../quick-commerce/utils/dispatchDocument.constants.js';
 import * as returnPickupDelivery from '../../../quick-commerce/services/returnPickupDelivery.service.js';
+import { brandImage } from '../../../../core/brand/brand.service.js';
 import {
   PREPARATION_TIME_DEFAULT,
   clampPreparationTimeMinutes,
@@ -3195,7 +3196,7 @@ export async function createOrder(userId, dto) {
           : orderType === "quick"
           ? `Your quick order #${orderId} has been placed successfully.`
           : `Your order #${orderId} from ${primaryRestaurant?.sourceName || "the restaurant"} has been placed successfully.`,
-      image: "https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png",
+      image: brandImage(),
       data: {
         type: isAwaitingOnlinePayment
           ? "order_created_pending_payment"
@@ -3566,7 +3567,7 @@ export async function finalizePaidOnlineOrder(order, meta = {}) {
       await notifyOwnersSafely([{ ownerType: "USER", ownerId: order.userId }], {
         title: "Payment Successful! ✅",
         body: `We have received your payment of ₹${order.payment.amountDue} for Order #${order.orderId}.`,
-        image: "https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png",
+        image: brandImage(),
         data: {
           type: "payment_success",
           orderId: String(order.orderId),
@@ -3874,7 +3875,7 @@ export async function cancelOrder(orderId, userId, reason, refundTo) {
     {
       title: "Order Cancelled ❌",
       body: `Order #${order.orderId} has been cancelled successfully.${refundPolicyDetail}`,
-      image: "https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png",
+      image: brandImage(),
       data: {
         type: "order_cancelled",
         orderId: String(order.orderId),
@@ -4338,7 +4339,7 @@ export async function updateOrderStatusRestaurant(
       {
         title: title,
         body: body,
-        image: "https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png",
+        image: brandImage(),
         data: {
           type: "order_status_update",
           event_id: statusEventId,
@@ -5217,7 +5218,7 @@ export async function confirmReachedPickupDelivery(orderId, deliveryPartnerId, b
       {
         title: "Rider Arrived! 🛵",
         body: `${partner?.name || "The delivery partner"} has arrived at your restaurant to pick up Order #${order.orderId}.`,
-        image: "https://i.ibb.co/3m2Yh7r/Appzeto-Brand-Image.png",
+        image: brandImage(),
         data: {
           type: "rider_arrived",
           orderId: String(order.orderId),

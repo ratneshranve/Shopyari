@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect, useRef, useLayoutEffect, useCallback, useMemo } from "react";
 import { useLocation as useRouterLocation, useNavigate } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
@@ -143,7 +144,6 @@ const SPRING_CURVE = { type: "spring", stiffness: 560, damping: 40, mass: 0.5 };
 const SPRING_NAV = { type: "spring", stiffness: 420, damping: 34, mass: 0.6 };
 
 const BRAND_ORANGE = "#FE5502";
-const APP_LOGO_PATH = "/logo.jpg";
 const BRAND_HEADER_GRADIENT = "linear-gradient(180deg, #FE5502 0%, #FF7A2F 45%, #FFB27D 78%, #FFE6D3 100%)";
 const NOTIFICATIONS_PATH = "/food/user/notifications";
 
@@ -456,15 +456,14 @@ const MainLocationHeader = ({
   }, [businessSettings]);
 
   // Stable derived values
-  const appName = businessSettings?.companyName || settings?.companyName || settings?.appName || "SMSPRO";
-  // SMSPRO logo (public/logo.jpg) first; admin business logos only as a fallback.
+  const appName = businessSettings?.companyName || settings?.companyName || settings?.appName || getCompanyName();
+  // Logos set in the developer panel (Logo): the user app's first.
   const logoCandidates = useMemo(() => {
     const toUrl = (raw) => {
       const value = (raw && typeof raw === "object" ? raw.url : raw) || "";
       return value ? resolveQuickImageUrl(value) || value : "";
     };
     return [...new Set([
-      APP_LOGO_PATH,
       toUrl(businessSettings?.userLogo),
       toUrl(settings?.logoUrl),
       toUrl(businessSettings?.adminLogo),

@@ -114,8 +114,8 @@ export async function getGlobalSettings(req, res, next) {
     if (!settings) {
       // Create default settings if none exist
       settings = await GlobalSettings.create({
-        companyName: "Appzeto",
-        email: "admin@appzeto.com",
+        companyName: "Shopyari",
+        email: "",
       });
     }
 
@@ -476,6 +476,7 @@ export async function updateGlobalSettings(req, res, next) {
 
     await settings.save();
     invalidateImageStorageProviderCache();
+    invalidateBrand();
 
     try {
       const { invalidateModuleEnabledCache } = await import(

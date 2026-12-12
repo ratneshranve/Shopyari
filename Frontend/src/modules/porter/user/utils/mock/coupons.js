@@ -1,6 +1,6 @@
 export const DELIVERY_COUPONS = [
   {
-    code: "SMSPRO50",
+    code: "SAVE50",
     title: "First Delivery 50% Off",
     description: "50% off on your first parcel booking",
     discountType: "percentage",

@@ -7,6 +7,7 @@ import { logger } from '../../../utils/logger.js';
 import { securityConfig, isSmsConfigured, isWhatsAppConfigured } from '../security.config.js';
 import { SecurityAlert } from '../models/securityAlert.model.js';
 import { getSettings } from './settings.service.js';
+import { brandName } from '../../../core/brand/brand.service.js';
 
 /**
  * QR Security notifications.
@@ -214,7 +215,7 @@ export const dispatchAlert = async ({ alert, asset, onDutyDriverIds = [] }) => {
     else if (prefs.sms === false) result.sms = { status: 'skipped', reason: 'owner_pref', at: now };
     else if (sentToday >= (settings.limits?.maxSmsPerOwnerPerDay ?? 10)) result.sms = { status: 'skipped', reason: 'daily_cap', at: now };
     else {
-      const text = `Alert from ${settings.publicPage?.brandName || 'QR Security'}: your ${asset.label} was scanned - ${alert.reasonLabel}. Open the app for details.`;
+      const text = `Alert from ${settings.publicPage?.brandName || `${brandName()} QR Security`}: your ${asset.label} was scanned - ${alert.reasonLabel}. Open the app for details.`;
       result.sms = { ...(await sendSms(owner?.phone, text)), at: new Date() };
     }
   } else {

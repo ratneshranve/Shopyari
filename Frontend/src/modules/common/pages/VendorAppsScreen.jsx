@@ -123,7 +123,7 @@ export default function VendorAppsScreen() {
               About partner apps
             </h3>
             <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: INK_SOFT }}>
-              SMSPRO partner apps help you run and grow your business. Restaurants manage their menu and
+              {getCompanyName()} partner apps help you run and grow your business. Restaurants manage their menu and
               orders, sellers list products and track sales, vendors take home-service bookings, and
               contractors quote and deliver construction projects. Pick your app above and sign in with
               your registered mobile number.
@@ -131,7 +131,7 @@ export default function VendorAppsScreen() {
           </section>
 
           <p className="mt-8 text-center text-[11px]" style={{ color: INK_SOFT }}>
-            &copy; 2026 SMSPRO. All rights reserved.
+            &copy; {new Date().getFullYear()} {getCompanyName()}. All rights reserved.
           </p>
         </main>
       </div>

@@ -9,6 +9,7 @@ import { SecurityDutySession } from '../models/securityDutySession.model.js';
 import { normalizeTagCode, isWellFormedTagCode, hashValue } from '../utils/code.util.js';
 import { getSettings, reasonsForAssetType, listReasons, nextSequence } from './settings.service.js';
 import { dispatchAlert } from './notify.service.js';
+import { brandName } from '../../../core/brand/brand.service.js';
 
 /**
  * The public, unauthenticated surface: what a stranger sees when they scan.
@@ -40,7 +41,7 @@ const resolveTag = async (rawCode) => {
 
 export const getPublicTag = async (rawCode, req) => {
   const settings = await getSettings();
-  const brand = { brandName: settings.publicPage?.brandName, supportText: settings.publicPage?.supportText };
+  const brand = { brandName: settings.publicPage?.brandName || `${brandName()} QR Security`, supportText: settings.publicPage?.supportText };
 
   // A printed sticker must never land on a confusing error; a switched-off
   // module gets a calm "unavailable" page instead.

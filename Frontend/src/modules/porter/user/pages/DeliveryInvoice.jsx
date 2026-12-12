@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Download, Share2, CheckCircle2, Loader2 } from "lucide-react";
@@ -24,7 +25,7 @@ const paymentLabel = (method) => {
   const known = PAYMENT_METHODS.find((p) => p.id === id);
   if (known) return known.label;
   if (id === "upi" || id === "razorpay") return "Online (UPI)";
-  if (id === "wallet") return "Just Order Wallet";
+  if (id === "wallet") return `${getCompanyName()} Wallet`;
   if (id === "cash" || id === "cod") return "Cash on delivery";
   if (id === "qr" || id === "razorpay_qr") return "QR payment";
   return method || "—";

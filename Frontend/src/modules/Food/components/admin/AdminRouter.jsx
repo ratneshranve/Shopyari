@@ -459,9 +459,7 @@ export default function AdminRouter() {
 
           {/* Global Application Settings (Common Module) */}
           <Route path="global-settings">
-            <Route index element={<Navigate to="app" replace />} />
-            <Route path="app" element={<GlobalApplicationSettings />} />
-            <Route path="logo" element={<GlobalApplicationSettings logoOnly />} />
+            <Route index element={<Navigate to="admin" replace />} />
             <Route path="admin" element={<AdminProfile />} />
             {/* Moved to the developer panel; old links land there. */}
             <Route path="app" element={<Navigate to="/developer/app-settings" replace />} />

@@ -955,7 +955,7 @@ export default function PageNavbar({
             {logoUrl ? (
               <img
                 src={logoUrl}
-                alt={companyName || "Logo"}
+                alt={companyName || getCompanyName()}
                 className="h-10 w-auto sm:h-12 md:h-14 object-contain scale-[1.8] sm:scale-[2] origin-left rounded-xl"
                 crossOrigin="anonymous"
                 onError={(e) => {

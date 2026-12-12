@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { onOrderEvent } from "@core/sync/orderSync"
 import { useParams, Link, useSearchParams, useLocation } from "react-router-dom"
@@ -64,7 +65,7 @@ const SAFE_RESTAURANT_PIN = typeof RESTAURANT_PIN_SVG !== 'undefined' ? RESTAURA
 const debugLog = (...args) => console.log('[OrderTracking]', ...args)
 const debugWarn = (...args) => console.warn('[OrderTracking]', ...args)
 const debugError = (...args) => console.error('[OrderTracking]', ...args)
-const INVOICE_BRAND_NAME = "Appzeto"
+const INVOICE_BRAND_NAME = getCompanyName()
 
 // ─── Stable animated checkmark ───────────────────────────────────────────────
 // Extracted outside component to prevent recreation on parent re-renders

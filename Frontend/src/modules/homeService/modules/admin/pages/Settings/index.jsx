@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from '../../../../lib/router';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -58,7 +59,7 @@ const AdminSettings = () => {
 
   // Billing Configuration State
   const [billingSettings, setBillingSettings] = useState({
-    companyName: 'TodayMyDream',
+    companyName: getCompanyName(),
     companyGSTIN: '',
     companyPAN: '',
     companyAddress: '',
@@ -307,7 +308,7 @@ const AdminSettings = () => {
           });
           // Load billing settings
           setBillingSettings({
-            companyName: res.settings.companyName || 'TodayMyDream',
+            companyName: res.settings.companyName || getCompanyName(),
             companyGSTIN: res.settings.companyGSTIN || '',
             companyPAN: res.settings.companyPAN || '',
             companyAddress: res.settings.companyAddress || '',

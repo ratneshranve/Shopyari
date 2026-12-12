@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import { Link } from "react-router-dom"
 import { Facebook, Twitter, Instagram, Mail, Phone, MapPin, Heart } from "lucide-react"
 import { useState, useEffect } from "react"
@@ -84,7 +85,7 @@ export default function Footer() {
                 {logoUrl && (
                   <img
                     src={logoUrl}
-                    alt={companyName || "Logo"}
+                    alt={companyName || getCompanyName()}
                     className="h-10 w-10 rounded-full object-cover"
                     crossOrigin="anonymous"
                     onError={(e) => {

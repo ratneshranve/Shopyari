@@ -2,6 +2,7 @@ const Booking = require('../../models/Booking');
 const Vendor = require('../../models/Vendor');
 const User = require('../../models/User');
 const PDFDocument = require('pdfkit');
+const { brandName } = require('../../../../core/brand/brand.service.js');
 const { BOOKING_STATUS, PAYMENT_STATUS } = require('../../utils/constants');
 const { getBookingQueryFilter } = require('../../utils/adminFilterHelper');
 
@@ -120,7 +121,7 @@ exports.exportPDF = async (req, res) => {
     doc.pipe(res);
 
     // Title & Header Block
-    doc.fontSize(18).text(`Appzeto Service Marketplace — ${reportType.toUpperCase()} Report`, { align: 'center' });
+    doc.fontSize(18).text(`${brandName()} Service Marketplace — ${reportType.toUpperCase()} Report`, { align: 'center' });
     doc.fontSize(10).text(`Generated On: ${new Date().toLocaleString()}`, { align: 'center' });
     if (startDate || endDate) {
       doc.text(`Period: ${startDate || 'All Time'} to ${endDate || 'Present'}`, { align: 'center' });

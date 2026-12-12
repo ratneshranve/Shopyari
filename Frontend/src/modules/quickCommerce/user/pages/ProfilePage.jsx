@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -11,7 +12,7 @@ const ProfilePage = () => {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const { settings } = useSettings();
-    const appName = settings?.appName || 'App';
+    const appName = settings?.appName || getCompanyName();
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-background pb-24 md:pb-8 font-sans transition-colors duration-500">

@@ -1,3 +1,4 @@
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '@shared/components/ui/Card';
@@ -350,7 +351,7 @@ export default function OrderDetail() {
                         <div class="brand">
                             ${logoSrc ? `<img class="logo" src="${logoSrc}" alt="Logo" />` : ''}
                             <div>
-                                <h1>SMS Pro</h1>
+                                <h1>${escapeHtml(getCompanyName())}</h1>
                                 <p>Tax Invoice · Quick Commerce</p>
                             </div>
                         </div>
@@ -424,7 +425,7 @@ export default function OrderDetail() {
                     </div>
 
                     <div class="footer">
-                        <span>SMS Pro admin tax invoice</span>
+                        <span>${escapeHtml(getCompanyName())} admin tax invoice</span>
                         <span>System generated · ${escapeHtml(formatDateTime(new Date()))}</span>
                     </div>
                 </div>

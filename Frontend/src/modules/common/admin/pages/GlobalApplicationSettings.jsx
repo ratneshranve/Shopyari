@@ -344,7 +344,7 @@ const GlobalApplicationSettings = ({ logoOnly = false }) => {
         {/* Basic Identification */}
         <SectionCard title="Application Identification">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-            <InputField label="App Name" name="companyName" value={formData.companyName} onChange={handleChange} placeholder="DukaanWallah" maxLength={20} />
+            <InputField label="App Name" name="companyName" value={formData.companyName} onChange={handleChange} placeholder="Shopyari" maxLength={20} />
             <InputField label="Admin Theme Color" name="themeColor" value={formData.themeColor} onChange={handleChange} placeholder="#0a0a0a" maxLength={7} />
             <InputField label="Support Email" name="email" value={formData.email} onChange={handleChange} placeholder="[EMAIL_ADDRESS]" maxLength={255} />
             <InputField label="Support Phone" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} placeholder="0000000000" maxLength={15} />
