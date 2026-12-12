@@ -5,137 +5,181 @@ import {
   ArrowRight,
   ShieldCheck,
   Loader2,
-  LayoutGrid,
-  HardHat,
+  ConciergeBell,
+  ShoppingCart,
+  Zap,
+  CarFront,
+  Cog,
   QrCode,
-  Home,
-  CalendarClock,
-  ShoppingBasket,
-  Car,
-  PackagePlus,
+  Network,
+  ChevronDown,
+  Headset,
+  ShoppingBag,
+  Tag,
 } from "lucide-react"
 import { toast } from "sonner"
 import { authAPI, userAPI } from "@food/api"
 import { isModuleAuthenticated, setAuthData } from "@food/utils/auth"
-import { loadBusinessSettings, getCompanyName, setAppType } from "@common/utils/businessSettings"
-import { useEnabledModules } from "@common/hooks/useEnabledModules"
+import {
+  loadBusinessSettings,
+  getCompanyName,
+  getBrandLogo,
+  getSupportEmail,
+  getSupportPhone,
+  setAppType,
+} from "@common/utils/businessSettings"
+import { ensureFontLoaded } from "@/shared/theme/appThemes"
+import { getImageUrl } from "@/shared/utils/getImageUrl"
 import {
   resolvePostLoginRedirect,
   clearPostLoginRedirect,
   rememberPostLoginRedirect,
 } from "@core/utils/postLoginRedirect"
+import { BagLogo, HeroBag, IndiaFlag } from "../components/LoginArt"
 
-/* Shared app palette (same tokens as the service picker / super-app home). */
-const INK = "var(--app-text, #1C1A17)"
-const INK_SOFT = "var(--app-muted, #6B635A)"
-const PAPER = "var(--app-bg, #FBF8F3)"
-const GOLD = "var(--app-primary, #C9A04A)"
-const GOLD_DEEP = "var(--app-accent, #A97E2C)"
-const SERIF = "'Manrope', 'Inter', sans-serif"
+/* Palette of the customer login (purple + gold). */
+const PURPLE = "#6D28D9"
+const VIOLET = "#7C3AED"
+const GOLD = "#FBBF24"
+const INK = "#1E1B4B"
+const INK_SOFT = "#5B5875"
+const HERO_BG = "radial-gradient(120% 90% at 85% 10%, #A855F7 0%, #6D28D9 38%, #3B0C8C 72%, #2E1065 100%)"
+const BUTTON_BG = "linear-gradient(90deg, #4C1D95 0%, #7C3AED 45%, #DB2777 85%, #EC4899 100%)"
+const DISPLAY = "'Poppins', 'Inter', sans-serif"
 
-/* The service tiles shown above the login card, in the order of the home screen. */
+/* Service tiles above the sign-in card (the design's eight). Tapping one focuses the phone field. */
 const SERVICE_TILES = [
-  { moduleKey: "construction", label: "Construction", Icon: HardHat },
-  { moduleKey: "security", label: "QR Security", Icon: QrCode },
-  { moduleKey: "serviceProvider", label: "Home Service", Icon: Home },
-  { moduleKey: "amc", label: "Annual Maintenance", Icon: CalendarClock },
-  { moduleKey: "quickCommerce", label: "Food & Grocery", Icon: ShoppingBasket },
-  { moduleKey: "taxi", label: "Taxi", Icon: Car },
-  { moduleKey: "porter", label: "Shipping", Icon: PackagePlus },
+  { key: "food", moduleKey: "food", label: "Food", Icon: ConciergeBell },
+  { key: "shopping", moduleKey: "quickCommerce", label: "Shopping", Icon: ShoppingCart },
+  { key: "quick", moduleKey: "quickCommerce", label: "Quick", Icon: Zap, gold: true },
+  { key: "rides", moduleKey: "taxi", label: "Rides", Icon: CarFront },
+  { key: "services", moduleKey: "serviceProvider", label: "Services", Icon: Cog },
+  { key: "qr", moduleKey: "security", label: "Madad QR", Icon: QrCode },
+  { key: "mlm", label: "MLM", Icon: Network },
+  { key: "more", label: "More", Icon: null },
 ]
 
-/* Soft gold ribbons in the corners + the city skyline behind the hero. */
-function LoginBackdrop() {
+/** Splits "Shopyari Bazaar" into the big first word and the gold second line. */
+const splitName = (name) => {
+  const words = String(name || "").trim().split(/\s+/)
+  return { first: words[0] || "", rest: words.slice(1).join(" ") }
+}
+
+function FourDots({ className }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <svg className="absolute -top-px inset-x-0 w-full h-40" viewBox="0 0 400 160" preserveAspectRatio="none">
-        <path d="M0 0 H400 V34 C300 92, 150 10, 0 78 Z" fill={GOLD} fillOpacity="0.16" />
-        <path d="M0 0 H400 V14 C290 70, 150 -6, 0 56 Z" fill={GOLD_DEEP} fillOpacity="0.22" />
-      </svg>
-      <img
-        src="/city_skyline_footer.png"
-        alt=""
-        className="absolute top-20 right-0 w-[320px] max-w-none opacity-[0.18] mix-blend-multiply"
-      />
-      <div className="absolute top-[34%] -left-24 w-64 h-64 rounded-full blur-3xl" style={{ background: "rgba(201,160,74,0.18)" }} />
-      <div className="absolute bottom-[18%] -right-20 w-56 h-56 rounded-full blur-3xl" style={{ background: "rgba(201,160,74,0.16)" }} />
-    </div>
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      {[[7, 7], [17, 7], [7, 17], [17, 17]].map(([cx, cy]) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="4.2" fill="currentColor" />)}
+    </svg>
   )
 }
 
-/* Logo, wordmark and the "Services" chip. */
-function LoginHeader({ companyName, onServicesClick }) {
+/* Faded icon squares floating in the hero. */
+function BrandMark({ companyName, logoUrl, size }) {
+  const [failed, setFailed] = useState(false)
+  return logoUrl && !failed ? (
+    <img src={logoUrl} alt={companyName} onError={() => setFailed(true)} className="shrink-0 rounded-2xl object-contain drop-shadow-lg" style={{ width: size, height: size }} />
+  ) : (
+    <BagLogo className="shrink-0 drop-shadow-lg" style={{ width: size, height: size }} />
+  )
+}
+
+function Wordmark({ companyName, big }) {
+  const { first, rest } = splitName(companyName)
   return (
-    <div className="relative z-10 w-full max-w-md mx-auto px-5 pt-6 flex items-center gap-3">
-      <img
-        src="/logo.jpg"
-        alt={companyName || "Logo"}
-        className="w-14 h-14 rounded-2xl object-cover shadow-lg ring-1 ring-black/5 flex-shrink-0"
-      />
-      <div className="min-w-0 flex-1">
-        <h1
-          className="text-[22px] font-extrabold uppercase tracking-[0.12em] leading-none truncate"
-          style={{ fontFamily: SERIF, color: INK }}
-        >
-          {companyName || "SMSPRO"}
-        </h1>
-        <p className="mt-1 text-[11px] font-medium" style={{ color: INK_SOFT }}>
-          Powered by SMS Pro Venture
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onServicesClick}
-        className="flex items-center gap-1.5 rounded-full border bg-white/70 px-3.5 py-2 text-xs font-bold transition-colors hover:bg-white"
-        style={{ borderColor: GOLD, color: INK }}
+    <div className="min-w-0">
+      <h1
+        className="brand-wordmark truncate font-extrabold italic leading-none tracking-tight text-white drop-shadow"
+        style={{ fontFamily: DISPLAY, fontSize: big ? "clamp(26px, min(4.6dvh, 8.6vw), 38px)" : "20px" }}
       >
-        <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2.5} />
-        Services
-      </button>
-    </div>
-  )
-}
-
-/* "Smart Services. Simpler Life." headline. */
-function LoginHero() {
-  return (
-    <div className="relative z-10 w-full max-w-md mx-auto px-5 pt-7">
-      <h2 className="text-[38px] leading-[1.02] font-extrabold tracking-tight" style={{ fontFamily: SERIF, color: INK }}>
-        Smart Services.
-        <br />
-        <span style={{ color: GOLD_DEEP }}>Simpler Life.</span>
-      </h2>
-      <svg className="mt-2 w-40 h-3" viewBox="0 0 160 12" fill="none" aria-hidden="true">
-        <path d="M2 9 C 46 1, 110 1, 158 6" stroke={GOLD} strokeWidth="3" strokeLinecap="round" />
-      </svg>
-      <p className="mt-3 max-w-[17rem] text-sm leading-relaxed" style={{ color: INK_SOFT }}>
-        All your essential services in one powerful platform.
-      </p>
-    </div>
-  )
-}
-
-/* Tiles for the enabled modules — tapping one jumps to the sign-in card. */
-function ServiceGrid({ tiles, onTileClick, gridRef }) {
-  if (!tiles.length) return null
-  return (
-    <div ref={gridRef} className="relative z-10 w-full max-w-md mx-auto px-5 pt-6 grid grid-cols-3 gap-2.5 sm:gap-3">
-      {tiles.map(({ moduleKey, label, Icon }) => (
-        <button
-          key={moduleKey}
-          type="button"
-          onClick={onTileClick}
-          className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-white/80 px-2 py-4 shadow-[0_10px_24px_-18px_rgba(28,26,23,0.55)] ring-1 ring-black/5 backdrop-blur-sm transition-transform active:scale-[0.97] hover:bg-white"
+        {first}
+      </h1>
+      {rest && (
+        <p
+          className="brand-wordmark mt-1 flex items-center gap-2 font-extrabold italic leading-none"
+          style={{ fontFamily: DISPLAY, color: GOLD, fontSize: big ? "clamp(15px, min(2.8dvh, 5.4vw), 22px)" : "13px" }}
         >
+          {big && <span className="h-[3px] w-4 rounded-full" style={{ background: GOLD }} />}
+          <span className="truncate">{rest}</span>
+          {big && <span className="h-[3px] w-4 rounded-full" style={{ background: GOLD }} />}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Top of the screen. `compact` (keyboard open): a slim bar, so the field stays in view above the keyboard. */
+function Hero({ companyName, logoUrl, compact }) {
+  if (compact) {
+    return (
+      <header className="relative shrink-0 overflow-hidden" style={{ background: HERO_BG }}>
+        <div className="mx-auto flex w-full max-w-md items-center gap-3 px-5 pb-9 pt-[max(env(safe-area-inset-top),14px)]">
+          <BrandMark companyName={companyName} logoUrl={logoUrl} size="40px" />
+          <Wordmark companyName={companyName} />
+        </div>
+      </header>
+    )
+  }
+  return (
+    <header className="relative shrink-0 overflow-hidden" style={{ background: HERO_BG, height: "clamp(210px, 38dvh, 360px)" }}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-24 top-[35%] h-[70%] w-[75%] rounded-[50%] bg-[#4C1D95]/60 blur-2xl" />
+        <div className="absolute -right-16 -top-10 h-[60%] w-[60%] rounded-full bg-[#C084FC]/30 blur-3xl" />
+        <span className="absolute right-[8%] top-[22%] flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
+          <ShoppingBag className="h-4 w-4 text-white/40" />
+        </span>
+        <span className="absolute bottom-[26%] left-[44%] flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
+          <Tag className="h-4 w-4 text-white/40" />
+        </span>
+      </div>
+
+      <div className="relative mx-auto flex h-full w-full max-w-md flex-col px-5 pt-[max(env(safe-area-inset-top),12px)]">
+        <div className="flex justify-end">
+          <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white ring-1 ring-white/20 backdrop-blur-md">
+            <ShieldCheck className="h-4 w-4 fill-white text-[#7C3AED]" />
+            Safe • Secure • Trusted
+          </span>
+        </div>
+
+        <div className="mt-[1.6dvh] flex items-center gap-3">
+          <BrandMark companyName={companyName} logoUrl={logoUrl} size="clamp(48px, 8dvh, 72px)" />
+          <Wordmark companyName={companyName} big />
+        </div>
+
+        <div className="mt-[2.4dvh] max-w-[60%]">
+          <p className="font-bold italic leading-tight text-white" style={{ fontFamily: DISPLAY, fontSize: "clamp(15px, min(2.5dvh, 4.6vw), 20px)" }}>
+            Everything you need,
+          </p>
+          <p className="font-extrabold italic leading-tight" style={{ fontFamily: DISPLAY, color: GOLD, fontSize: "clamp(18px, min(3.2dvh, 6vw), 26px)" }}>
+            in one app.
+          </p>
+          <svg className="mt-1 h-2.5 w-[min(9.5rem,36vw)]" viewBox="0 0 160 12" fill="none" aria-hidden="true">
+            <path d="M3 9 C50 2, 110 1, 157 5" stroke={GOLD} strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        </div>
+
+        <HeroBag className="pointer-events-none absolute bottom-[9%] right-[-4%] h-[58%] w-auto drop-shadow-2xl" />
+      </div>
+    </header>
+  )
+}
+
+/** The eight services: light icon circles, no boxes. A tap focuses the phone field. */
+function ServiceTiles({ tiles, onTileClick }) {
+  return (
+    <div className="grid grid-cols-4 gap-x-2" style={{ rowGap: "clamp(10px, 2dvh, 22px)" }}>
+      {tiles.map(({ key, label, Icon, gold }) => (
+        <button key={key} type="button" onClick={onTileClick} className="flex flex-col items-center gap-1.5 transition-transform active:scale-95">
           <span
-            className="flex h-10 w-10 items-center justify-center rounded-xl"
-            style={{ background: "rgba(201,160,74,0.14)", color: GOLD_DEEP }}
+            className="flex items-center justify-center rounded-full bg-white shadow-[0_8px_18px_-10px_rgba(76,29,149,0.55)] ring-1 ring-[#EDE7FF]"
+            style={{ width: "clamp(42px, 6.6dvh, 56px)", height: "clamp(42px, 6.6dvh, 56px)" }}
           >
-            <Icon className="h-5 w-5" strokeWidth={2} />
+            {Icon ? (
+              <Icon className="h-[46%] w-[46%]" style={{ color: gold ? "#F59E0B" : VIOLET, fill: gold ? GOLD : "none" }} strokeWidth={2.2} />
+            ) : (
+              <FourDots className="h-[40%] w-[40%] text-[#7C3AED]" />
+            )}
           </span>
-          <span className="text-[11px] font-bold leading-tight text-center" style={{ color: INK }}>
-            {label}
-          </span>
+          <span className="text-[11.5px] font-semibold leading-none" style={{ color: INK }}>{label}</span>
         </button>
       ))}
     </div>
@@ -450,104 +494,137 @@ export default function UnifiedOTPFastLogin() {
   }
 
 
-  const { modules: enabledModules } = useEnabledModules()
-  const serviceTiles = useMemo(
-    () => SERVICE_TILES.filter((t) => enabledModules[t.moduleKey] !== false),
-    [enabledModules],
-  )
+  // All eight tiles, as in the design; a tap only focuses the phone field, whatever the module's state.
+  const serviceTiles = SERVICE_TILES
   const phoneInputRef = useRef(null)
-  const serviceGridRef = useRef(null)
 
-  const focusPhoneInput = () => {
-    phoneInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-    phoneInputRef.current?.focus({ preventScroll: true })
-  }
-
-  const scrollToServices = () => {
-    serviceGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
+  // The page never scrolls: a tile tap only moves focus to the phone field.
+  const focusPhoneInput = () => phoneInputRef.current?.focus({ preventScroll: true })
 
   const onStepOne = step === 1 && !showNameInput
 
+  useEffect(() => { ensureFontLoaded("Poppins") }, [])
+
+  const logoUrl = useMemo(() => {
+    const raw = getBrandLogo("user")
+    return raw ? getImageUrl(raw) : ""
+  }, [companyName])
+
+  const openSupport = () => {
+    const phone = getSupportPhone()
+    const email = getSupportEmail()
+    if (phone) window.location.href = `tel:${phone}`
+    else if (email) window.location.href = `mailto:${email}`
+    else toast.info("Support contact will be available soon.")
+  }
+
+  /*
+   * Keyboard: while a field of the sign-in panel is focused on a touch screen, the layout turns compact (slim header, no
+   * services) and the page is sized to the part of the screen above the keyboard, so the field is always visible.
+   */
+  const sheetRef = useRef(null)
+  const [typing, setTyping] = useState(false)
+  const [viewport, setViewport] = useState(() => ({ height: null, top: 0 }))
+  // Phones and tablets (touch screen): an on-screen keyboard will open when a field is focused.
+  const isTouch = useMemo(() => typeof window !== "undefined" && (
+    navigator.maxTouchPoints > 0 || "ontouchstart" in window || Boolean(window.matchMedia?.("(pointer: coarse)").matches)
+  ), [])
+
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return undefined
+    const update = () => setViewport({ height: vv.height, top: vv.offsetTop })
+    update()
+    vv.addEventListener("resize", update)
+    vv.addEventListener("scroll", update)
+    return () => {
+      vv.removeEventListener("resize", update)
+      vv.removeEventListener("scroll", update)
+    }
+  }, [])
+
+  useEffect(() => {
+    // The browser may scroll the document to reveal the field; the layout handles that itself.
+    if (typing) window.scrollTo(0, 0)
+  }, [typing, viewport.height])
+
+  const onSheetFocus = (e) => {
+    if (isTouch && e.target.tagName === "INPUT") setTyping(true)
+  }
+  const onSheetBlur = () => {
+    setTimeout(() => {
+      const active = document.activeElement
+      if (!(active && active.tagName === "INPUT" && sheetRef.current?.contains(active))) setTyping(false)
+    }, 120)
+  }
+  // Buttons keep the focus where it is, so tapping one never closes the keyboard and moves the layout under the finger.
+  const keepFocus = (e) => { if (typing) e.preventDefault() }
+
+  const compact = typing
+  const inputH = "clamp(48px, 7dvh, 56px)"
+  const screenStyle = compact && viewport.height
+    ? { height: `${viewport.height}px`, transform: `translateY(${viewport.top}px)` }
+    : { height: "100dvh" }
+
   return (
-    <div
-      className="relative min-h-screen w-full overflow-hidden font-sans flex flex-col"
-      style={{ background: PAPER, color: INK }}
-    >
-      <LoginBackdrop />
+    <div className="fixed inset-x-0 top-0 flex flex-col overflow-hidden font-sans" style={{ ...screenStyle, background: HERO_BG, color: INK }}>
+      <Hero companyName={companyName} logoUrl={logoUrl} compact={compact} />
 
-      <LoginHeader companyName={companyName} onServicesClick={onStepOne ? scrollToServices : focusPhoneInput} />
-
-      {onStepOne && (
-        <>
-          <LoginHero />
-          <ServiceGrid tiles={serviceTiles} onTileClick={focusPhoneInput} gridRef={serviceGridRef} />
-        </>
-      )}
-
-      {/* ── Login card ── */}
-      <div className="relative z-10 flex-1 w-full max-w-md mx-auto px-5 pt-7 pb-8">
-        <div
-          className="relative w-full rounded-[28px] bg-white/90 backdrop-blur-xl px-6 pt-8 pb-7 sm:px-8 shadow-[0_24px_60px_-24px_rgba(28,26,23,0.45)]"
-          style={{ border: "1px solid rgba(201,160,74,0.45)" }}
-        >
-          <span
-            className="absolute top-3 left-1/2 -translate-x-1/2 h-1 w-14 rounded-full"
-            style={{ background: `linear-gradient(90deg, ${GOLD}, ${GOLD_DEEP})` }}
-          />
+      {/* ── Sign-in panel ── */}
+      <section
+        ref={sheetRef}
+        onFocus={onSheetFocus}
+        onBlur={onSheetBlur}
+        className="relative z-10 -mt-7 flex min-h-0 flex-1 flex-col rounded-t-[32px] bg-[#FBF9FF] shadow-[0_-18px_40px_-24px_rgba(46,16,101,0.8)]"
+      >
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-[max(env(safe-area-inset-bottom),14px)]" style={{ paddingTop: "clamp(18px, 3dvh, 30px)" }}>
+          {onStepOne && !compact && (
+            <div style={{ marginBottom: "clamp(14px, 3dvh, 30px)" }}>
+              <ServiceTiles tiles={serviceTiles} onTileClick={focusPhoneInput} />
+            </div>
+          )}
 
           {(step === 2 || showNameInput) && (
-            <button
-              type="button"
-              onClick={handleEditNumber}
-              className="absolute top-5 left-5 flex items-center gap-1.5 text-xs font-semibold transition-colors group"
-              style={{ color: INK_SOFT }}
-            >
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" strokeWidth={2} />
-              Back
+            <button type="button" onClick={handleEditNumber} onPointerDown={keepFocus}
+              className="mb-3 flex items-center gap-1 self-start text-xs font-semibold" style={{ color: INK_SOFT }}>
+              <ArrowLeft className="h-4 w-4" /> Back
             </button>
           )}
 
-          <div className="text-center mb-7">
-            <div className="flex items-center justify-center gap-3">
-              <span className="h-px w-8" style={{ background: GOLD }} />
-              <h2
-                className="text-[26px] sm:text-[30px] font-extrabold tracking-tight leading-tight"
-                style={{ fontFamily: SERIF, color: INK }}
-              >
-                {step === 1 ? "Welcome Back!" : showNameInput ? "Create Account" : "Verify OTP"}
-              </h2>
-              <span className="h-px w-8" style={{ background: GOLD }} />
-            </div>
-            <p className="mt-1.5 text-sm" style={{ color: INK_SOFT }}>
+          <div>
+            <h2 className="whitespace-nowrap font-extrabold leading-tight" style={{ color: INK, fontSize: "clamp(18px, min(2.9dvh, 5.4vw), 23px)" }}>
+              {step === 1 ? "Login or Create Account" : showNameInput ? "Create Account" : "Verify OTP"}
+            </h2>
+            <p className="mt-1 text-[13.5px]" style={{ color: INK_SOFT }}>
               {step === 1
-                ? "Sign in to access all services"
+                ? "Enter your mobile number to continue"
                 : showNameInput
                   ? "Tell us your name to set up your profile"
-                  : `We sent a verification code to +91 ${phoneNumber}`}
+                  : `Code sent to +91 ${phoneNumber}`}
             </p>
           </div>
 
           <form
             onSubmit={showNameInput ? handleSubmitName : step === 1 ? handleSendOTP : handleVerifyOTP}
             noValidate
-            className="space-y-5"
+            className="flex flex-col"
+            style={{ marginTop: "clamp(14px, 2.6dvh, 24px)", gap: "clamp(12px, 2.2dvh, 20px)" }}
           >
             {step === 1 ? (
-              <div className="space-y-2">
-                <label htmlFor="user-login-phone" className="text-[11px] font-bold uppercase tracking-wider" style={{ color: INK_SOFT }}>
-                  Mobile number <span className="text-red-500">*</span>
-                </label>
+              <div>
+                <label htmlFor="user-login-phone" className="sr-only">Mobile number</label>
                 <div
-                  className={`flex items-center h-14 rounded-2xl bg-white border transition-all duration-200 focus-within:ring-4 ${
-                    phoneError
-                      ? "border-red-400 ring-4 ring-red-100"
-                      : "focus-within:ring-[rgba(201,160,74,0.18)]"
+                  className={`flex items-center rounded-2xl border bg-white transition-all focus-within:ring-4 ${
+                    phoneError ? "border-red-400 ring-4 ring-red-100" : "border-[#E4DAFF] focus-within:border-[#A78BFA] focus-within:ring-[#EDE7FF]"
                   }`}
-                  style={phoneError ? undefined : { borderColor: "rgba(201,160,74,0.45)" }}
+                  style={{ height: inputH }}
                 >
-                  <span className="pl-4 pr-3 text-[15px] font-semibold" style={{ color: INK }}>+91</span>
-                  <span className="w-px h-6" style={{ background: "rgba(201,160,74,0.45)" }} />
+                  <span className="flex items-center gap-2 pl-4 pr-3 text-[15px] font-semibold" style={{ color: INK }}>
+                    <IndiaFlag className="h-4 w-6 rounded-sm shadow-sm" />
+                    +91
+                    <ChevronDown className="h-4 w-4 text-[#4C1D95]" />
+                  </span>
+                  <span className="h-6 w-px bg-[#E4DAFF]" />
                   <input
                     id="user-login-phone"
                     ref={phoneInputRef}
@@ -555,223 +632,156 @@ export default function UnifiedOTPFastLogin() {
                     inputMode="numeric"
                     autoComplete="tel-national"
                     required
-                    autoFocus
                     value={phoneNumber}
                     onChange={(e) => {
                       setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))
                       if (phoneError) setPhoneError("")
                     }}
                     maxLength={10}
-                    className="flex-1 min-w-0 h-full bg-transparent border-0 outline-none px-3 text-base font-semibold placeholder:font-normal placeholder:text-slate-400"
-                    style={{ color: INK, caretColor: GOLD_DEEP }}
-                    placeholder="10-digit number"
+                    className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#A09CB8]"
+                    style={{ color: INK, caretColor: VIOLET }}
+                    placeholder="Enter mobile number"
                   />
                 </div>
-                {phoneError && (
-                  <p className="pl-1 text-xs font-medium text-red-500">{phoneError}</p>
-                )}
+                {phoneError && <p className="mt-1.5 pl-1 text-xs font-medium text-red-500">{phoneError}</p>}
               </div>
-              ) : showNameInput ? (
-                <div className="space-y-5">
-                  {/* Unified verified block */}
-                  <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: "rgba(201,160,74,0.08)", border: "1px solid rgba(201,160,74,0.35)" }}>
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 bg-emerald-500/10 rounded-lg flex items-center justify-center text-emerald-600">
-                        <ShieldCheck className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: INK_SOFT }}>Verified</p>
-                        <p className="text-sm font-bold" style={{ color: INK }}>
-                          +91 {phoneNumber}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleEditNumber}
-                      className="text-xs font-bold underline cursor-pointer transition-colors"
-                      style={{ color: GOLD_DEEP }}
-                    >
-                      Change
-                    </button>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider" style={{ color: INK_SOFT }}>Your Full Name</label>
-                    <div
-                      className={`flex items-center gap-3 h-14 bg-white border rounded-2xl px-4 transition-all duration-200 focus-within:ring-4 ${
-                        nameError ? "border-red-500 ring-2 ring-red-100" : "focus-within:ring-[rgba(201,160,74,0.18)]"
-                      }`}
-                      style={nameError ? undefined : { borderColor: "rgba(201,160,74,0.45)" }}
-                    >
-                      <input
-                        type="text"
-                        required
-                        autoFocus
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value)
-                          if (nameError) setNameError("")
-                        }}
-                        className="flex-1 bg-transparent border-0 outline-none ring-0 text-base font-semibold placeholder:text-slate-400 min-w-0"
-                        style={{ color: INK, caretColor: GOLD_DEEP }}
-                        placeholder="John Doe"
-                      />
-                    </div>
-                    {nameError ? (
-                      <p className="text-xs font-semibold text-red-500 animate-fade-in">{nameError}</p>
-                    ) : (
-                      <p className="text-[11px] text-center leading-relaxed" style={{ color: INK_SOFT }}>
-                        Please enter your name so we can save it to your profile.
-                      </p>
-                    )}
-                  </div>
+            ) : showNameInput ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-2xl bg-[#F3EEFF] px-4 py-2.5">
+                  <span className="flex items-center gap-2 text-sm font-bold" style={{ color: INK }}>
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" /> +91 {phoneNumber}
+                  </span>
+                  <button type="button" onClick={handleEditNumber} onPointerDown={keepFocus} className="text-xs font-bold underline" style={{ color: VIOLET }}>Change</button>
                 </div>
+                <div className={`flex items-center rounded-2xl border bg-white px-4 transition-all focus-within:ring-4 ${
+                  nameError ? "border-red-400 ring-4 ring-red-100" : "border-[#E4DAFF] focus-within:border-[#A78BFA] focus-within:ring-[#EDE7FF]"
+                }`} style={{ height: inputH }}>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value)
+                      if (nameError) setNameError("")
+                    }}
+                    className="min-w-0 flex-1 border-0 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#A09CB8]"
+                    style={{ color: INK, caretColor: VIOLET }}
+                    placeholder="Your full name"
+                  />
+                </div>
+                {nameError && <p className="pl-1 text-xs font-semibold text-red-500">{nameError}</p>}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex justify-between gap-3">
+                  {[0, 1, 2, 3].map((index) => (
+                    <input
+                      key={index}
+                      id={`otp-${index}`}
+                      type="tel"
+                      inputMode="numeric"
+                      required
+                      autoFocus={index === 0}
+                      value={otp[index] || ""}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(-1)
+                        if (!val) return
+                        const newOtp = otp.split("")
+                        newOtp[index] = val
+                        const combined = newOtp.join("").slice(0, 4)
+                        setOtp(combined)
+                        if (index < 3 && val) document.getElementById(`otp-${index + 1}`)?.focus()
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Backspace") {
+                          if (!otp[index] && index > 0) {
+                            document.getElementById(`otp-${index - 1}`)?.focus()
+                          } else {
+                            const newOtp = otp.split("")
+                            newOtp[index] = ""
+                            setOtp(newOtp.join(""))
+                          }
+                        }
+                      }}
+                      onPaste={(e) => {
+                        e.preventDefault()
+                        const pasteData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4)
+                        if (pasteData) {
+                          setOtp(pasteData)
+                          document.getElementById(`otp-${Math.min(pasteData.length, 3)}`)?.focus()
+                        }
+                      }}
+                      className="min-w-0 flex-1 rounded-2xl border border-[#E4DAFF] bg-white text-center text-2xl font-extrabold outline-none transition-all focus:border-[#A78BFA] focus:ring-4 focus:ring-[#EDE7FF]"
+                      style={{ height: "clamp(52px, 7.6dvh, 62px)", color: INK, caretColor: VIOLET }}
+                      placeholder="-"
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <button type="button" onClick={handleEditNumber} onPointerDown={keepFocus} className="font-semibold underline" style={{ color: INK_SOFT }}>
+                    Change number
+                  </button>
+                  {resendTimer > 0 ? (
+                    <span className="font-semibold" style={{ color: INK_SOFT }}>
+                      Resend in <span className="font-bold" style={{ color: VIOLET }}>{formatResendTimer(resendTimer)}</span>
+                    </span>
+                  ) : (
+                    <button type="button" onClick={handleResendOTP} onPointerDown={keepFocus} disabled={loading}
+                      className="font-bold hover:underline disabled:cursor-not-allowed disabled:opacity-60" style={{ color: VIOLET }}>
+                      Resend OTP
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              onPointerDown={keepFocus}
+              className={`flex w-full items-center justify-center gap-3 rounded-2xl text-[17px] font-bold text-white shadow-[0_16px_30px_-14px_rgba(124,58,237,0.8)] transition-all ${
+                loading ? "cursor-not-allowed opacity-70" : "hover:brightness-110 active:scale-[0.98]"
+              }`}
+              style={{ background: BUTTON_BG, height: inputH }}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" /> Processing…
+                </>
               ) : (
-                <div className="space-y-5">
-                  {/* OTP info block */}
-                  <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: "rgba(201,160,74,0.08)", border: "1px solid rgba(201,160,74,0.35)" }}>
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "rgba(201,160,74,0.16)", color: GOLD_DEEP }}>
-                        <ShieldCheck className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: INK_SOFT }}>Verifying</p>
-                        <p className="text-sm font-bold" style={{ color: INK }}>
-                          +91 {phoneNumber}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleEditNumber}
-                      className="text-xs font-bold underline cursor-pointer transition-colors"
-                      style={{ color: GOLD_DEEP }}
-                    >
-                      Change
-                    </button>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex justify-center gap-3">
-                      {[0, 1, 2, 3].map((index) => (
-                        <input
-                          key={index}
-                          id={`otp-${index}`}
-                          type="tel"
-                          inputMode="numeric"
-                          required
-                          autoFocus={index === 0}
-                          value={otp[index] || ""}
-                          onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, "").slice(-1);
-                            if (!val) return;
-                            const newOtp = otp.split("");
-                            newOtp[index] = val;
-                            const combined = newOtp.join("").slice(0, 4);
-                            setOtp(combined);
-
-                            // Focus next
-                            if (index < 3 && val) {
-                              document.getElementById(`otp-${index + 1}`)?.focus();
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Backspace") {
-                              if (!otp[index] && index > 0) {
-                                document.getElementById(`otp-${index - 1}`)?.focus();
-                              } else {
-                                const newOtp = otp.split("");
-                                newOtp[index] = "";
-                                setOtp(newOtp.join(""));
-                              }
-                            }
-                          }}
-                          onPaste={(e) => {
-                            e.preventDefault();
-                            const pasteData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4);
-                            if (pasteData) {
-                              setOtp(pasteData);
-                              document.getElementById(`otp-${Math.min(pasteData.length, 3)}`)?.focus();
-                            }
-                          }}
-                          className="w-14 h-14 sm:w-16 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold bg-white border rounded-2xl outline-none transition-all focus:ring-4 focus:ring-[rgba(201,160,74,0.18)]"
-                          style={{ borderColor: "rgba(201,160,74,0.45)", color: INK, caretColor: GOLD_DEEP }}
-                          placeholder="-"
-                        />
-                      ))}
-                    </div>
-
-                    <div className="text-center">
-                      {resendTimer > 0 ? (
-                        <p className="text-xs font-semibold" style={{ color: INK_SOFT }}>
-                          Resend code in <span className="font-bold" style={{ color: GOLD_DEEP }}>{formatResendTimer(resendTimer)}</span>
-                        </p>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleResendOTP}
-                          disabled={loading}
-                          className="text-xs font-bold hover:underline disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                          style={{ color: GOLD_DEEP }}
-                        >
-                          Resend OTP
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <>
+                  {step === 1 ? "Get OTP" : showNameInput ? "Save & Continue" : "Verify & Continue"}
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white">
+                    <ArrowRight className="h-4 w-4" style={{ color: VIOLET }} strokeWidth={3} />
+                  </span>
+                </>
               )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className={`w-full h-[54px] rounded-full flex items-center justify-center gap-2 text-white font-bold text-[16px] transition-all duration-200 shadow-[0_16px_30px_-14px_rgba(28,26,23,0.8)] ${
-                  loading ? "opacity-60 cursor-not-allowed" : "hover:brightness-110 active:scale-[0.98]"
-                }`}
-                style={{
-                  background: "linear-gradient(90deg, #262220 0%, #14110F 50%, #262220 100%)",
-                  border: `1px solid ${GOLD}`,
-                }}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Processing…
-                  </>
-                ) : (
-                  <>
-                    {step === 1 ? "Login" : showNameInput ? "Save Name & Continue" : "Verify & Continue"}
-                    <ArrowRight className="w-4 h-4" strokeWidth={2.5} />
-                  </>
-                )}
-              </button>
-
-              <p className="text-center text-xs leading-relaxed" style={{ color: INK_SOFT }}>
-                By continuing you agree to our{" "}
-                <Link to="/food/user/profile/terms" className="font-semibold hover:underline" style={{ color: GOLD_DEEP }}>
-                  Terms &amp; Conditions
-                </Link>{" "}
-                and{" "}
-                <Link to="/food/user/profile/privacy" className="font-semibold hover:underline" style={{ color: GOLD_DEEP }}>
-                  Privacy Policy
-                </Link>
-              </p>
+            </button>
           </form>
-        </div>
-      </div>
 
-      {/* ── Dark footer band ── */}
-      <footer className="relative z-10 w-full" style={{ background: "linear-gradient(180deg, #1C1A17 0%, #0F0D0C 100%)" }}>
-        <p className="pt-5 text-center text-[15px] leading-tight text-white/90" style={{ fontFamily: SERIF }}>
-          Your Trusted Partner
-          <br />
-          for a <span style={{ color: GOLD }}>Better Tomorrow</span>
-        </p>
-        <p className="py-4 text-center text-[10px] tracking-[0.3em] uppercase text-white/45">
-          © {new Date().getFullYear()} {companyName}
-        </p>
-      </footer>
+          {/* bottom: terms + help, pushed down by the free space */}
+          <div className="mt-auto pt-4">
+            <p className="text-center text-[11.5px] leading-snug" style={{ color: INK_SOFT }}>
+              <span>
+                <ShieldCheck className="mr-1 inline h-4 w-4 align-[-3px]" style={{ color: VIOLET }} />
+                By continuing, you agree to our{" "}
+                <Link to="/food/user/profile/terms" className="font-semibold" style={{ color: PURPLE }}>Terms of Service</Link>
+                {" "}and{" "}
+                <Link to="/food/user/profile/privacy" className="font-semibold" style={{ color: PURPLE }}>Privacy Policy</Link>.
+              </span>
+            </p>
+            {!compact && (
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px]" style={{ color: INK_SOFT }}>
+                Need help?
+                <button type="button" onClick={openSupport} className="flex items-center gap-1 font-bold" style={{ color: PURPLE }}>
+                  <Headset className="h-4 w-4" /> Support
+                </button>
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
