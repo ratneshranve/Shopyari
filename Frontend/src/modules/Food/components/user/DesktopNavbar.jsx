@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useEffect, useState, useRef } from "react"
-import { ChevronDown, ShoppingCart, Wallet, Search, Mic, Bike, Zap, Percent, Compass, User, LayoutGrid } from "lucide-react"
+import { ChevronDown, ShoppingCart, Wallet, Search, Mic, Bike, Zap, Percent, ClipboardList, User, LayoutGrid } from "lucide-react"
 import { Button } from "@food/components/ui/button"
 import { Input } from "@food/components/ui/input"
 import { Switch } from "@food/components/ui/switch"
@@ -70,7 +70,7 @@ export default function DesktopNavbar({ showLogo = true }) {
             : location.pathname
     const profileSource = new URLSearchParams(location.search).get("from")
     const isQuick = normalizedPath === "/quick" || normalizedPath.startsWith("/quick/")
-    const isDining = location.pathname === "/food/user/dining" || location.pathname === "/food/dining"
+    const isOrders = location.pathname.startsWith("/food/user/orders") || location.pathname.startsWith("/food/orders")
     const isUnder250 = location.pathname === "/food/user/under-250" || location.pathname === "/food/under-250"
     const isSharedFoodProfile =
         (normalizedPath === "/profile" || normalizedPath.startsWith("/profile/")) &&
@@ -79,7 +79,7 @@ export default function DesktopNavbar({ showLogo = true }) {
         location.pathname.startsWith("/food/user/profile") ||
         location.pathname.startsWith("/food/profile") ||
         isSharedFoodProfile
-    const isDelivery = !isDining && !isUnder250 && !isProfile && !isQuick && (location.pathname === "/food/user" || location.pathname === "/food" || (location.pathname.startsWith("/food/user") && !location.pathname.includes("/dining") && !location.pathname.includes("/under-250") && !location.pathname.includes("/profile")))
+    const isDelivery = !isOrders && !isUnder250 && !isProfile && !isQuick && (location.pathname === "/food/user" || location.pathname === "/food" || (location.pathname.startsWith("/food/user") && !location.pathname.includes("/orders") && !location.pathname.includes("/under-250") && !location.pathname.includes("/profile")))
     const isBannerRoute =
         location.pathname === "/food/user/under-250" ||
         location.pathname === "/food/under-250"
@@ -385,14 +385,14 @@ export default function DesktopNavbar({ showLogo = true }) {
 
                             {isFoodModuleEnabled && (
                             <Link
-                                to="/food/user/dining"
-                                className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 relative group overflow-hidden ${isDining
+                                to="/food/user/orders"
+                                className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 relative group overflow-hidden ${isOrders
                                     ? "bg-[#FF6A00]/10 text-[#FF6A00] shadow-[0_4px_12px_rgba(255,106,0,0.08)]"
                                     : "text-gray-600 dark:text-gray-400 hover:bg-gray-100/80 dark:hover:bg-gray-800/80 hover:text-[#FF6A00]"
                                     }`}
                             >
-                                <Compass className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:scale-110" />
-                                <span className="text-xs font-bold tracking-wider uppercase">Dining</span>
+                                <ClipboardList className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                                <span className="text-xs font-bold tracking-wider uppercase">Orders</span>
                             </Link>
                             )}
 

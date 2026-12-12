@@ -57,7 +57,6 @@ const ACTIVITY_GROUPS = [
     title: "Zomzo Food",
     links: [
       { label: "Food orders", icon: UtensilsCrossed, to: "/food/user/orders" },
-      { label: "Table bookings", icon: ClipboardList, to: "/food/user/bookings" },
       { label: "Food wishlist", icon: Heart, to: "/food/user/profile/favorites" },
     ],
     vegMode: true,

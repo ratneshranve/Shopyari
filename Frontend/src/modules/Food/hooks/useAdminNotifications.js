@@ -199,31 +199,6 @@ const mapExpiredFssai = (response) => {
   }));
 };
 
-const mapDiningApprovalRequests = (response) => {
-  const payload = response?.data?.data;
-  const rows = payload?.restaurants || payload?.items || response?.data?.restaurants || [];
-
-  return (Array.isArray(rows) ? rows : [])
-    .filter((item) => item?.pendingDiningRequest?.requestedAt)
-    .map((item) => {
-      const categories = Array.isArray(item?.pendingDiningRequest?.categories)
-        ? item.pendingDiningRequest.categories.map((category) => category?.name).filter(Boolean)
-        : [];
-
-      return {
-        id: `approval-dining-${String(item?._id || item?.id || "")}-${String(item?.pendingDiningRequest?.requestedAt || item?.updatedAt || "")}`,
-        title: "Dining Approval Pending",
-        message: `${item?.restaurantName || item?.name || "Restaurant"} requested dining changes. Guests: ${Number(item?.pendingDiningRequest?.maxGuests ?? 0)}, Dining: ${item?.pendingDiningRequest?.isEnabled ? "On" : "Off"}.`,
-        type: "approval",
-        category: "dining_approval",
-        path: "/admin/food/dining-list",
-        createdAt: item?.pendingDiningRequest?.requestedAt || item?.updatedAt,
-        timeLabel: toDateLabel(item?.pendingDiningRequest?.requestedAt || item?.updatedAt),
-        metaLabel: joinMeta(item?.restaurantName || item?.name, categories.join(", "), item?.ownerPhone),
-      };
-    });
-};
-
 const resolveSocketOrigin = (value) => {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -292,18 +267,6 @@ export default function useAdminNotifications(options = {}) {
         "view"
       );
 
-      const hasDiningPerm = canPerformAdminPermissionAction(
-        user,
-        permissions,
-        "food::dining_management::list",
-        "view"
-      ) || canPerformAdminPermissionAction(
-        user,
-        permissions,
-        "food::dining_management::banners",
-        "view"
-      );
-
       const restaurantsPromise = hasRestaurantApprovalPerm
         ? adminAPI.getPendingRestaurants()
         : Promise.resolve({ data: { success: true, data: [], restaurants: [] } });
@@ -328,9 +291,8 @@ export default function useAdminNotifications(options = {}) {
         ? adminAPI.getExpiredFssaiNotifications()
         : Promise.resolve({ data: { success: true, data: [] } });
 
-      const diningApprovalPromise = hasDiningPerm
-        ? adminAPI.getDiningRestaurants()
-        : Promise.resolve({ data: { success: true, data: [], restaurants: [] } });
+      // Dining (table booking) is not offered, so there are no dining approvals to show
+      const diningApprovalPromise = Promise.resolve({ data: { success: true, data: [], restaurants: [] } });
 
       const [
         restaurantsRes,
@@ -362,7 +324,6 @@ export default function useAdminNotifications(options = {}) {
         ...mapUserRestaurantSupport(supportRes),
         ...mapDeliverySupport(deliverySupportRes),
         ...mapExpiredFssai(fssaiExpiredRes),
-        ...mapDiningApprovalRequests(diningApprovalRes),
       ])
         .filter((item) => !dismissed.has(item.id))
         .sort((a, b) => toDateValue(b.createdAt) - toDateValue(a.createdAt));

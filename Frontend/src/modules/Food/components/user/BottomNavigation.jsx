@@ -1,4 +1,4 @@
-import { Tag, User, Truck, UtensilsCrossed } from "lucide-react"
+import { Tag, User, Truck, ClipboardList } from "lucide-react"
 import { useLocation } from "react-router-dom"
 import { useAuth } from "@core/context/AuthContext"
 import UserBottomNav from "@/shared/layout/UserBottomNav"
@@ -9,7 +9,7 @@ export default function BottomNavigation() {
   const pathname = location.pathname
   const profileSource = new URLSearchParams(location.search).get("from")
 
-  const isDining = pathname === "/food/dining" || pathname.startsWith("/food/user/dining")
+  const isOrders = pathname === "/food/orders" || pathname.startsWith("/food/user/orders")
   const isUnder250 = pathname === "/food/under-250" || pathname.startsWith("/food/user/under-250")
   const isSharedFoodProfile =
     (pathname === "/profile" || pathname.startsWith("/profile/")) &&
@@ -19,25 +19,26 @@ export default function BottomNavigation() {
     pathname.startsWith("/food/user/profile") ||
     isSharedFoodProfile
   const isDelivery =
-    !isDining &&
+    !isOrders &&
     !isUnder250 &&
     !isProfile &&
     (pathname === "/food" ||
       pathname === "/food/" ||
       pathname === "/food/user" ||
       (pathname.startsWith("/food/user") &&
-        !pathname.includes("/dining") &&
+        !pathname.includes("/orders") &&
         !pathname.includes("/under-250") &&
         !pathname.includes("/profile")))
 
   const items = [
     { id: "delivery", label: "Delivery", icon: Truck, to: "/food/user", active: isDelivery },
     {
-      id: "dining",
-      label: "Dining",
-      icon: UtensilsCrossed,
-      to: "/food/user/dining",
-      active: isDining,
+      id: "orders",
+      label: "Orders",
+      icon: ClipboardList,
+      to: isAuthenticated ? "/food/user/orders" : "/user/auth/login",
+      state: !isAuthenticated ? { redirectTo: "/food/user/orders" } : undefined,
+      active: isOrders,
       fillWhenActive: false,
     },
     { id: "under-250", label: "Under 250", icon: Tag, to: "/food/user/under-250", active: isUnder250 },

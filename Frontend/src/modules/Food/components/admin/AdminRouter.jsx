@@ -308,10 +308,6 @@ const AddonActivation = lazy(
 const LandingPageManagement = lazy(
   () => import("@food/pages/admin/system/LandingPageManagement"),
 );
-const DiningManagement = lazy(
-  () => import("@food/pages/admin/system/DiningManagement"),
-);
-const DiningList = lazy(() => import("@food/pages/admin/system/DiningList"));
 const EditRestaurant = lazy(
   () => import("@food/pages/admin/restaurant/EditRestaurant"),
 );
@@ -798,8 +794,6 @@ export default function AdminRouter() {
               path="hero-banner-management"
               element={<LandingPageManagement />}
             />
-            <Route path="dining-management" element={<DiningManagement />} />
-            <Route path="dining-list" element={<DiningList />} />
           </Route>
         </Route>
 

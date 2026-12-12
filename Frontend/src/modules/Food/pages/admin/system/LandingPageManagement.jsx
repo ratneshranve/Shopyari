@@ -274,7 +274,6 @@ export default function LandingPageManagement() {
     fetchBanners()
     fetchZones()
     fetchUnder250Banners()
-    fetchDiningBanners()
     fetchAllRestaurants()
     fetchSettings()
   }, [])
@@ -1462,7 +1461,6 @@ export default function LandingPageManagement() {
   const tabs = [
     { id: 'banners', label: 'Hero Banners', icon: ImageIcon },
     { id: 'under-250', label: '250 Banner', icon: Tag },
-    { id: 'dining', label: 'Dining', icon: UtensilsCrossed },
     { id: 'homepage-video', label: 'Homepage Video', icon: Layout },
     { id: 'explore-more', label: 'Explore More', icon: Layout },
   ]
