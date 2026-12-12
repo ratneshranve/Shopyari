@@ -9,10 +9,10 @@
  * start. So 'true' means the fixed OTP is live in production too. That is the intended
  * switch, not an oversight: see the security warning in validateEnv.js.
  *
- * Also note the fixed OTP here is 6 digits ('123456'), while core/otp/otp.service.js
- * uses 4 ('1234'). Home Service logins want this one.
+ * The fixed OTP is Shopyari's one test OTP (DEFAULT_OTP, default '1234'), the same code every
+ * other module uses (core/otp/otp.service.js), so one code works for all vendors.
  */
-const DEFAULT_OTP = '123456';
+const DEFAULT_OTP = String(process.env.DEFAULT_OTP || '1234').trim();
 
 const isDefaultOtpEnabled = () =>
   process.env.USE_DEFAULT_OTP === 'true' || process.env.OTP_TEST_PHONES === '*';

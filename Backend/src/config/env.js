@@ -53,6 +53,8 @@ export const config = {
     otpRateLimit: Number(process.env.OTP_RATE_LIMIT || 3),
     otpRateWindow: Number(process.env.OTP_RATE_WINDOW || 600),
     useDefaultOtp: process.env.USE_DEFAULT_OTP === 'true',
+    // The one test OTP for every app and module while USE_DEFAULT_OTP is on (customers, vendors, drivers)
+    defaultOtp: String(process.env.DEFAULT_OTP || '1234').trim(),
 
     // SMS India Hub
     smsIndiaHubUsername: process.env.SMS_INDIA_HUB_USERNAME,

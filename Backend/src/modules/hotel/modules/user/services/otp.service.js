@@ -8,7 +8,8 @@ export const OTP_MAX_ATTEMPTS = 5
 
 // Demo mode (default): every number gets this fixed code and no SMS is sent.
 // Real mode (OTP_MODE=real): random code per request, delivered through sendSms().
-const DEMO_OTP = '123456'
+// Shopyari's one test OTP (same as every other module)
+const DEMO_OTP = String(process.env.DEFAULT_OTP || '1234').trim()
 export const isRealOtp = () => env.otpMode === 'real'
 
 // "+91 98765-43210" -> "+919876543210", so one number maps to one account
@@ -20,7 +21,7 @@ export function normalizePhone(value) {
 
 export const isValidPhone = (phone) => phone.replace(/\D/g, '').length >= 10
 
-// Test accounts (OTP_TEST_NUMBERS, comma separated, last 10 digits): they always use 123456 and no SMS is sent, even in real mode
+// Test accounts (OTP_TEST_NUMBERS, comma separated, last 10 digits): they always use the test OTP and no SMS is sent, even in real mode
 export function isTestNumber(phone) {
   const last10 = (v) => String(v || '').replace(/\D/g, '').slice(-10)
   const mine = last10(phone)

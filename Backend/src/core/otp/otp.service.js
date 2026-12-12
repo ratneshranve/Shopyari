@@ -125,8 +125,8 @@ export const createOrUpdateOtp = async (phone, options = {}) => {
 
     let otp;
     if (shouldUseDefaultOtp || isEmail) {
-        otp = '1234';
-        logger.info(`Default OTP '1234' used for ${phone}`);
+        otp = config.defaultOtp;
+        logger.info(`Default OTP '${otp}' used for ${phone}`);
     } else {
         otp = generateOtpCode();
     }
