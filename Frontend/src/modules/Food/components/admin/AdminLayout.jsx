@@ -13,6 +13,7 @@ import { adminSidebarMenu } from "@food/utils/adminSidebarMenu"
 import { quickAdminSidebarMenu } from "@food/utils/quickAdminSidebarMenu"
 import { commonAdminSidebarMenu } from "@food/utils/commonAdminSidebarMenu"
 import { taxiAdminSidebarMenu } from "@/modules/taxi/admin/utils/taxiAdminSidebarMenu"
+import { hotelAdminSidebarMenu } from "@hotelapp/hotelAdminSidebarMenu"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -84,7 +85,9 @@ export default function AdminLayout() {
           ? commonAdminSidebarMenu
           : rootKey === "taxi"
             ? taxiAdminSidebarMenu
-            : adminSidebarMenu;
+            : rootKey === "hotel"
+              ? hotelAdminSidebarMenu
+              : adminSidebarMenu;
 
     const fallbackPath = getFirstAccessibleAdminPath(menu, resolvedPermissions, rootKey);
     if (!fallbackPath) return;

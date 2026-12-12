@@ -31,6 +31,7 @@ const ConstructionAdminRoutes = lazy(
   () => import("@/modules/construction/admin/routes/index"),
 );
 const SecurityAdminRoutes = lazy(() => import("@/modules/security/admin/routes"));
+const HotelAdminSection = lazy(() => import("@hotelapp/HotelAdminSection.jsx"));
 const NewRefundRequests = lazy(
   () => import("@food/pages/admin/refunds/NewRefundRequests"),
 );
@@ -452,6 +453,9 @@ export default function AdminRouter() {
 
           {/* QR Security admin */}
           <Route path="security/*" element={<SecurityAdminRoutes />} />
+
+          {/* Zomzo Hotel admin */}
+          <Route path="hotel/*" element={<HotelAdminSection />} />
 
           {/* Global Application Settings (Common Module) */}
           <Route path="global-settings">

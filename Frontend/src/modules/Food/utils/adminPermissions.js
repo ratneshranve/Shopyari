@@ -3,6 +3,7 @@ import { adminSidebarMenu } from "@food/utils/adminSidebarMenu";
 import { quickAdminSidebarMenu } from "@food/utils/quickAdminSidebarMenu";
 import { commonAdminSidebarMenu } from "@food/utils/commonAdminSidebarMenu";
 import { taxiAdminSidebarMenu } from "@/modules/taxi/admin/utils/taxiAdminSidebarMenu";
+import { hotelAdminSidebarMenu } from "@hotelapp/hotelAdminSidebarMenu";
 
 const rolePermissionCache = new Map();
 
@@ -79,6 +80,10 @@ export const getAdminModuleConfig = (pathname = "") => {
     return { rootKey: "taxi", menu: taxiAdminSidebarMenu };
   }
 
+  if (normalizedPath.startsWith("/admin/hotel")) {
+    return { rootKey: "hotel", menu: hotelAdminSidebarMenu };
+  }
+
   return { rootKey: "food", menu: adminSidebarMenu };
 };
 
@@ -88,6 +93,7 @@ const isModuleDashboardPath = (pathname = "", rootKey = "") => {
   if (rootKey === "quick") return normalizedPath === "/admin/quick-commerce";
   if (rootKey === "global") return normalizedPath === "/admin/global-settings";
   if (rootKey === "taxi") return normalizedPath === "/admin/taxi";
+  if (rootKey === "hotel") return normalizedPath === "/admin/hotel";
   return false;
 };
 

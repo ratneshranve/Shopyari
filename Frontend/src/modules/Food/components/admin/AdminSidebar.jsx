@@ -9,6 +9,7 @@ import { taxiAdminSidebarMenu } from "@/modules/taxi/admin/utils/taxiAdminSideba
 import { homeServiceAdminSidebarMenu as serviceProviderAdminSidebarMenu } from "@/modules/homeService/admin/homeServiceAdminSidebarMenu";
 import { constructionAdminSidebarMenu } from "@/modules/construction/admin/utils/constructionAdminSidebarMenu";
 import { securityAdminSidebarMenu } from "@/modules/security/admin/securityAdminSidebarMenu";
+import { hotelAdminSidebarMenu } from "@hotelapp/hotelAdminSidebarMenu";
 import {
   Search,
   FileText,
@@ -392,6 +393,7 @@ export default function AdminSidebar({
   const isServiceProviderAdmin = location.pathname.startsWith("/admin/home-service");
   const isConstructionAdmin = location.pathname.startsWith("/admin/construction");
   const isSecurityAdmin = location.pathname.startsWith("/admin/security");
+  const isHotelAdmin = location.pathname.startsWith("/admin/hotel");
 
   const { user: authUser } = useAuth();
   const user = useMemo(() => authUser || getCurrentUser("admin"), [authUser]);
@@ -456,6 +458,9 @@ export default function AdminSidebar({
     } else if (isSecurityAdmin) {
       menu = securityAdminSidebarMenu;
       rootKey = "security";
+    } else if (isHotelAdmin) {
+      menu = hotelAdminSidebarMenu;
+      rootKey = "hotel";
     } else {
       menu = adminSidebarMenu;
       rootKey = "food";
@@ -469,6 +474,7 @@ export default function AdminSidebar({
     if (isServiceProviderAdmin && !enabledModules.serviceProvider) return [];
     if (isConstructionAdmin && !enabledModules.construction) return [];
     if (isSecurityAdmin && enabledModules.security === false) return [];
+    if (isHotelAdmin && enabledModules.hotel === false) return [];
 
     if (
       !isQuickAdmin &&
@@ -478,6 +484,7 @@ export default function AdminSidebar({
       !isServiceProviderAdmin &&
       !isConstructionAdmin &&
       !isSecurityAdmin &&
+      !isHotelAdmin &&
       !enabledModules.food
     )
       return [];
@@ -529,6 +536,7 @@ export default function AdminSidebar({
     isServiceProviderAdmin,
     isConstructionAdmin,
     isSecurityAdmin,
+    isHotelAdmin,
     enabledModules,
     resolvedPermissions,
     user,
@@ -564,6 +572,8 @@ export default function AdminSidebar({
     user?.role === "ADMIN" || hasAnyRootAccess(resolvedPermissions, "construction");
   const canAccessSecurityModule =
     user?.role === "ADMIN" || hasAnyRootAccess(resolvedPermissions, "security");
+  const canAccessHotelModule =
+    user?.role === "ADMIN" || hasAnyRootAccess(resolvedPermissions, "hotel");
 
   const switchAdminModule = (target) => {
     if (target === "quick") {
@@ -615,6 +625,12 @@ export default function AdminSidebar({
               resolvedPermissions,
               "serviceProvider",
             ) || "/admin/home-service";
+      navigate(targetPath);
+    } else if (target === "hotel") {
+      const targetPath =
+        user?.role === "ADMIN"
+          ? "/admin/hotel"
+          : getFirstAccessibleAdminPath(hotelAdminSidebarMenu, resolvedPermissions, "hotel") || "/admin/hotel";
       navigate(targetPath);
     } else if (target === "security") {
       const targetPath =
@@ -740,7 +756,7 @@ export default function AdminSidebar({
       currentPath === candidatePath ||
       currentPath.startsWith(`${candidatePath}/`);
 
-    if (targetPath === "/admin" || targetPath === "/admin/food") {
+    if (targetPath === "/admin" || targetPath === "/admin/food" || targetPath === "/admin/hotel") {
       return currentPath === targetPath;
     }
 
@@ -1007,6 +1023,14 @@ export default function AdminSidebar({
       onClick: () => switchAdminModule("serviceProvider"),
     },
     {
+      key: "hotel",
+      label: "Hotel",
+      enabled: enabledModules.hotel !== false,
+      visible: canAccessHotelModule,
+      active: isHotelAdmin,
+      onClick: () => switchAdminModule("hotel"),
+    },
+    {
       key: "food",
       label: "Food",
       enabled: enabledModules.food,
@@ -1018,7 +1042,8 @@ export default function AdminSidebar({
         !isTaxiAdmin &&
         !isServiceProviderAdmin &&
         !isConstructionAdmin &&
-        !isSecurityAdmin,
+        !isSecurityAdmin &&
+        !isHotelAdmin,
       onClick: () => switchAdminModule("food"),
     },
     {
@@ -1059,6 +1084,7 @@ export default function AdminSidebar({
     serviceProvider: "bg-violet-500 shadow-violet-500/30",
     construction: "bg-amber-500 shadow-amber-500/30",
     security: "bg-[#A97E2C] shadow-[#A97E2C]/30",
+    hotel: "bg-[#003B97] shadow-[#003B97]/30",
   };
 
   return (

@@ -2,6 +2,7 @@ import { adminSidebarMenu } from "./adminSidebarMenu.js";
 import { quickAdminSidebarMenu } from "./quickAdminSidebarMenu.js";
 import { commonAdminSidebarMenu } from "./commonAdminSidebarMenu.js";
 import { taxiAdminSidebarMenu } from "@/modules/taxi/admin/utils/taxiAdminSidebarMenu.js";
+import { hotelAdminSidebarMenu } from "@hotelapp/hotelAdminSidebarMenu.js";
 
 const ACTION_MAPPING = {
   dashboard: ["view"],
@@ -67,6 +68,7 @@ export function generatePermissionTree(enabledModules = null) {
     { root: "food", data: adminSidebarMenu, moduleKey: "food" },
     { root: "quick", data: quickAdminSidebarMenu, moduleKey: "quickCommerce" },
     { root: "taxi", data: taxiAdminSidebarMenu, moduleKey: "taxi" },
+    { root: "hotel", data: hotelAdminSidebarMenu, moduleKey: "hotel" },
     { root: "global", data: commonAdminSidebarMenu, moduleKey: null },
   ];
 
