@@ -1,3 +1,4 @@
+import './src/core/envSettings/preload.js'; // first: keys saved in the developer panel win over .env
 /**
  * Dedicated Socket.IO server (port SOCKET_PORT, default 5001).
  *

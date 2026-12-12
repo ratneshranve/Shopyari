@@ -124,9 +124,17 @@ function getModuleFromUrl(url = "") {
   return "user";
 }
 
+/** True while the developer panel (/developer) is open in this tab. */
+function onDeveloperPanel() {
+  return typeof window !== "undefined" && window.location.pathname.startsWith("/developer");
+}
+
 function getModuleFromConfig(config) {
-  if (config?.contextModule) return config.contextModule;
-  return getModuleFromUrl(config?.url);
+  const module = config?.contextModule || getModuleFromUrl(config?.url);
+  // The settings pages that moved to the developer panel still call the admin endpoints; there they act with the
+  // developer session (the backend accepts a DEVELOPER token on exactly those endpoints), never an admin one.
+  if (module === "admin" && onDeveloperPanel()) return "developer";
+  return module;
 }
 
 const ACCESS_TOKEN_ALIASES = {
@@ -318,9 +326,17 @@ apiClient.interceptors.response.use(
     try {
       // Use relative URL so this works both with an explicit baseURL and with a dev proxy.
       // Use plain axios to avoid interceptor recursion.
-      const refreshUrl = baseURL ? `${baseURL}/food/auth/refresh-token` : "/api/v1/food/auth/refresh-token";
+      const refreshPath = module === "developer" ? "/developer/auth/refresh" : "/food/auth/refresh-token";
+      const refreshUrl = baseURL ? `${baseURL}${refreshPath}` : `/api/v1${refreshPath}`;
       const { data } = await axios.post(refreshUrl, { refreshToken }, { timeout: 10000 });
       const newAccessToken = data?.data?.accessToken || data?.accessToken;
+      if (newAccessToken && module === "developer") {
+        // The developer session has its own keys only; never copied into the shared/user token slots.
+        try { localStorage.setItem("developer_accessToken", newAccessToken); } catch (_) {}
+        onRefreshed(newAccessToken, module);
+        original.headers.Authorization = `Bearer ${newAccessToken}`;
+        return apiClient(original);
+      }
       if (newAccessToken) {
         try {
           localStorage.setItem(`${module}_accessToken`, newAccessToken);

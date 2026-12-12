@@ -1,3 +1,4 @@
+import './src/core/envSettings/preload.js'; // first: keys saved in the developer panel win over .env
 import http from 'http';
 import app from './src/app.js';
 import { config } from './src/config/env.js';

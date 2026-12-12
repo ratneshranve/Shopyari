@@ -55,6 +55,14 @@ const adminSchema = new mongoose.Schema(
             default: true
         },
         /**
+         * Opens the developer panel (/developer). Set only on the server with
+         * `npm run seed:developer` / `npm run admin:developer`; no API writes it.
+         */
+        isDeveloper: {
+            type: Boolean,
+            default: false
+        },
+        /**
          * Which platform verticals this admin/employee may work in.
          * `porter` and `serviceProvider` were missing despite both being live —
          * an admin granted either one had it silently stripped on the next

@@ -43,6 +43,7 @@ import constructionRoutes from "../modules/construction/routes/construction.rout
 import amcRoutes from "../modules/amc/routes/amc.routes.js";
 import securityRoutes from "../modules/security/routes/security.routes.js";
 import locationRoutes from "../core/location/location.routes.js";
+import developerRoutes from "../core/developer/developer.routes.js";
 import { cacheResponse } from "../middleware/cache.js";
 import { CACHE_PREFIX, CACHE_TTL } from "../config/cacheKeys.js";
 
@@ -81,6 +82,7 @@ router.use("/v1/uploads", uploadRoutes);
 
 // Mark business-settings/public as truly public (must be before protected admin block)
 // Global Settings routes
+router.use("/v1/developer", developerRoutes);
 router.use("/v1/common/settings", commonSettingsRoutes);
 router.use("/v1/common/onboarding-fees", onboardingFeeRoutes);
 router.use("/v1/common/driver-onboarding", driverOnboardingAdminRoutes);

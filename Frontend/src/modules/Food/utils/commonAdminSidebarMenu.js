@@ -6,20 +6,6 @@ export const commonAdminSidebarMenu = [
     items: [
       {
         type: "link",
-        label: "Logo",
-        permissionKey: "app_settings",
-        path: "/admin/global-settings/logo",
-        icon: "Image",
-      },
-      {
-        type: "link",
-        label: "App Settings",
-        permissionKey: "app_settings",
-        path: "/admin/global-settings/app",
-        icon: "Settings",
-      },
-      {
-        type: "link",
         label: "Admin Settings",
         permissionKey: "admin_settings",
         path: "/admin/global-settings/admin",

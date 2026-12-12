@@ -429,7 +429,7 @@ export default function ModuleVehicleMapping() {
               <Button
                 className="gap-2"
                 onClick={() =>
-                  navigate("/admin/global-settings/vehicle-configuration")
+                  navigate("/developer/vehicle-configuration")
                 }
               >
                 <Plus size={16} /> Go to Vehicle Configuration

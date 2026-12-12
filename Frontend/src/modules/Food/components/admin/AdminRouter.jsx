@@ -338,26 +338,13 @@ const QuickCommerceAdminRoutes = lazy(
   () => import("@/modules/quickCommerce/admin/routes"),
 );
 
-const GlobalApplicationSettings = lazy(
-  () => import("@/modules/common/admin/pages/GlobalApplicationSettings"),
-);
-const DriverMinWalletSettings = lazy(
-  () => import("@/modules/common/admin/pages/DriverMinWalletSettings"),
-);
+// Logo, App Settings, Customization and Toggles live in the developer panel (modules/Developer). Modules stays here,
+// showing only the modules the developer allows the admin to switch.
 const ModuleManagement = lazy(
   () => import("@/modules/common/admin/pages/ModuleManagement"),
 );
-const DeveloperToggles = lazy(
-  () => import("@/modules/common/admin/pages/DeveloperToggles"),
-);
-const VehicleConfiguration = lazy(
-  () => import("@/modules/common/admin/pages/VehicleConfiguration"),
-);
-const AppThemeSettings = lazy(
-  () => import("@/modules/common/admin/pages/AppThemeSettings"),
-);
-const ModuleVehicleMapping = lazy(
-  () => import("@/modules/common/admin/pages/ModuleVehicleMapping"),
+const DriverMinWalletSettings = lazy(
+  () => import("@/modules/common/admin/pages/DriverMinWalletSettings"),
 );
 
 function FoodAdminIndex() {
@@ -476,17 +463,14 @@ export default function AdminRouter() {
             <Route path="app" element={<GlobalApplicationSettings />} />
             <Route path="logo" element={<GlobalApplicationSettings logoOnly />} />
             <Route path="admin" element={<AdminProfile />} />
+            {/* Moved to the developer panel; old links land there. */}
+            <Route path="app" element={<Navigate to="/developer/app-settings" replace />} />
+            <Route path="logo" element={<Navigate to="/developer/logo" replace />} />
             <Route path="modules" element={<ModuleManagement />} />
-            <Route path="toggles" element={<DeveloperToggles />} />
-            <Route
-              path="vehicle-configuration"
-              element={<VehicleConfiguration />}
-            />
-            <Route
-              path="module-vehicle-mapping"
-              element={<ModuleVehicleMapping />}
-            />
-            <Route path="app-theme" element={<AppThemeSettings />} />
+            <Route path="toggles" element={<Navigate to="/developer/toggles" replace />} />
+            <Route path="vehicle-configuration" element={<Navigate to="/developer/vehicle-configuration" replace />} />
+            <Route path="module-vehicle-mapping" element={<Navigate to="/developer/module-vehicle-mapping" replace />} />
+            <Route path="app-theme" element={<Navigate to="/developer/app-theme" replace />} />
             <Route
               path="delivery-withdrawals"
               element={<DeliveryWithdrawal />}

@@ -336,6 +336,10 @@ export const adminLogin = async (email, password, roleId) => {
   if (!admin) {
     throw new AuthError("User not found");
   }
+  // Developer-only accounts sign in at /developer, never into the admin panel.
+  if (admin.role === "DEVELOPER") {
+    throw new AuthError("User not found");
+  }
 
   const isMatch = await admin.comparePassword(password);
   if (!isMatch) {
@@ -1283,6 +1287,11 @@ export const refreshAccessToken = async (token) => {
   try {
     payload = jwt.default.verify(token, config.jwtRefreshSecret);
   } catch {
+    throw new AuthError("Invalid refresh token");
+  }
+
+  // Developer sessions refresh only through /developer/auth/refresh, which re-checks developer access.
+  if (payload?.role === "DEVELOPER") {
     throw new AuthError("Invalid refresh token");
   }
 

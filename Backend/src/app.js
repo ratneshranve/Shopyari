@@ -81,7 +81,10 @@ app.use((req, _res, next) => {
     req.params = mongoSanitize(req.params);
     next();
 });
-app.use(xssClean());
+// Developer panel > Environment & Keys saves raw key values ("Shopyari <no-reply@...>", service-account JSON); escaping them
+// would corrupt the keys. Those routes need a developer session and never render values as HTML.
+const xss = xssClean();
+app.use((req, res, next) => (req.path.startsWith('/api/v1/developer/env') ? next() : xss(req, res, next)));
 
 // Optional: log API response time (method, path, status, duration) - no sensitive data
 app.use('/api', responseTimeLogger);

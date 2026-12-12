@@ -1,3 +1,4 @@
+import '../../core/envSettings/preload.js'; // first: keys saved in the developer panel win over .env
 /**
  * Combined BullMQ worker process.
  *

@@ -495,7 +495,7 @@ export default function AdminNavbar({ onMenuClick }) {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="cursor-pointer hover:bg-[#FFF3EB] hover:text-[#FF6A00] focus:bg-[#FFF3EB] focus:text-[#FF6A00]"
-                    onClick={() => navigate("/admin/global-settings/app")}
+                    onClick={() => navigate("/admin/global-settings/admin")}
                   >
                     <Settings className="mr-2 w-4 h-4" />
                     <span>Settings</span>

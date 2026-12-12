@@ -1,3 +1,4 @@
+import '../../core/envSettings/preload.js'; // first: keys saved in the developer panel win over .env
 import 'dotenv/config';
 import { Worker } from 'bullmq';
 import { config } from '../../config/env.js';

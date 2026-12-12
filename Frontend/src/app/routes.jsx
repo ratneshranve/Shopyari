@@ -181,6 +181,7 @@ const SellerAppWrapper = () => {
 }
 
 const AdminRouter = lazy(() => import('../modules/Food/components/admin/AdminRouter'))
+const DeveloperApp = lazy(() => import('../modules/Developer/DeveloperApp'))
 
 const AppRoutes = () => {
   const location = useLocation()
@@ -604,6 +605,16 @@ const AppRoutes = () => {
           element={
             <Suspense fallback={<PageLoader />}>
               <AdminRouter />
+            </Suspense>
+          }
+        />
+
+        {/* Developer panel: its own sign-in and session (Backend core/developer) */}
+        <Route
+          path="/developer/*"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <DeveloperApp />
             </Suspense>
           }
         />
