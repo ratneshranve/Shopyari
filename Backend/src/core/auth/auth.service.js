@@ -1079,6 +1079,7 @@ const ADMIN_SERVICES_ALLOWED = [
   "taxi",
   "serviceProvider",
   "construction",
+  "hotel",
 ];
 
 /** Update admin profile (name, email, phone, profileImage). Only for ADMIN role. */

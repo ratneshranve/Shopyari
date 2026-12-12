@@ -96,6 +96,14 @@ const startServer = async () => {
             await initSocket(httpServer);
         }
 
+        // 3b. Zomzo Hotel: default data, its own Socket.IO path (/hotel-socket) and background jobs
+        try {
+            const { startHotelModule } = await import('./src/modules/hotel/index.js');
+            await startHotelModule(httpServer);
+        } catch (err) {
+            logger.error(`Zomzo Hotel startup error: ${err.message}`);
+        }
+
         // 3a. Home Service realtime (its own /home-service namespace) + booking schedulers
         try {
             const { createRequire } = await import('module');

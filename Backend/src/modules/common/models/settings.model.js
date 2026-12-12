@@ -144,6 +144,8 @@ const globalSettingsSchema = new mongoose.Schema(
       /** QR Security. Turning it off stops new assets, invites and duty starts;
        *  owners can still read alerts, pause tags and revoke drivers. */
       security: { type: Boolean, default: true },
+      /** Zomzo Hotel (hotel & villa stays, ported from OviStays). */
+      hotel: { type: Boolean, default: true },
     },
     /**
      * Which module switches the ADMIN panel's Modules page shows: { taxi: false } hides Taxi there (its on/off state is kept

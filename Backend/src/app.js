@@ -11,6 +11,8 @@ import { requestIdMiddleware } from './middleware/requestId.js';
 import { healthCheck } from './config/health.js';
 import { config } from './config/env.js';
 import { resolveUploadRoot } from './utils/uploadPaths.js';
+import { hotelApp, hotelShareRoutes } from './modules/hotel/index.js';
+import { isModuleEnabled } from './core/modules/moduleEnabled.service.js';
 
 
 
@@ -63,6 +65,21 @@ app.use(cors({
 }));
 
 app.use(morgan('dev'));
+
+// Zomzo Hotel (ported from OviStays) has its own body parsing and validation, so it is mounted before Shopyari's.
+// The module switch stops guest and owner calls; the admin side stays reachable to manage the module.
+app.use('/api/v1/hotel', async (req, res, next) => {
+    if (req.path.startsWith('/admin')) return next();
+    try {
+        if (!(await isModuleEnabled('hotel'))) {
+            return res.status(503).json({ success: false, message: 'Zomzo Hotel is not available right now' });
+        }
+    } catch { /* settings unreadable: let the request through */ }
+    return next();
+}, hotelApp);
+// Shared villa links (/share/villas/:id) answer with a preview for WhatsApp and similar, then open the villa
+app.use('/share', hotelShareRoutes);
+
 app.use(express.json({
     limit: config.requestBodyLimit,
     verify: (req, res, buf) => {

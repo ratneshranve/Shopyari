@@ -77,6 +77,23 @@ export const MODULE_PERMISSION_CATALOG = {
       'security::settings',
     ],
   },
+  hotel: {
+    root: 'hotel',
+    keys: [
+      // Sections of the hotel admin sidebar (Frontend modules/hotel/hotelAdminSidebarMenu.js); the hotel API
+      // maps them to its page permissions in modules/hotel/core/auth/bridge.js.
+      'hotel::dashboard',
+      'hotel::bookings',
+      'hotel::villas',
+      'hotel::customers',
+      'hotel::promotions',
+      'hotel::reports',
+      'hotel::transactions',
+      'hotel::support',
+      'hotel::settings',
+      'hotel::pages',
+    ],
+  },
 };
 
 export const ALL_PERMISSION_KEYS = Object.values(MODULE_PERMISSION_CATALOG).flatMap(

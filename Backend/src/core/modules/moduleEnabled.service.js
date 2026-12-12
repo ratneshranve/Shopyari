@@ -13,6 +13,7 @@ const DEFAULT_MODULES = {
   taxi: true,
   serviceProvider: true,
   security: true,
+  hotel: true,
 };
 
 let cache = { at: 0, modules: { ...DEFAULT_MODULES } };
