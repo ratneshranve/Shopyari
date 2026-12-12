@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CarTaxiFront, ClipboardCheck, HardHat, Package, ShieldCheck, ShoppingBasket, UtensilsCrossed, Wrench } from "lucide-react";
+import { CarTaxiFront, HardHat, Package, ShieldCheck, ShoppingBasket, UtensilsCrossed, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEnabledModules } from "@/modules/common/hooks/useEnabledModules";
 
@@ -32,15 +32,6 @@ const ADMIN_MODULES = [
     path: "/admin/home-service",
     icon: Wrench,
     active: (pathname) => pathname.startsWith("/admin/home-service"),
-  },
-  {
-    key: "amc",
-    moduleKey: "amc",
-    label: "AMC",
-    shortLabel: "AMC",
-    path: "/admin/amc",
-    icon: ClipboardCheck,
-    active: (pathname) => pathname.startsWith("/admin/amc"),
   },
   {
     key: "food",

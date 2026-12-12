@@ -144,8 +144,18 @@ const globalSettingsSchema = new mongoose.Schema(
       /** QR Security. Turning it off stops new assets, invites and duty starts;
        *  owners can still read alerts, pause tags and revoke drivers. */
       security: { type: Boolean, default: true },
-      /** AMC (yearly home maintenance plans). Runs on the Construction contractor network. */
-      amc: { type: Boolean, default: true },
+    },
+    /**
+     * Which module switches the ADMIN panel's Modules page shows: { taxi: false } hides Taxi there (its on/off state is kept
+     * and only the developer panel can change it). A module not listed is shown. Written only from the developer panel.
+     */
+    /** Default font for every app (one of appTheme.service FONT_OPTIONS); an app's own App Theme font wins. '' = built-in. */
+    fontFamily: { type: String, default: "" },
+    /** Font of the app name where it is shown as the logo (wordmark). Same list as fontFamily. '' = built-in. */
+    brandFontFamily: { type: String, default: "" },
+    adminModuleVisibility: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
     },
     vehicleConfigurations: {
       type: [vehicleConfigurationSchema],

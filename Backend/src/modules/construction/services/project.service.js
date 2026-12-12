@@ -578,9 +578,7 @@ export const listCustomerProjects = async (customerId, query = {}) => {
   const { page, limit, skip } = buildPaginationOptions(query);
   const filter = { customerId, ...alive };
   if (query.status) filter.status = query.status;
-  // AMC projects are followed in the AMC app; the Construction list leaves them out.
-  if (query.segment === 'amc') filter.segment = 'amc';
-  else if (query.segment !== 'all') filter.segment = { $ne: 'amc' };
+  if (query.segment && query.segment !== 'all') filter.segment = query.segment;
 
   const [docs, total] = await Promise.all([
     ConstructionProject.find(filter)

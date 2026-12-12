@@ -49,14 +49,12 @@ const QUOTATION_TITLE = {
   commercial: "Commercial Quotations",
   budget_service: "Budget Friendly Quotations",
   residential: "Residential Quotations",
-  amc: "AMC Quotations",
 };
 
 const QUOTATION_SITE_VISIT_LABEL = {
   commercial: "commercial",
   budget_service: "Budget Friendly",
   residential: "residential",
-  amc: "AMC inspection",
 };
 
 /** Quotations for one segment (see the routes): residential, commercial and budget-friendly each have their own list. */
@@ -203,7 +201,7 @@ export default function PackageQuotations({ segment = "residential", api = const
   return (
     <div className={CN_ADMIN_PAGE_CLASS}>
       <PageHeader
-        eyebrow={segment === "amc" ? "AMC · Quotations" : segment === "budget_service" ? "Construction · Budget Friendly" : "Construction · End to End"}
+        eyebrow={segment === "budget_service" ? "Construction · Budget Friendly" : "Construction · End to End"}
         title={title}
         description={`Quotations for ${QUOTATION_SITE_VISIT_LABEL[segment] || segment} site visits. Once a contractor sends the site visit report, write the price and terms here and send them to the customer to accept.`}
       />

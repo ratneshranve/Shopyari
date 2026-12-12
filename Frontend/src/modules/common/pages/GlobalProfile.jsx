@@ -135,17 +135,6 @@ const ACTIVITY_GROUPS = [
     ],
   },
   {
-    source: "amc",
-    moduleKey: "amc",
-    home: "/amc",
-    title: "AMC",
-    links: [
-      { label: "My AMC plans", icon: Briefcase, to: "/amc/visits" },
-      { label: "AMC quotations", icon: FileText, to: "/amc/quotes" },
-      { label: "AMC projects", icon: HardHat, to: "/amc/projects" },
-    ],
-  },
-  {
     source: "security",
     moduleKey: "security",
     home: "/security",

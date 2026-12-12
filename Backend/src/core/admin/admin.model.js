@@ -71,7 +71,7 @@ const adminSchema = new mongoose.Schema(
          */
         servicesAccess: {
             type: [String],
-            enum: ['food', 'quickCommerce', 'porter', 'taxi', 'serviceProvider', 'construction', 'amc'],
+            enum: ['food', 'quickCommerce', 'porter', 'taxi', 'serviceProvider', 'construction'],
             default: ['food']
         }
     },

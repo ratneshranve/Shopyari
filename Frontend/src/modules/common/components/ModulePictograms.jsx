@@ -115,20 +115,6 @@ function Security({ accent, ink, paper, ...rest }) {
   );
 }
 
-/** A house with a wrench and a tick: scheduled upkeep. */
-function Amc({ accent, ink, paper, ...rest }) {
-  return (
-    <Svg {...rest}>
-      <path d="M6 30L32 9l26 21v25H6z" fill={accent} />
-      <rect x="26" y="40" width="12" height="15" fill={paper} />
-      <path d="M18 34l4 4 8-9" stroke={ink} strokeWidth="3.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M44 36l-6 6" stroke={ink} strokeWidth="5" strokeLinecap="round" />
-      <circle cx="46" cy="32" r="4.2" fill={ink} />
-      <path d="M48 28l3-3" stroke={ink} strokeWidth="3" strokeLinecap="round" />
-    </Svg>
-  );
-}
-
 /** A house with a gear in its window. */
 function Services({ accent, ink, paper, ...rest }) {
   return (
@@ -151,7 +137,6 @@ const PICTOGRAMS = {
   porter: Porter,
   taxi: Taxi,
   security: Security,
-  amc: Amc,
   serviceProvider: Services,
 };
 

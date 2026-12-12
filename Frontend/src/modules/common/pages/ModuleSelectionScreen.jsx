@@ -69,14 +69,6 @@ const ALL_MODULE_DEFINITIONS = [
     image: unsplash("1621905251189-08b45d6a269e"),
   },
   {
-    id: "amc",
-    moduleKey: "amc",
-    title: "AMC",
-    tagline: "Annual maintenance",
-    path: "/amc",
-    image: unsplash("1504328345606-18bbc8c9d7d1"),
-  },
-  {
     id: "food",
     moduleKey: "food",
     title: "Zomzo Food",

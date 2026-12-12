@@ -243,11 +243,10 @@ const requireModuleEnabled = asyncHandler(async (_req, _res, next) => {
 const customerAuth = [authMiddleware, requireRoles('USER'), requireModuleEnabled];
 
 /**
- * Contractors are one network serving both Construction and AMC, so their routes stay
- * open while either is on. (AMC's own customer and admin routes are gated on AMC.)
+ * Contractor routes stay open while Construction is on.
  */
 const requireContractorNetworkEnabled = asyncHandler(async (_req, _res, next) => {
-  await assertAnyModuleEnabled(['construction', 'amc']);
+  await assertAnyModuleEnabled(['construction']);
   next();
 });
 

@@ -1,12 +1,9 @@
 import { useLocation } from "react-router-dom";
 import constructionApi from "./services/api";
-import amcApi from "@/modules/amc/user/services/api";
 
 /**
- * Construction and AMC share one booking engine, so the customer pages that follow a
- * booking (site visit, quotation, project) serve both. The only differences are where
- * they live and which API gate they call, and both follow from the URL: anything under
- * /amc is AMC, everything else is Construction.
+ * Where the customer pages that follow a Construction booking (site visit, quotation, project) live and which API
+ * they call. Kept as a lookup so those pages stay independent of the exact paths.
  */
 const FLAVORS = {
   construction: {
@@ -23,32 +20,9 @@ const FLAVORS = {
     visitNoun: "site visit",
     projectsQuery: {},
   },
-  amc: {
-    key: "amc",
-    home: "/amc",
-    visits: "/amc/visits",
-    visitPath: (id) => `/amc/visits/${id}`,
-    quotes: "/amc/quotes",
-    quotePath: (id) => `/amc/quotes/${id}`,
-    projects: "/amc/projects",
-    projectPath: (id) => `/amc/projects/${id}`,
-    profile: "/amc/profile",
-    // Booking-following calls go through /amc; project calls are the shared ones.
-    api: {
-      ...constructionApi,
-      listMySiteVisits: amcApi.listMySiteVisits,
-      getMySiteVisit: amcApi.getMySiteVisit,
-      regenerateVisitOtp: amcApi.regenerateVisitOtp,
-      acceptSiteVisitContract: amcApi.acceptSiteVisitContract,
-      declineSiteVisitContract: amcApi.declineSiteVisitContract,
-    },
-    visitNoun: "inspection visit",
-    projectsQuery: { segment: "amc" },
-  },
 };
 
-export const flavorForPath = (pathname = "") => (
-  pathname === "/amc" || pathname.startsWith("/amc/") ? FLAVORS.amc : FLAVORS.construction
-);
+// eslint-disable-next-line no-unused-vars
+export const flavorForPath = (pathname = "") => FLAVORS.construction;
 
 export const useFlavor = () => flavorForPath(useLocation().pathname);

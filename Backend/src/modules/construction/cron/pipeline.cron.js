@@ -22,7 +22,7 @@ import { customerProjectBase } from '../utils/packageLinks.js';
 export function startConstructionPipelineCron() {
     cron.schedule('*/15 * * * *', async () => {
         try {
-            if (!(await isAnyModuleEnabled(['construction', 'amc']))) return;
+            if (!(await isAnyModuleEnabled(['construction']))) return;
 
             // Remind BEFORE expiring, and not in parallel: an offer that lapses this run
             // should not be nudged in the same breath.
@@ -67,7 +67,7 @@ export function startConstructionPipelineCron() {
 export function startConstructionProjectCron() {
     cron.schedule('0 3 * * *', async () => {
         try {
-            if (!(await isAnyModuleEnabled(['construction', 'amc']))) return;
+            if (!(await isAnyModuleEnabled(['construction']))) return;
 
             const [approvals, retentions, reconciliation] = await Promise.all([
                 escalateStaleApprovals(),
@@ -139,7 +139,7 @@ export function startConstructionProjectCron() {
 export function startConstructionScoreCron() {
   cron.schedule('30 3 * * *', async () => {
     try {
-      if (!(await isAnyModuleEnabled(['construction', 'amc']))) return;
+      if (!(await isAnyModuleEnabled(['construction']))) return;
       const result = await recalculateAllScores();
       if (result.updated) {
         logger.info(

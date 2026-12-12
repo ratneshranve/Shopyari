@@ -64,7 +64,6 @@ const SEGMENT_LABEL = {
   commercial: "Commercial",
   budget_service: "Budget Friendly",
   residential: "Residential",
-  amc: "AMC",
 };
 const segmentLabel = (segment) => SEGMENT_LABEL[segment] || "Residential";
 
@@ -118,7 +117,6 @@ const REQUEST_PAGE_TITLE = {
   commercial: "Commercial Requests",
   budget_service: "Budget Friendly Requests",
   residential: "Residential Requests",
-  amc: "AMC Requests",
 };
 
 const REQUEST_PAGE_DESCRIPTION = {
@@ -126,8 +124,6 @@ const REQUEST_PAGE_DESCRIPTION = {
     "Commercial site visits are not sent to contractors automatically. Once the visiting fee is paid, each request waits here for you to assign a contractor. The estimate is at the package rate; agree the real price with the customer.",
   budget_service:
     "Budget Friendly site visits go straight to nearby contractors once the visiting fee is paid, and the first to accept gets the visit. If nobody accepts, assign one yourself. The estimate is at the service's listed rate; agree the real price with the customer.",
-  amc:
-    "AMC inspection visits go straight to nearby contractors once the visiting fee is paid, and the first to accept gets the visit. If nobody accepts, assign one yourself. After the contractor sends the inspection report, quote the yearly amount from the Quotations page.",
   residential:
     "Residential site visits go straight to nearby contractors once the visiting fee is paid, and the first to accept gets the visit. If nobody accepts, assign one yourself. The estimate is at the package rate; agree the real price with the customer.",
 };
@@ -410,7 +406,7 @@ export default function PackageRequests({ segment = "residential", api = constru
   return (
     <div className={CN_ADMIN_PAGE_CLASS}>
       <PageHeader
-        eyebrow={segment === "amc" ? "AMC · Site visits" : segment === "budget_service" ? "Construction · Budget Friendly" : "Construction · End to End"}
+        eyebrow={segment === "budget_service" ? "Construction · Budget Friendly" : "Construction · End to End"}
         title={REQUEST_PAGE_TITLE[segment] || REQUEST_PAGE_TITLE.residential}
         description={REQUEST_PAGE_DESCRIPTION[segment] || REQUEST_PAGE_DESCRIPTION.residential}
       />
@@ -529,34 +525,17 @@ export default function PackageRequests({ segment = "residential", api = constru
 
               <div className="overflow-hidden rounded-xl border border-gray-200 text-sm">
                 <div className="flex justify-between border-b border-gray-100 px-3 py-2.5">
-                  <span className="text-gray-500">{selected.package?.segment === "amc" ? "Plan" : "Package"}</span>
+                  <span className="text-gray-500">Package</span>
                   <span className="font-medium text-gray-900">
                     {selected.package?.name} · {segmentLabel(selected.package?.segment)}
                   </span>
                 </div>
-                {selected.package?.segment === "amc" ? (
-                  <>
-                    <div className="flex justify-between border-b border-gray-100 px-3 py-2.5">
-                      <span className="text-gray-500">Property</span>
-                      <span className="text-gray-900">{selected.site?.propertyType || "—"}</span>
-                    </div>
-                    <div className="border-b border-gray-100 px-3 py-2.5">
-                      <span className="text-gray-500">Services covered ({selected.package?.durationMonths || 12} months)</span>
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {(selected.package?.services || []).map((name) => (
-                          <span key={name} className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-700">{name}</span>
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex justify-between border-b border-gray-100 px-3 py-2.5">
-                    <span className="text-gray-500">Rate when requested</span>
-                    <span className="tabular-nums text-gray-900">
-                      {fullMoney(selected.package?.price)} {selected.package?.unit}
-                    </span>
-                  </div>
-                )}
+                <div className="flex justify-between border-b border-gray-100 px-3 py-2.5">
+                  <span className="text-gray-500">Rate when requested</span>
+                  <span className="tabular-nums text-gray-900">
+                    {fullMoney(selected.package?.price)} {selected.package?.unit}
+                  </span>
+                </div>
                 <div className="flex justify-between border-b border-gray-100 px-3 py-2.5">
                   <span className="text-gray-500">Area</span>
                   <span className="tabular-nums text-gray-900">

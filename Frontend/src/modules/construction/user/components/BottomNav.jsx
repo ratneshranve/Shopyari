@@ -5,9 +5,7 @@ import UserBottomNav from "@/shared/layout/UserBottomNav";
 import { flavorForPath } from "../flavor";
 
 /**
- * Customer tabs for the Construction apps, and for AMC, which follows the same shape:
- * home, the booked visits, quotations, projects and profile. Which set of addresses
- * applies is decided by where the customer currently is.
+ * Customer tabs for the Construction app: home, the booked visits, quotations, projects and profile.
  */
 const ConstructionBottomNav = () => {
   const location = useLocation();
@@ -15,7 +13,6 @@ const ConstructionBottomNav = () => {
   const items = useMemo(() => {
     const path = location.pathname;
     const flavor = flavorForPath(path);
-    const isAmc = flavor.key === "amc";
     const isHome = path === flavor.home || path === `${flavor.home}/`;
     const isSiteVisits = path.startsWith(flavor.visits);
     const isQuotes = path.startsWith(flavor.quotes);
@@ -26,7 +23,7 @@ const ConstructionBottomNav = () => {
       { id: "home", label: "Home", icon: Home, to: flavor.home, active: isHome },
       {
         id: "site-visits",
-        label: isAmc ? "My Plans" : "Site Visits",
+        label: "Site Visits",
         icon: ClipboardList,
         to: flavor.visits,
         active: isSiteVisits,
@@ -59,7 +56,7 @@ const ConstructionBottomNav = () => {
     ];
   }, [location.pathname]);
 
-  return <UserBottomNav items={items} ariaLabel={flavorForPath(location.pathname).key === "amc" ? "AMC navigation" : "Construction navigation"} />;
+  return <UserBottomNav items={items} ariaLabel="Construction navigation" />;
 };
 
 export default React.memo(ConstructionBottomNav);

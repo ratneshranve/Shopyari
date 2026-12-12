@@ -13,7 +13,6 @@ const DEFAULT_MODULES = {
   taxi: true,
   serviceProvider: true,
   security: true,
-  amc: true,
 };
 
 let cache = { at: 0, modules: { ...DEFAULT_MODULES } };
@@ -64,9 +63,7 @@ export function invalidateModuleEnabledCache() {
 }
 
 /**
- * True when at least one of the given modules is on. For a shared supply side:
- * the Construction contractor network also serves AMC, so a contractor must keep
- * working while either vertical is open.
+ * True when at least one of the given modules is on (for a supply side shared by several verticals).
  */
 export async function isAnyModuleEnabled(moduleKeys = []) {
   const results = await Promise.all(moduleKeys.map((key) => isModuleEnabled(key)));

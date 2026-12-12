@@ -31,7 +31,6 @@ const ConstructionAdminRoutes = lazy(
   () => import("@/modules/construction/admin/routes/index"),
 );
 const SecurityAdminRoutes = lazy(() => import("@/modules/security/admin/routes"));
-const AmcAdminRoutes = lazy(() => import("@/modules/amc/admin/routes"));
 const NewRefundRequests = lazy(
   () => import("@food/pages/admin/refunds/NewRefundRequests"),
 );
@@ -453,9 +452,6 @@ export default function AdminRouter() {
 
           {/* QR Security admin */}
           <Route path="security/*" element={<SecurityAdminRoutes />} />
-
-          {/* AMC admin: plans, services, and the site-visit requests and quotations */}
-          <Route path="amc/*" element={<AmcAdminRoutes />} />
 
           {/* Global Application Settings (Common Module) */}
           <Route path="global-settings">

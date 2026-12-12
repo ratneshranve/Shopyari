@@ -411,8 +411,7 @@ const toCustomerDetail = async (doc) => {
 };
 
 /**
- * The customer's bookings. `segment` limits them to one kind (the AMC app lists only AMC),
- * `excludeSegment` leaves one out (the Construction app does not list AMC plans).
+ * The customer's bookings. `segment` limits them to one kind, `excludeSegment` leaves one out.
  */
 export const listCustomerRequests = async (customerId, { segment, excludeSegment } = {}) => {
   const filter = { customerId };

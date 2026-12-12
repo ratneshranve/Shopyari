@@ -65,14 +65,6 @@ export const MODULE_PERMISSION_CATALOG = {
       'construction::reports',
     ],
   },
-  amc: {
-    root: 'amc',
-    keys: [
-      'amc::catalog',
-      'amc::requests',
-      'amc::quotations',
-    ],
-  },
   security: {
     root: 'security',
     keys: [

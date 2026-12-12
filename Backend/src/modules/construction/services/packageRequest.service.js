@@ -13,7 +13,6 @@ import {
 } from '../../food/orders/helpers/razorpay.helper.js';
 import { ConstructionPackage } from '../models/constructionPackage.model.js';
 import { ConstructionBudgetService } from '../models/constructionBudgetService.model.js';
-import { loadBookablePackage as loadAmcPackage } from '../../amc/services/amc.service.js';
 import { ContractorProfile } from '../models/contractorProfile.model.js';
 import { PackageRequest, PACKAGE_REQUEST_STATUSES } from '../models/packageRequest.model.js';
 import { dispatchRequest, resendToAll } from './packageDispatch.service.js';
@@ -30,7 +29,7 @@ import { dispatchRequest, resendToAll } from './packageDispatch.service.js';
  */
 const alive = { isDeleted: { $ne: true } };
 
-const PACKAGE_SEGMENTS = ['residential', 'commercial', 'budget_service', 'amc'];
+const PACKAGE_SEGMENTS = ['residential', 'commercial', 'budget_service'];
 
 /** Smallest area an estimate is ever worked out for — the same floor the customer app applies. */
 const MIN_BUILT_UP_AREA = 100;
@@ -114,24 +113,6 @@ const ensureVisitFeeOrder = async (request) => {
  * this is the one place that knows how to read either catalogue.
  */
 const loadBookingSource = async (data) => {
-  if (data.amcPackageId) {
-    const plan = await loadAmcPackage(data.amcPackageId);
-    if (!plan) {
-      throw new ValidationError('That AMC plan is no longer available. Please choose another.');
-    }
-    return {
-      sourceModel: 'AmcPackage',
-      id: plan._id,
-      segment: 'amc',
-      name: plan.name,
-      price: plan.price ?? null,
-      unit: 'per year',
-      visitingFee: plan.visitingFee,
-      services: plan.serviceNames,
-      durationMonths: plan.durationMonths,
-    };
-  }
-
   if (data.serviceId) {
     const service = await ConstructionBudgetService
       .findOne({ _id: data.serviceId, ...alive, status: 'active' })
@@ -187,10 +168,9 @@ export const createPackageRequest = async (customerId, data) => {
 
   const totalBuiltUpArea = Math.max(MIN_BUILT_UP_AREA, data.areaPerFloor * data.floors);
   // A budget-friendly service can have no listed rate at all — quoted after the visit.
-  // An AMC plan's price is a flat yearly figure, not a rate per sq.ft.
   const estimatedCost = source.price == null
     ? null
-    : (source.segment === 'amc' ? source.price : Math.round(totalBuiltUpArea * source.price * 100) / 100);
+    : Math.round(totalBuiltUpArea * source.price * 100) / 100;
 
   const request = await PackageRequest.create({
     customerId,
@@ -202,9 +182,6 @@ export const createPackageRequest = async (customerId, data) => {
       name: source.name,
       price: source.price,
       unit: source.unit,
-      ...(source.segment === 'amc'
-        ? { services: source.services, durationMonths: source.durationMonths }
-        : {}),
     },
     site: {
       city: data.city,
@@ -213,7 +190,6 @@ export const createPackageRequest = async (customerId, data) => {
       landmark: data.landmark || '',
       state: data.state || '',
       pincode: data.pincode || '',
-      propertyType: data.propertyType || '',
       ...(data.location
         ? { location: { type: 'Point', coordinates: [data.location.lng, data.location.lat] } }
         : {}),

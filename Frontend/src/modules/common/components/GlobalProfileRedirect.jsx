@@ -8,7 +8,6 @@ const SOURCE_BY_MODULE_KEY = {
   porter: "porter",
   serviceProvider: "services",
   construction: "construction",
-  amc: "amc",
   security: "security",
 };
 

@@ -20,7 +20,6 @@ import { useFlavor } from "../flavor";
 export default function Profile() {
   const navigate = useNavigate();
   const flavor = useFlavor();
-  const isAmc = flavor.key === "amc";
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth?.user);
   const [showEscrowInfo, setShowEscrowInfo] = useState(false);
@@ -84,12 +83,12 @@ export default function Profile() {
         {/* Construction Workspace Quick Menu */}
         <section className="space-y-2.5">
           <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-            {isAmc ? "AMC Workspace" : "Construction Workspace"}
+            Construction Workspace
           </h3>
           <div className="grid grid-cols-2 gap-2.5">
             {[
               {
-                title: isAmc ? "My Plans" : "My Site Visits",
+                title: "My Site Visits",
                 subtitle: "Track bookings",
                 icon: ClipboardList,
                 to: flavor.visits,
@@ -123,7 +122,7 @@ export default function Profile() {
                 to: "/food/user/wallet?from=construction",
                 tone: "bg-purple-500/10 text-purple-600",
               },
-            ].filter((item) => !(isAmc && item.to === "/construction/material-requests")).map((item) => (
+            ].map((item) => (
               <button
                 key={item.title}
                 type="button"

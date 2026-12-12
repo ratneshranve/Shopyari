@@ -163,7 +163,7 @@ export const createContractorSession = async (contractor) => {
 };
 
 export const requestContractorOtp = async (phone) => {
-  await assertAnyModuleEnabled([CONSTRUCTION_MODULE_KEY, 'amc']);
+  await assertAnyModuleEnabled([CONSTRUCTION_MODULE_KEY]);
 
   const last10 = normalizePhoneDigits(phone);
   if (!last10 || last10.length < 10) {
@@ -182,7 +182,7 @@ export const requestContractorOtp = async (phone) => {
  * twice. The draft is always tied to the shared FoodUser for that phone.
  */
 export const verifyContractorOtpAndLogin = async (phone, otp, fcmToken) => {
-  await assertAnyModuleEnabled([CONSTRUCTION_MODULE_KEY, 'amc']);
+  await assertAnyModuleEnabled([CONSTRUCTION_MODULE_KEY]);
 
   const last10 = normalizePhoneDigits(phone);
   if (!last10 || last10.length < 10) {

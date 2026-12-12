@@ -916,14 +916,10 @@ const toContractorView = (request, contractorId, now = new Date(), prospectiveFe
     package: {
       name: request.package?.name,
       segment: request.package?.segment,
-      // AMC only: what the plan covers, so the contractor knows what to inspect.
-      services: request.package?.services || [],
-      durationMonths: request.package?.durationMonths ?? null,
     },
     site: {
       city: request.site?.city,
       area: request.site?.area || '',
-      propertyType: request.site?.propertyType || '',
       areaPerFloor: request.site?.areaPerFloor,
       floors: request.site?.floors,
       totalBuiltUpArea: request.site?.totalBuiltUpArea,
