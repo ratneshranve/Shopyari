@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CarTaxiFront, HardHat, Package, ShieldCheck, ShoppingBasket, UtensilsCrossed, Wrench } from "lucide-react";
+import { BedDouble, CarTaxiFront, HardHat, Package, ShieldCheck, ShoppingBasket, UtensilsCrossed, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEnabledModules } from "@/modules/common/hooks/useEnabledModules";
 
@@ -41,6 +41,15 @@ const ADMIN_MODULES = [
     path: "/admin/food",
     icon: UtensilsCrossed,
     active: (pathname) => pathname.startsWith("/admin/food"),
+  },
+  {
+    key: "hotel",
+    moduleKey: "hotel",
+    label: "Hotel",
+    shortLabel: "Hotel",
+    path: "/admin/hotel",
+    icon: BedDouble,
+    active: (pathname) => pathname.startsWith("/admin/hotel"),
   },
   {
     key: "quick",

@@ -13,6 +13,7 @@ import {
   Wrench,
   HardHat,
   ShieldCheck,
+  BedDouble,
 } from "lucide-react";
 import { toast } from "sonner";
 import { adminAPI } from "@/services/api";
@@ -92,6 +93,17 @@ const MODULE_CARDS = [
     iconActiveClass: "bg-stone-900 text-amber-300",
     toggleActiveClass: "bg-stone-900",
     glowClass: "bg-amber-500",
+  },
+  {
+    key: "hotel",
+    title: "Zomzo Hotel",
+    description:
+      "Hotel and villa stays: guests search and book, Hotel Partners list their properties and manage bookings. Off hides it from customers and partners; admins can still manage it.",
+    icon: BedDouble,
+    activeClass: "border-blue-200 bg-blue-50/60",
+    iconActiveClass: "bg-[#003B97] text-white",
+    toggleActiveClass: "bg-[#003B97]",
+    glowClass: "bg-blue-600",
   },
 ];
 

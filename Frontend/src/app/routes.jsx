@@ -152,6 +152,7 @@ const RedirectLegacyQuickCommerce = () => {
   );
 };
 
+
 const SellerAuthEntry = () => {
   return <SellerAuthPage />
 }
@@ -170,6 +171,7 @@ const SellerAppWrapper = () => {
 
 const AdminRouter = lazy(() => import('../modules/Food/components/admin/AdminRouter'))
 const DeveloperApp = lazy(() => import('../modules/Developer/DeveloperApp'))
+const HotelApp = lazy(() => import('../modules/hotel/HotelApp'))
 
 const AppRoutes = () => {
   const location = useLocation()
@@ -582,6 +584,29 @@ const AppRoutes = () => {
           element={
             <Suspense fallback={<PageLoader />}>
               <AdminRouter />
+            </Suspense>
+          }
+        />
+
+        {/* Zomzo Hotel (ported from OviStays): guests and hotel partners. Its admin pages live in the shared
+            admin (AdminRouter, /admin/hotel). The module switch hides both sides. */}
+        <Route
+          path="/hotel/*"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <ModuleAccessGuard moduleKey="hotel">
+                <HotelApp area="user" />
+              </ModuleAccessGuard>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/hotel-partner/*"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <ModuleAccessGuard moduleKey="hotel">
+                <HotelApp area="hotel" />
+              </ModuleAccessGuard>
             </Suspense>
           }
         />

@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   Zap,
   ShieldCheck,
+  BedDouble,
 } from "lucide-react";
 import { useEnabledModules } from "../hooks/useEnabledModules";
 import { rememberUserModulePath } from "../utils/enabledModules";
@@ -107,6 +108,16 @@ const MODULE_ITEMS = [
     iconBg: "bg-gradient-to-br from-stone-800 to-stone-950 text-amber-300 shadow-stone-900/20",
     badge: "Private alerts",
   },
+  {
+    id: "hotel",
+    moduleKey: "hotel",
+    title: "Zomzo Hotel",
+    tagline: "Hotels & villas",
+    path: "/hotel",
+    icon: BedDouble,
+    iconBg: "bg-gradient-to-br from-blue-800 to-indigo-900 text-amber-300 shadow-blue-900/20",
+    badge: "Stays",
+  },
 ];
 
 // Exact list of Service Home Pages where this floating switcher should appear
@@ -119,6 +130,7 @@ const SERVICE_HOME_PATHS = new Set([
   "/services",
   "/construction",
   "/security",
+  "/hotel",
 ]);
 
 export default function FloatingServiceSwitcher() {

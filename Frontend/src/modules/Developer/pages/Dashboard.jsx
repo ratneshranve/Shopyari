@@ -34,6 +34,7 @@ const MODULE_LABELS = {
   serviceProvider: "Home Services",
   construction: "Construction",
   security: "QR Security",
+  hotel: "Zomzo Hotel",
 }
 const labelOf = (key) => MODULE_LABELS[key] || key
 

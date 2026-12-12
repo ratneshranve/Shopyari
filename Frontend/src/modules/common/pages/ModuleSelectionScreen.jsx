@@ -93,6 +93,14 @@ const ALL_MODULE_DEFINITIONS = [
     image: taxiCardImage,
   },
   {
+    id: "hotel",
+    moduleKey: "hotel",
+    title: "Zomzo Hotel",
+    tagline: "Hotels & villas",
+    path: "/hotel",
+    image: unsplash("1566073771259-6a8506099945"),
+  },
+  {
     id: "porter",
     moduleKey: "porter",
     title: "Porter",

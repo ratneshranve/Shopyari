@@ -24,6 +24,8 @@ export default defineConfig({
       '@food/api': servicesApi,
       '@food': foodSrc,
       '@shared': sharedSrc,
+      // Zomzo Hotel (ported from OviStays): its own internal imports
+      '@hotelapp': path.resolve(__dirname, './src/modules/hotel'),
       '@core': coreSrc,
       '@quickCommerce': path.resolve(__dirname, './src/modules/quickCommerce'),
       '@porter': path.resolve(__dirname, './src/modules/porter'),

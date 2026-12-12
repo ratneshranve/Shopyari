@@ -55,6 +55,13 @@ const VENDOR_APPS = [
     path: "/contractor/login",
     image: unsplash("1504307651254-35680f356dfd"), // workers on a construction site
   },
+  {
+    id: "hotel",
+    title: "Login to Hotel Partner",
+    tagline: "List your hotel or villa",
+    path: "/hotel-partner/login",
+    image: unsplash("1566073771259-6a8506099945"), // hotel exterior with pool
+  },
 ];
 
 /** The app name from App Settings as the header logo: the last word of a multi-word name in gold. */

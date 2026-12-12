@@ -7,7 +7,7 @@ import {
   AlertTriangle, ArrowLeft, Car, ChevronRight, ClipboardList, FileText, Gift, HardHat, Heart,
   HelpCircle, Info, Package, Power, ReceiptText, Scale, ShieldCheck, ShoppingBasket, Ticket,
   User, Wallet, Wrench, UtensilsCrossed, Briefcase, Truck, MapPin, Sparkles, Bell, Lock,
-  BookOpen, Phone, CalendarClock, BadgePercent, Siren, Users, Star, Settings, Layers, Building2, Leaf,
+  BookOpen, Phone, CalendarClock, BadgePercent, Siren, Users, Star, Settings, Layers, Building2, Leaf, BedDouble, MessageCircle,
 } from "lucide-react";
 import { useOpenAddressSelector } from "@/modules/common/hooks/useOpenAddressSelector";
 import AnimatedPage from "@food/components/user/AnimatedPage";
@@ -140,6 +140,17 @@ const ACTIVITY_GROUPS = [
     home: "/security",
     title: "QR Security",
     links: [{ label: "My tags & alerts", icon: ShieldCheck, to: "/security" }],
+  },
+  {
+    source: "hotel",
+    moduleKey: "hotel",
+    home: "/hotel",
+    title: "Zomzo Hotel",
+    links: [
+      { label: "My stays", icon: BedDouble, to: "/hotel/bookings" },
+      { label: "Saved villas", icon: Heart, to: "/hotel/wishlist" },
+      { label: "Messages with hosts", icon: MessageCircle, to: "/hotel/messages" },
+    ],
   },
 ];
 

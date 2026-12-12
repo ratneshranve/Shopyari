@@ -115,6 +115,19 @@ function Security({ accent, ink, paper, ...rest }) {
   );
 }
 
+/** A hotel block with a bed in front. */
+function Hotel({ accent, ink, paper, ...rest }) {
+  return (
+    <Svg {...rest}>
+      <rect x="14" y="8" width="36" height="40" rx="3" fill={accent} />
+      {[16, 26, 36].map((y) => [21, 29, 37].map((x) => <rect key={`${x}-${y}`} x={x} y={y} width="6" height="5" rx="1" fill={paper} />))}
+      <path d="M8 50h48v6H8z" fill={ink} />
+      <rect x="10" y="44" width="20" height="7" rx="2" fill={ink} />
+      <rect x="12" y="40" width="8" height="5" rx="2" fill={paper} />
+    </Svg>
+  );
+}
+
 /** A house with a gear in its window. */
 function Services({ accent, ink, paper, ...rest }) {
   return (
@@ -137,6 +150,7 @@ const PICTOGRAMS = {
   porter: Porter,
   taxi: Taxi,
   security: Security,
+  hotel: Hotel,
   serviceProvider: Services,
 };
 

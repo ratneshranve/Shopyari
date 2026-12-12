@@ -1,0 +1,544 @@
+/* Zomzo Hotel look (from OviStays), limited to the hotel screens: everything is under .zomzo-hotel, set by HotelApp.
+   OviStays recoloured Tailwind's blue / slate / grey families for the whole site; here they are CSS variables on the
+   wrapper instead, so Shopyari's own screens keep their colours. */
+.zomzo-hotel {
+  /* OviStays brand: Premium Royal Blue + White + a little Gold */
+  --color-primary: #003B97;
+  --color-primary-hover: #1E5BBF;
+  --color-primary-active: #00307A;
+  --color-secondary: #1E5BBF;
+  --color-accent: #6FA8FF;
+  --color-gold: #F4B942;
+  --color-light-blue: #E5EEFF;
+  --color-soft-blue: #F0F5FF;
+  --color-bg-brand: #F5F8FF;
+  --color-brand-black: #14213D;
+  --color-brand-white: #FFFFFF;
+  --color-muted-text: #64748B;
+  --color-border-brand: #DCE5F3;
+  --color-success: #15803D;
+  --color-danger: #DC2626;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-heading: "Figtree", sans-serif;
+
+  /* Tailwind's blue families become the royal-blue ramp (600 is the Primary Blue, 500 the Secondary Blue, 400 the Accent Blue) */
+  --color-sky-50: #F2F6FF;
+  --color-sky-100: #E5EEFF;
+  --color-sky-200: #C9DBFF;
+  --color-sky-300: #9DC1FF;
+  --color-sky-400: #6FA8FF;
+  --color-sky-500: #1E5BBF;
+  --color-sky-600: #003B97;
+  --color-sky-700: #00307A;
+  --color-sky-800: #00255E;
+  --color-sky-900: #001B45;
+  --color-sky-950: #001132;
+  --color-blue-50: #F2F6FF;
+  --color-blue-100: #E5EEFF;
+  --color-blue-200: #C9DBFF;
+  --color-blue-300: #9DC1FF;
+  --color-blue-400: #6FA8FF;
+  --color-blue-500: #1E5BBF;
+  --color-blue-600: #003B97;
+  --color-blue-700: #00307A;
+  --color-blue-800: #00255E;
+  --color-blue-900: #001B45;
+  --color-blue-950: #001132;
+  --color-indigo-50: #F2F6FF;
+  --color-indigo-100: #E5EEFF;
+  --color-indigo-200: #C9DBFF;
+  --color-indigo-300: #9DC1FF;
+  --color-indigo-400: #6FA8FF;
+  --color-indigo-500: #1E5BBF;
+  --color-indigo-600: #003B97;
+  --color-indigo-700: #00307A;
+  --color-indigo-800: #00255E;
+  --color-indigo-900: #001B45;
+  --color-indigo-950: #001132;
+  /* Tailwind's greys become blue-tinted greys (900 is the dark navy text, 500 the secondary text, 200 the border) */
+  --color-slate-50: #F5F8FF;
+  --color-slate-100: #E5EEFF;
+  --color-slate-200: #DCE5F3;
+  --color-slate-300: #C3D0E6;
+  --color-slate-400: #94A3B8;
+  --color-slate-500: #64748B;
+  --color-slate-600: #46556F;
+  --color-slate-700: #33415C;
+  --color-slate-800: #1E2B49;
+  --color-slate-900: #14213D;
+  --color-slate-950: #0B1530;
+  --color-neutral-50: #F5F8FF;
+  --color-neutral-100: #E5EEFF;
+  --color-neutral-200: #DCE5F3;
+  --color-neutral-300: #C3D0E6;
+  --color-neutral-400: #94A3B8;
+  --color-neutral-500: #64748B;
+  --color-neutral-600: #46556F;
+  --color-neutral-700: #33415C;
+  --color-neutral-800: #1E2B49;
+  --color-neutral-900: #14213D;
+  --color-neutral-950: #0B1530;
+  --color-gray-50: #F5F8FF;
+  --color-gray-100: #E5EEFF;
+  --color-gray-200: #DCE5F3;
+  --color-gray-300: #C3D0E6;
+  --color-gray-400: #94A3B8;
+  --color-gray-500: #64748B;
+  --color-gray-600: #46556F;
+  --color-gray-700: #33415C;
+  --color-gray-800: #1E2B49;
+  --color-gray-900: #14213D;
+  --color-gray-950: #0B1530;
+  --color-zinc-50: #F5F8FF;
+  --color-zinc-100: #E5EEFF;
+  --color-zinc-200: #DCE5F3;
+  --color-zinc-300: #C3D0E6;
+  --color-zinc-400: #94A3B8;
+  --color-zinc-500: #64748B;
+  --color-zinc-600: #46556F;
+  --color-zinc-700: #33415C;
+  --color-zinc-800: #1E2B49;
+  --color-zinc-900: #14213D;
+  --color-zinc-950: #0B1530;
+  /* Shopyari maps some tokens through its own variables; point those at the hotel brand inside the wrapper too */
+  --primary: #003B97;
+  --primary-foreground: #FFFFFF;
+  --ring: #1E5BBF;
+  --app-font-heading: "Figtree", sans-serif;
+  font-family: "Figtree", system-ui, sans-serif;
+}
+
+
+
+@layer base {
+  /* Title Case across User, Hotel, and Admin (headings, labels, buttons, nav, and body texts).
+     Kept in @layer base so explicit utilities (uppercase, lowercase, normal-case) still win. */
+.zomzo-hotel,
+.zomzo-hotel h1,
+.zomzo-hotel h2,
+.zomzo-hotel h3,
+.zomzo-hotel h4,
+.zomzo-hotel h5,
+.zomzo-hotel h6,
+.zomzo-hotel .app-heading,
+.zomzo-hotel .app-heading--compact,
+.zomzo-hotel th,
+.zomzo-hotel label,
+.zomzo-hotel button,
+.zomzo-hotel [role="tab"],
+.zomzo-hotel nav a,
+.zomzo-hotel aside a {
+    text-transform: capitalize;
+  }
+
+  /* Never alter user-typed input values, dropdown options, or code snippets */
+.zomzo-hotel input,
+.zomzo-hotel textarea,
+.zomzo-hotel select,
+.zomzo-hotel option,
+.zomzo-hotel code,
+.zomzo-hotel pre {
+    text-transform: none;
+  }
+}
+
+/* Inside Shopyari's admin the hotel section reads like every other module: the admin font and normal
+   sentence case (explicit `uppercase` utilities still win, as above). */
+@layer base {
+.zomzo-hotel.zomzo-hotel-admin,
+.zomzo-hotel.zomzo-hotel-admin h1,
+.zomzo-hotel.zomzo-hotel-admin h2,
+.zomzo-hotel.zomzo-hotel-admin h3,
+.zomzo-hotel.zomzo-hotel-admin h4,
+.zomzo-hotel.zomzo-hotel-admin h5,
+.zomzo-hotel.zomzo-hotel-admin h6,
+.zomzo-hotel.zomzo-hotel-admin .app-heading,
+.zomzo-hotel.zomzo-hotel-admin .app-heading--compact,
+.zomzo-hotel.zomzo-hotel-admin th,
+.zomzo-hotel.zomzo-hotel-admin label,
+.zomzo-hotel.zomzo-hotel-admin button,
+.zomzo-hotel.zomzo-hotel-admin [role="tab"],
+.zomzo-hotel.zomzo-hotel-admin nav a,
+.zomzo-hotel.zomzo-hotel-admin aside a {
+    text-transform: none;
+  }
+}
+
+.zomzo-hotel.zomzo-hotel-admin {
+  --font-heading: inherit;
+  --app-font-heading: inherit;
+  --font-serif-display: inherit;
+  font-family: inherit;
+}
+
+/* Figtree heading system. The exact reference typeface is proprietary; this
+   is the free Google Fonts alternative requested for OviStays. */
+.zomzo-hotel h1,
+.zomzo-hotel h2,
+.zomzo-hotel h3,
+.zomzo-hotel h4,
+.zomzo-hotel h5,
+.zomzo-hotel h6 {
+  font-family: var(--font-heading);
+  font-optical-sizing: auto;
+  letter-spacing: -0.5px;
+}
+
+/* Shared style for primary page and section headings. Keeping this in one
+   place prevents individual pages from drifting apart typographically. */
+.zomzo-hotel .app-heading {
+  color: #14213D;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.zomzo-hotel .app-heading--compact {
+  color: #14213D;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.25px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 639px) {
+  .zomzo-hotel h1,
+.zomzo-hotel h2,
+.zomzo-hotel h3,
+.zomzo-hotel h4,
+.zomzo-hotel h5,
+.zomzo-hotel h6 {
+    letter-spacing: -0.4px;
+  }
+
+  .zomzo-hotel .app-heading {
+    font-size: 21px;
+    letter-spacing: -0.4px;
+  }
+
+  .zomzo-hotel .app-heading--compact {
+    font-size: 18px;
+    letter-spacing: -0.25px;
+  }
+}
+
+/* Admin panel: AdminLayout adds "admin-compact" to <html> to scale text down.
+   One knob: --admin-text-scale (1 = original size). */
+html.admin-compact .zomzo-hotel {
+  --admin-text-scale: 0.9;
+
+  --text-xs: calc(0.75rem * var(--admin-text-scale));
+  --text-sm: calc(0.875rem * var(--admin-text-scale));
+  --text-base: calc(1rem * var(--admin-text-scale));
+  --text-lg: calc(1.125rem * var(--admin-text-scale));
+  --text-xl: calc(1.25rem * var(--admin-text-scale));
+  --text-2xl: calc(1.5rem * var(--admin-text-scale));
+  --text-3xl: calc(1.875rem * var(--admin-text-scale));
+  --text-4xl: calc(2.25rem * var(--admin-text-scale));
+}
+
+html.admin-compact .zomzo-hotel {
+  font-size: calc(1rem * var(--admin-text-scale));
+}
+
+/* Preview of legal pages in the admin editor */
+.zomzo-hotel .legal-preview { color: #475569; line-height: 1.75; }
+.zomzo-hotel .legal-preview h1 { font-size: 1.5rem; font-weight: 700; color: #14213D; margin: 1.25rem 0 0.5rem; }
+.zomzo-hotel .legal-preview h2 { font-size: 1.25rem; font-weight: 700; color: #14213D; margin: 1.1rem 0 0.5rem; }
+.zomzo-hotel .legal-preview h3 { font-size: 1.1rem; font-weight: 600; color: #14213D; margin: 1rem 0 0.4rem; }
+.zomzo-hotel .legal-preview strong { color: #14213D; }
+.zomzo-hotel .legal-preview ul { list-style: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+.zomzo-hotel .legal-preview li { margin: 0.35rem 0; }
+/* Keep the app content fixed on mobile while preserving form input interaction. */
+.zomzo-hotel .app-content-protected {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+
+.zomzo-hotel .app-content-protected input,
+.zomzo-hotel .app-content-protected textarea,
+.zomzo-hotel .app-content-protected select,
+.zomzo-hotel .app-content-protected [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.zomzo-hotel .app-content-protected img,
+.zomzo-hotel .app-content-protected svg {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* Space under a bar fixed to the bottom of the screen. It is as tall as the phone's own bottom area (the gesture bar, or the
+   back / home / recents buttons) when the phone reports it, and never less than 0.5rem, so a tap on the bar can never land
+   on the system buttons. Unlayered on purpose: it wins over a bar's own py-* padding. */
+.zomzo-hotel .safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+}
+
+/* The host panel's bottom bar, inside the mobile app: the phone's buttons already sit below the page, so it needs only a small gap.
+   Only the host panel uses this; the guest app's bars keep the normal .safe-bottom space. */
+.in-app .zomzo-hotel .safe-bottom-host {
+  padding-bottom: 0.25rem;
+}
+
+/* Safe area space for mobile status bar / notch in Flutter WebView, PWA, or edge-to-edge Android */
+.zomzo-hotel .safe-top {
+  padding-top: max(env(safe-area-inset-top, 0px), 2.75rem);
+}
+@media (min-width: 768px) {
+  .zomzo-hotel .safe-top {
+    padding-top: 0;
+  }
+}
+
+/* Shift top toasts below mobile .safe-top padding / status bar on user and hotel views.
+   Sonner injects its own stylesheet at runtime (after this file) and sets its offsets inline, so a plain rule here loses;
+   !important keeps the toast below the status bar. index.jsx also passes the same gap as the Toaster's mobileOffset. */
+@media (max-width: 767px) {
+  /* (toast offsets for the standalone app removed: Shopyari places its own toasts) */
+}
+
+/* Phones: a fixed bottom bar would ride up on top of the keyboard, so it is hidden while a field is being typed in */
+@media (pointer: coarse) {
+  /* The page tells when the keyboard is really open (see useKeyboardState): closing the keyboard brings the bar back even if the field stays focused */
+html.kb-js.kb-open .zomzo-hotel .keyboard-hide {
+    display: none;
+  }
+  /* Browsers that cannot report the keyboard: fall back to "a field is focused" */
+html:not(.kb-js) .zomzo-hotel:has(textarea:focus, input:focus:not([type='checkbox'], [type='radio'], [type='file'], [type='button'], [type='submit'], [type='range'])) .keyboard-hide {
+    display: none;
+  }
+}
+
+
+/* ── auth screens (owner sign-in) ── */
+/* ==========================================================================
+   OviStays Centralized Auth Theme & Responsive Styles
+   Official Palette:
+     Primary:    #003B97
+     Hover:      #1E5BBF
+     Active:     #003B97
+     Light Blue: #E5EEFF
+     Soft Blue:  #F0F5FF
+     Background: #FFFFFF (Clean Pure White)
+     Black:      #14213D
+     White:      #FFFFFF
+     Muted Text: #64748B
+     Border:     #DCE5F3
+     Success:    #15803D
+     Danger:     #DC2626
+   ========================================================================== */
+.zomzo-hotel {
+  --color-primary: #003B97;
+  --color-primary-hover: #1E5BBF;
+  --color-primary-active: #003B97;
+  --color-light-blue: #E5EEFF;
+  --color-soft-blue: #F0F5FF;
+  --color-app-bg: #FFFFFF;
+  --color-card-bg: #FFFFFF;
+  --color-text-title: #14213D;
+  --color-text-muted: #64748B;
+  --color-border: #DCE5F3;
+  --color-success: #15803D;
+  --color-danger: #DC2626;
+  /* Legacy variable kept for existing component class names. */
+  --font-serif-display: var(--font-heading);
+}
+
+/* Compatibility class for existing components; it now resolves to Figtree. */
+.zomzo-hotel .font-serif-display {
+  font-family: var(--font-serif-display);
+}
+
+/* Background is Clean Pure White */
+.zomzo-hotel .auth-page-wrapper {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFFFFF;
+  width: 100%;
+}
+
+/* Mobile-First Frame (used for Welcome page and mobile view) */
+.zomzo-hotel .auth-card-frame {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: #FFFFFF;
+  position: relative;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+}
+
+/* Landscape Layout for Laptop / Desktop Screen */
+.zomzo-hotel .auth-landscape-wrapper {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  background-color: #FFFFFF;
+}
+
+/* Primary OviStays Button */
+.zomzo-hotel .btn-luxury-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 1rem;
+  min-height: 3rem;
+  padding: 0.95rem 1.5rem;
+  border-radius: 9999px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 8px 20px -3px rgba(0, 59, 151, 0.38);
+  cursor: pointer;
+  border: none;
+  outline: none;
+}
+
+.zomzo-hotel .btn-luxury-primary:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -3px rgba(40, 159, 232, 0.45);
+}
+
+.zomzo-hotel .btn-luxury-primary:active:not(:disabled) {
+  background-color: var(--color-primary-active);
+  transform: translateY(0);
+  box-shadow: 0 4px 12px -2px rgba(0, 59, 151, 0.35);
+}
+
+.zomzo-hotel .btn-luxury-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Centralized Input Field */
+.zomzo-hotel .auth-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: var(--color-soft-blue);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  transition: all 0.2s ease;
+}
+
+.zomzo-hotel .auth-input-wrapper:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(0, 59, 151, 0.22);
+  background-color: #FFFFFF;
+}
+
+.zomzo-hotel .auth-input {
+  flex: 1 1 0%;
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  background: transparent;
+  border: none;
+  outline: none;
+  /* 16px on mobile prevents iOS focus-zoom */
+  font-size: 1rem;
+  color: var(--color-text-title);
+  padding: 0.85rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .zomzo-hotel .auth-input {
+    font-size: 0.95rem;
+  }
+}
+
+.zomzo-hotel .auth-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* Social Login Button */
+.zomzo-hotel .auth-social-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.zomzo-hotel .auth-social-circle:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 59, 151, 0.2);
+}
+
+/* Circular Icon Badge for Headers */
+.zomzo-hotel .auth-header-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 0.75rem auto;
+  box-shadow: 0 8px 20px rgba(0, 59, 151, 0.35);
+}
+
+/* OTP 6-Digit Box */
+.zomzo-hotel .otp-digit-box {
+  width: 46px;
+  height: 52px;
+  border-radius: 12px;
+  background-color: var(--color-soft-blue);
+  border: 1.5px solid var(--color-border);
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--color-text-title);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.zomzo-hotel .otp-digit-box:focus {
+  border-color: var(--color-primary);
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(0, 59, 151, 0.25);
+  transform: scale(1.05);
+}
+
+/* Wavy organic bottom mask for Hero (Mobile) */
+.zomzo-hotel .hero-wavy-svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  display: block;
+  fill: #FFFFFF;
+  z-index: 10;
+  pointer-events: none;
+}
