@@ -54,7 +54,7 @@ const ACTIVITY_GROUPS = [
     source: "food",
     moduleKey: "food",
     home: "/food/user",
-    title: "Food",
+    title: "Zomzo Food",
     links: [
       { label: "Food orders", icon: UtensilsCrossed, to: "/food/user/orders" },
       { label: "Table bookings", icon: ClipboardList, to: "/food/user/bookings" },
@@ -66,7 +66,7 @@ const ACTIVITY_GROUPS = [
     source: "quick",
     moduleKey: "quickCommerce",
     home: "/quick",
-    title: "Groceries",
+    title: "Zomzo Grocery",
     links: [
       { label: "Grocery orders", icon: ShoppingBasket, to: "/quick/orders" },
       { label: "Grocery transactions", icon: ReceiptText, to: "/quick/transactions" },
@@ -78,7 +78,7 @@ const ACTIVITY_GROUPS = [
     source: "taxi",
     moduleKey: "taxi",
     home: "/taxi",
-    title: "Taxi",
+    title: "Zomzo Rides",
     links: [
       { label: "My rides", icon: Car, to: "/taxi/rides" },
       { label: "Taxi wallet", icon: Wallet, to: "/taxi/profile/wallet" },
@@ -109,7 +109,7 @@ const ACTIVITY_GROUPS = [
     source: "services",
     moduleKey: "serviceProvider",
     home: "/services",
-    title: "Home Services",
+    title: "Zomzo Home Services",
     links: [
       { label: "My bookings", icon: Wrench, to: "/services/my-bookings" },
       { label: "My ratings", icon: Star, to: "/services/my-rating" },

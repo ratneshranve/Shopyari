@@ -40,7 +40,7 @@ const MODULE_ITEMS = [
   {
     id: "food",
     moduleKey: "food",
-    title: "Food Delivery",
+    title: "Zomzo Food",
     tagline: "Order top meals",
     path: "/food/user",
     icon: UtensilsCrossed,
@@ -50,7 +50,7 @@ const MODULE_ITEMS = [
   {
     id: "quickCommerce",
     moduleKey: "quickCommerce",
-    title: "Quick Commerce",
+    title: "Zomzo Grocery",
     tagline: "10 Min Groceries",
     path: "/quick",
     icon: ShoppingBag,
@@ -70,7 +70,7 @@ const MODULE_ITEMS = [
   {
     id: "taxi",
     moduleKey: "taxi",
-    title: "Taxi & Rides",
+    title: "Zomzo Rides",
     tagline: "Cabs & Auto Rides",
     path: "/taxi",
     icon: CarTaxiFront,
@@ -80,7 +80,7 @@ const MODULE_ITEMS = [
   {
     id: "serviceProvider",
     moduleKey: "serviceProvider",
-    title: "Home Services",
+    title: "Zomzo Home Services",
     tagline: "Repair & Maintenance",
     path: "/services",
     icon: Wrench,

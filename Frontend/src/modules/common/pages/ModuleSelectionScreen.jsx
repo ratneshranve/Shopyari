@@ -1,3 +1,5 @@
+import useBrand from "@/modules/common/hooks/useBrand";
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -61,7 +63,7 @@ const ALL_MODULE_DEFINITIONS = [
   {
     id: "serviceProvider",
     moduleKey: "serviceProvider",
-    title: "Home Services",
+    title: "Zomzo Home Services",
     tagline: "Repairs & Experts",
     path: "/services",
     image: unsplash("1621905251189-08b45d6a269e"),
@@ -77,7 +79,7 @@ const ALL_MODULE_DEFINITIONS = [
   {
     id: "food",
     moduleKey: "food",
-    title: "Food Delivery",
+    title: "Zomzo Food",
     tagline: "Restaurants near you",
     path: "/food/user",
     image: foodCardImage,
@@ -85,7 +87,7 @@ const ALL_MODULE_DEFINITIONS = [
   {
     id: "quickCommerce",
     moduleKey: "quickCommerce",
-    title: "Groceries",
+    title: "Zomzo Grocery",
     tagline: "Daily essentials",
     path: "/quick",
     image: groceriesCardImage,
@@ -93,7 +95,7 @@ const ALL_MODULE_DEFINITIONS = [
   {
     id: "taxi",
     moduleKey: "taxi",
-    title: "Taxi",
+    title: "Zomzo Rides",
     tagline: "Cabs & autos",
     path: "/taxi",
     image: taxiCardImage,
@@ -138,7 +140,20 @@ const SectionHeader = ({ title, actionLabel, onAction }) => (
   </div>
 );
 
+/** The app name from App Settings as the header logo: the last word of a multi-word name in gold. */
+function BrandWordmark({ name, gold }) {
+  const words = String(name || "").trim().split(/\s+/);
+  const last = words.length > 1 ? words.pop() : "";
+  return (
+    <span className="brand-wordmark block text-[26px] font-extrabold leading-none tracking-tight">
+      {words.join(" ")}
+      {last && <> <span style={{ color: gold }}>{last}</span></>}
+    </span>
+  );
+}
+
 export default function ModuleSelectionScreen() {
+  const brand = useBrand();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { modules: enabledModules, loading: modulesLoading } = useEnabledModules();
@@ -205,9 +220,7 @@ export default function ModuleSelectionScreen() {
         >
           <div className="flex items-center justify-between gap-2">
             <button type="button" onClick={() => navigate("/modules")} className="min-w-0 text-left">
-              <span className="block text-[26px] font-extrabold leading-none tracking-tight">
-                SMS<span style={{ color: GOLD }}>PRO</span>
-              </span>
+              <BrandWordmark name={brand.name} gold={GOLD} />
               <span className="mt-1 block whitespace-nowrap text-[7px] font-medium uppercase tracking-[0.22em]" style={{ color: INK_SOFT }}>
                 Your needs. Our services.
               </span>

@@ -1,3 +1,5 @@
+import useBrand from "@/modules/common/hooks/useBrand";
+import { getCompanyName } from "@/modules/common/utils/businessSettings";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -55,7 +57,20 @@ const VENDOR_APPS = [
   },
 ];
 
+/** The app name from App Settings as the header logo: the last word of a multi-word name in gold. */
+function BrandWordmark({ name, gold }) {
+  const words = String(name || "").trim().split(/\s+/);
+  const last = words.length > 1 ? words.pop() : "";
+  return (
+    <span className="brand-wordmark block text-[26px] font-extrabold leading-none tracking-tight">
+      {words.join(" ")}
+      {last && <> <span style={{ color: gold }}>{last}</span></>}
+    </span>
+  );
+}
+
 export default function VendorAppsScreen() {
+  const brand = useBrand();
   const navigate = useNavigate();
 
   return (
@@ -65,9 +80,7 @@ export default function VendorAppsScreen() {
           className="sticky top-0 z-40 px-4 pb-3 pt-4 backdrop-blur"
           style={{ backgroundColor: `color-mix(in srgb, ${PAPER} 95%, transparent)` }}
         >
-          <span className="block text-[26px] font-extrabold leading-none tracking-tight">
-            SMS<span style={{ color: GOLD }}>PRO</span>
-          </span>
+          <BrandWordmark name={brand.name} gold={GOLD} />
           <span className="mt-1 block whitespace-nowrap text-[7px] font-medium uppercase tracking-[0.22em]" style={{ color: INK_SOFT }}>
             Partner apps
           </span>
