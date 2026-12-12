@@ -58,7 +58,7 @@ export default function MasterLandingPage() {
             <div className="w-11 h-11 bg-gradient-to-br from-red-500 to-rose-500 rounded-xl flex items-center justify-center font-black text-2xl text-white shadow-lg shadow-orange-500/20 group-hover:scale-105 transition-transform">
               A
             </div>
-            <span className="text-2xl font-black tracking-tighter italic bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-700">DUKAANWALLAH</span>
+            <span className="text-2xl font-black tracking-tighter italic bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-700 brand-wordmark">{getCompanyName().toUpperCase()}</span>
           </div>
 
           <button

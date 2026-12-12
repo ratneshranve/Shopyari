@@ -210,7 +210,7 @@ export default function AdminLogin() {
             <ShieldCheck className="h-8 w-8 text-white" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight">{companyName || 'Administration'}</h2>
+            <h2 className="brand-wordmark text-xl font-bold tracking-tight">{companyName || getCompanyName()}</h2>
             <p className="text-xs text-neutral-400 uppercase tracking-wider font-semibold">Secure Portal</p>
           </div>
         </div>
@@ -246,7 +246,7 @@ export default function AdminLogin() {
             <div className="p-1.5 bg-neutral-900 rounded-lg">
               <ShieldCheck className="h-5 w-5 text-white" />
             </div>
-            <span className="font-bold text-lg">{companyName || 'Admin'}</span>
+            <span className="brand-wordmark font-bold text-lg">{companyName || getCompanyName()}</span>
           </div>
         </div>
 

@@ -117,7 +117,7 @@ const MyPlan = () => {
             {/* Logo and Titles overlay */}
             <div className="absolute bottom-3 left-6 right-6 text-center">
               <div className="flex items-center justify-center gap-1.5 mb-1.5">
-                <span className="text-xl font-black tracking-wider text-[#FF6A00] uppercase" style={{ fontFamily: "'Outfit', sans-serif" }}>{config.brandName || `${__hsBrandName()}`}</span>
+                <span className="brand-wordmark text-xl font-black tracking-wider text-[#FF6A00] uppercase" style={{ fontFamily: "'Outfit', sans-serif" }}>{config.brandName || `${__hsBrandName()}`}</span>
               </div>
               <h2 className="text-lg font-black text-gray-950 leading-tight" style={{ fontFamily: "'Outfit', sans-serif" }}>{config.title || 'Premium Membership Plans'}</h2>
               <p className="text-[11px] font-semibold text-gray-600 mt-1 max-w-xs mx-auto leading-normal">{config.subtitle || 'Unlock exclusive savings and free doorstep services.'}</p>

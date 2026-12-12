@@ -193,7 +193,7 @@ export default function SuperAppPortal() {
           className="text-4xl sm:text-5xl md:text-7xl font-black text-[#1A202C] tracking-tight leading-[0.95]"
         >
           Welcome to <br />
-          <span className={`text-transparent bg-clip-text bg-gradient-to-r from-primary-orange via-red-400 to-primary-orange bg-[length:200%_auto] block mt-1 sm:mt-2 ${isNativeLikeShell ? "" : "animate-gradient"}`}>{companyName}</span>
+          <span className={`text-transparent bg-clip-text bg-gradient-to-r from-primary-orange via-red-400 to-primary-orange bg-[length:200%_auto] block mt-1 sm:mt-2 brand-wordmark ${isNativeLikeShell ? "" : "animate-gradient"}`}>{companyName || getCompanyName()}</span>
         </motion.h1>
 
         <motion.p 

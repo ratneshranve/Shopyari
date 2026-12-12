@@ -197,8 +197,8 @@ export default function DesktopNavbar({ showLogo = true }) {
                                             }}
                                         />
                                     ) : (
-                                        <span className="text-xl font-bold text-gray-900 dark:text-white">
-                                          {companyName || "Appzeto"}
+                                        <span className="brand-wordmark text-xl font-bold text-gray-900 dark:text-white">
+                                          {companyName || getCompanyName()}
                                         </span>
                                     )}
                                 </Link>

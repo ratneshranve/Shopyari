@@ -6,6 +6,8 @@ import {
   invalidateImageStorageProviderCache,
 } from "../../../services/cloudinary.service.js";
 import { ValidationError } from "../../../core/auth/errors.js";
+import { FONT_OPTIONS as BRAND_FONTS } from "../services/appTheme.service.js";
+import { invalidateBrand } from "../../../core/brand/brand.service.js";
 import {
   assertAtLeastOneModuleEnabled,
   cleanModulesForResponse,

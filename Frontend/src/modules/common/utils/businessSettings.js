@@ -8,6 +8,77 @@ import { API_ENDPOINTS } from "@/services/api/config";
 import { searchAPI } from "@/services/api";
 
 const SETTINGS_KEY = 'global_business_settings';
+
+/** Shown until the app name set in the developer panel (App Settings) has loaded. */
+export const DEFAULT_BRAND_NAME = 'Shopyari';
+
+const LOGO_FONT_STYLE_ID = 'brand-logo-font';
+
+/** Loads one Google Font family once. */
+const loadGoogleFont = (name) => {
+  const linkId = `brand-font-link-${name.replace(/\s+/g, '-').toLowerCase()}`;
+  if (document.getElementById(linkId)) return;
+  const link = document.createElement('link');
+  link.id = linkId;
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, '+')}:wght@300;400;500;600;700;800;900&display=swap`;
+  document.head.appendChild(link);
+};
+
+/**
+ * Logo font from the developer panel (App Settings > Logo font): the font of the app name wherever it is shown as the
+ * logo (elements with the `brand-wordmark` class). '' = each screen's own wordmark font.
+ */
+export const applyLogoFont = (family) => {
+  if (typeof document === 'undefined') return;
+  const name = String(family || '').trim().replace(/['";{}<>\\]/g, '');
+  const root = document.documentElement;
+  let tag = document.getElementById(LOGO_FONT_STYLE_ID);
+  if (!name) {
+    tag?.remove();
+    root.classList.remove('has-logo-font');
+    return;
+  }
+  loadGoogleFont(name);
+  if (!tag) {
+    tag = document.createElement('style');
+    tag.id = LOGO_FONT_STYLE_ID;
+    document.head.appendChild(tag);
+  }
+  tag.textContent = `:root{--brand-logo-font:'${name}', system-ui, sans-serif;}`;
+  root.classList.add('has-logo-font');
+};
+
+const FONT_STYLE_ID = 'brand-font-defaults';
+
+/**
+ * App font from the developer panel (App Settings > App font): the default font of every app. Set as stylesheet
+ * variables, so an app's own App Theme font (inline on <html>) still wins. '' = the built-in fonts.
+ */
+export const applyBrandFont = (family) => {
+  if (typeof document === 'undefined') return;
+  const name = String(family || '').trim().replace(/['";{}<>\\]/g, '');
+  let tag = document.getElementById(FONT_STYLE_ID);
+  if (!name) {
+    tag?.remove();
+    return;
+  }
+  const linkId = `brand-font-link-${name.replace(/\s+/g, '-').toLowerCase()}`;
+  if (!document.getElementById(linkId)) {
+    const link = document.createElement('link');
+    link.id = linkId;
+    link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, '+')}:wght@300;400;500;600;700;800;900&display=swap`;
+    document.head.appendChild(link);
+  }
+  if (!tag) {
+    tag = document.createElement('style');
+    tag.id = FONT_STYLE_ID;
+    document.head.appendChild(tag);
+  }
+  const stack = `'${name}', system-ui, -apple-system, sans-serif`;
+  tag.textContent = `:root{--app-font-body:${stack};--app-font-heading:${stack};--font-poppins:${stack};--font-outfit:${stack};}`;
+};
 let currentAppType = 'user'; // Default to user app
 
 /**
@@ -62,6 +133,8 @@ export const updateThemeColor = (color) => {
 if (cachedSettings) {
   setTimeout(() => {
     updateTitle(cachedSettings.companyName);
+    applyBrandFont(cachedSettings.fontFamily);
+    applyLogoFont(cachedSettings.brandFontFamily);
     updateThemeColor(cachedSettings.themeColor);
     // Also apply favicon if we have it
     const favicon = getAppFavicon(currentAppType);
@@ -102,6 +175,10 @@ export const loadBusinessSettings = async () => {
         
         updateTitle(settings.companyName);
         updateThemeColor(settings.themeColor);
+        applyBrandFont(settings.fontFamily);
+        applyLogoFont(settings.brandFontFamily);
+        // Screens showing the name/logo follow a change made elsewhere (e.g. in the developer panel).
+        if (changed) window.dispatchEvent(new CustomEvent('businessSettingsUpdated', { detail: settings }));
         
         // Auto update favicon based on current app type
         const favicon = getAppFavicon(currentAppType);
@@ -171,6 +248,8 @@ export const setCachedSettings = (settings) => {
     
     updateTitle(settings.companyName);
     updateThemeColor(settings.themeColor);
+    applyBrandFont(settings.fontFamily);
+    applyLogoFont(settings.brandFontFamily);
     
     // Auto update favicon based on current app type
     const favicon = getAppFavicon(currentAppType);

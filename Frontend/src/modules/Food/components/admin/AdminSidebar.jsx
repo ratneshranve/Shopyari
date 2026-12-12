@@ -1219,8 +1219,8 @@ export default function AdminSidebar({
                       }}
                     />
                   ) : (
-                    <span className="text-sm font-bold text-[#1A1A1A] px-2 truncate">
-                      {companyName || "Appzeto"}
+                    <span className="brand-wordmark text-sm font-bold text-[#1A1A1A] px-2 truncate">
+                      {companyName || getCompanyName()}
                     </span>
                   )}
                 </div>

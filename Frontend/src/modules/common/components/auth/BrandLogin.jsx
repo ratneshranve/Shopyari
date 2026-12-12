@@ -40,7 +40,7 @@ export const LOGIN_THEMES = {
 export function BrandWordmark({ name = "", className = "", baseClass = "text-slate-900", accentClass }) {
   const match = /^(.*?)(pro)$/i.exec(name.trim())
   return (
-    <span className={`font-extrabold tracking-[0.12em] uppercase ${className}`}>
+    <span className={`brand-wordmark font-extrabold tracking-[0.12em] uppercase ${className}`}>
       {match ? (
         <>
           <span className={baseClass}>{match[1]}</span>

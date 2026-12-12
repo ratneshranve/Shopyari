@@ -276,8 +276,8 @@ export default function RestaurantSignupEmail() {
               </div>
             )}
             <div className="flex flex-col items-start">
-              <span className="text-2xl font-bold tracking-wide text-primary-orange">
-                {companyName}
+              <span className="brand-wordmark text-2xl font-bold tracking-wide text-primary-orange">
+                {companyName || getCompanyName()}
               </span>
               <span className="text-xs font-medium text-gray-500">
                 Restaurant Panel

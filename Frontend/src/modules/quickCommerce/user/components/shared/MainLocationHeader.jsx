@@ -657,7 +657,7 @@ const MainLocationHeader = ({
               <div className="flex items-center gap-4 lg:gap-8">
                 <div onClick={goHome} className="flex items-center gap-3 cursor-pointer group shrink-0">
                   <div className="group-hover:scale-110 transition-all duration-300 drop-shadow-[0_2px_8px_rgba(255,255,255,0.2)]">
-                    {logoUrl ? <img src={logoUrl} onError={handleLogoError} alt={`${appName} Logo`} className="h-10 w-auto object-contain" /> : <span className="text-lg font-black text-white">{appName}</span>}
+                    {logoUrl ? <img src={logoUrl} onError={handleLogoError} alt={`${appName} Logo`} className="h-10 w-auto object-contain" /> : <span className="brand-wordmark text-lg font-black text-white">{appName}</span>}
                   </div>
                 </div>
 
@@ -874,7 +874,7 @@ const MainLocationHeader = ({
                   <div className="flex items-center gap-4 lg:gap-6 flex-1 shrink-0">
                     <div onClick={goHome} className="flex items-center gap-3 cursor-pointer group shrink-0">
                       <div className="group-hover:scale-110 transition-all duration-300 drop-shadow-[0_2px_8px_rgba(255,255,255,0.2)]">
-                        {logoUrl ? <img src={logoUrl} onError={handleLogoError} alt={`${appName} Logo`} className="h-10 w-auto object-cover rounded-xl" /> : <span className="text-lg font-black text-white">{appName}</span>}
+                        {logoUrl ? <img src={logoUrl} onError={handleLogoError} alt={`${appName} Logo`} className="h-10 w-auto object-cover rounded-xl" /> : <span className="brand-wordmark text-lg font-black text-white">{appName}</span>}
                       </div>
                     </div>
 

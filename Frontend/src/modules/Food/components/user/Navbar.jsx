@@ -125,8 +125,8 @@ export default function Navbar() {
                 }}
               />
             ) : (
-              <span className="text-sm sm:text-base md:text-lg font-bold text-gray-900">
-                {companyName || "Appzeto"}
+              <span className="brand-wordmark text-sm sm:text-base md:text-lg font-bold text-gray-900">
+                {companyName || getCompanyName()}
               </span>
             )}
           </Link>

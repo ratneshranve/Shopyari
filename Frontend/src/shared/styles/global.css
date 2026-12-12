@@ -732,3 +732,10 @@ html.admin-poppins .leaflet-popup-content,
 html.admin-poppins .leaflet-tooltip {
   font-family: inherit;
 }
+
+/* Logo font (developer panel > App Settings): the app name wherever it is shown as the logo. Only while one is set,
+   so each wordmark keeps its own font otherwise. */
+html.has-logo-font .brand-wordmark,
+html.has-logo-font .brand-wordmark * {
+  font-family: var(--brand-logo-font) !important;
+}

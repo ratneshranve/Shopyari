@@ -216,8 +216,8 @@ export default function DeliverySignup() {
               <Truck className="h-6 w-6" />
             </div>
             <div className="flex flex-col items-start">
-              <span className="text-2xl font-bold tracking-wide text-red-600">
-                {companyName}
+              <span className="brand-wordmark text-2xl font-bold tracking-wide text-red-600">
+                {companyName || getCompanyName()}
               </span>
               <span className="text-xs font-medium text-gray-500">
                 Delivery Partner

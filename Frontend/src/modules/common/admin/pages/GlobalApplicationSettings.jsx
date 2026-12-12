@@ -15,6 +15,7 @@ import { setCachedSettings } from "@/modules/common/utils/businessSettings";
 import { cn } from "@/lib/utils";
 import { compressImage } from "@/shared/utils/imageCompression";
 import { getImageUrl } from "@/shared/utils/getImageUrl";
+import { FONT_OPTIONS, ensureFontLoaded } from "@/shared/theme/appThemes";
 
 const SectionCard = ({ title, children, id, className = '' }) => (
   <div className={cn("bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-8", className)} id={id}>
@@ -59,6 +60,63 @@ const InputField = ({ label, name, value, onChange, placeholder, info, maxLength
           <span className="text-[11px] bg-[#00BFA5] text-white px-2 py-0.5 rounded font-bold">{value || info.default}</span>
         </div>
       )}
+    </div>
+  );
+};
+
+/** App font for every app (developer panel > App Settings). An app's own App Theme font still wins. */
+const FontField = ({ value, onChange, appName }) => {
+  useEffect(() => { if (value) ensureFontLoaded(value); }, [value]);
+  return (
+    <div className="space-y-1 md:col-span-2">
+      <label className="block text-xs font-semibold text-gray-500 mb-1.5">App Font</label>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <select
+          value={value || ""}
+          onChange={(e) => onChange("fontFamily", e.target.value)}
+          className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-colors shadow-sm"
+        >
+          <option value="">Built-in fonts (no change)</option>
+          {FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}
+        </select>
+        <div
+          className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-gray-800"
+          style={value ? { fontFamily: `'${value}', system-ui, sans-serif` } : undefined}
+        >
+          <span className="text-lg font-bold">{appName || "Shopyari"}</span>
+          <span className="ml-2 text-sm">The quick brown fox jumps over the lazy dog</span>
+        </div>
+      </div>
+      <p className="text-[12px] text-gray-500">Used in the customer, delivery, restaurant, seller and admin apps. An app with its own font in App Theme keeps that font.</p>
+    </div>
+  );
+};
+
+/** Logo font (developer panel > App Settings): the app name wherever it is shown as the logo (wordmark). */
+const LogoFontField = ({ value, onChange, appName }) => {
+  useEffect(() => { if (value) ensureFontLoaded(value); }, [value]);
+  return (
+    <div className="space-y-1 md:col-span-2">
+      <label className="block text-xs font-semibold text-gray-500 mb-1.5">Logo Font (app name)</label>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <select
+          value={value || ""}
+          onChange={(e) => onChange("brandFontFamily", e.target.value)}
+          className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-800 bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-colors shadow-sm"
+        >
+          <option value="">Built-in logo fonts (no change)</option>
+          {FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}
+        </select>
+        <div className="flex items-center rounded-lg border border-gray-200 bg-gray-50 px-4 py-2">
+          <span
+            className="text-2xl font-extrabold tracking-wide text-gray-900"
+            style={value ? { fontFamily: `'${value}', system-ui, sans-serif` } : undefined}
+          >
+            {appName || "Shopyari"}
+          </span>
+        </div>
+      </div>
+      <p className="text-[12px] text-gray-500">The app name where it appears as the logo: login screens, navbars, sidebars and footers, and the letter shown when no logo image is uploaded.</p>
     </div>
   );
 };
@@ -142,6 +200,8 @@ const GlobalApplicationSettings = ({ logoOnly = false }) => {
   const [formData, setFormData] = useState({
     companyName: "",
     themeColor: "#0a0a0a",
+    fontFamily: "",
+    brandFontFamily: "",
     email: "",
     phoneNumber: "",
     address: "",
@@ -158,6 +218,8 @@ const GlobalApplicationSettings = ({ logoOnly = false }) => {
         setFormData({
           companyName: settings.companyName || "",
           themeColor: settings.themeColor || "#0a0a0a",
+          fontFamily: settings.fontFamily || "",
+          brandFontFamily: settings.brandFontFamily || "",
           email: settings.email || "",
           phoneNumber: settings.phone?.number || "",
           address: settings.address || "",
@@ -236,6 +298,8 @@ const GlobalApplicationSettings = ({ logoOnly = false }) => {
       const dataToSend = {
         companyName: formData.companyName.trim(),
         themeColor: formData.themeColor,
+        fontFamily: formData.fontFamily || "",
+        brandFontFamily: formData.brandFontFamily || "",
         email: formData.email.trim(),
         phoneNumber: formData.phoneNumber.trim(),
         address: formData.address.trim(),
@@ -349,6 +413,8 @@ const GlobalApplicationSettings = ({ logoOnly = false }) => {
             <InputField label="Support Email" name="email" value={formData.email} onChange={handleChange} placeholder="[EMAIL_ADDRESS]" maxLength={255} />
             <InputField label="Support Phone" name="phoneNumber" value={formData.phoneNumber} onChange={handleChange} placeholder="0000000000" maxLength={15} />
             <InputField label="Office Address" name="address" value={formData.address} onChange={handleChange} placeholder="Main Street, NY" maxLength={500} />
+            <FontField value={formData.fontFamily} onChange={handleChange} appName={formData.companyName} />
+            <LogoFontField value={formData.brandFontFamily} onChange={handleChange} appName={formData.companyName} />
           </div>
         </SectionCard>
 
