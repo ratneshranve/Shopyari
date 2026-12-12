@@ -3,7 +3,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Loader from "@/modules/Food/components/Loader";
 import ContractorProtectedRoute from "./components/ContractorProtectedRoute";
 
-const Login = React.lazy(() => import("./pages/Login"));
 const Register = React.lazy(() => import("./pages/Register"));
 const Status = React.lazy(() => import("./pages/Status"));
 const Dashboard = React.lazy(() => import("./pages/Dashboard"));
@@ -23,7 +22,8 @@ export default function ContractorRoutes() {
     <Suspense fallback={<Loader />}>
       <Routes>
         <Route index element={<Navigate to="/contractor/login" replace />} />
-        <Route path="login" element={<Login />} />
+        {/* Sign-in is the shared vendor login */}
+        <Route path="login" element={<Navigate to="/vendor/login?role=contractor" replace />} />
         <Route
           path="register"
           element={

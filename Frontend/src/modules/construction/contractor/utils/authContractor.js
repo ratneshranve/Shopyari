@@ -16,6 +16,14 @@ export const CONTRACTOR_AUTH_MODULE = "contractor";
 export const CONTRACTOR_LOGIN_PATH = "/contractor/login";
 export const CONTRACTOR_PENDING_PHONE_KEY = "contractor_pendingPhone";
 
+/** Where a contractor belongs based on how far their registration has got. */
+export const landingPathForContractor = (contractor) => {
+  const status = String(contractor?.status || "").toLowerCase();
+  if (status === "approved") return "/contractor/dashboard";
+  if (status === "pending_approval") return "/contractor/status";
+  return "/contractor/register";
+};
+
 export function isContractorAuthenticated() {
   return isModuleAuthenticated(CONTRACTOR_AUTH_MODULE);
 }

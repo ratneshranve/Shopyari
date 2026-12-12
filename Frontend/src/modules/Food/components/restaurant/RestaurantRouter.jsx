@@ -9,8 +9,6 @@ import RestaurantLayout from "./RestaurantLayout"
 
 // Auth pages
 const Welcome              = lazy(() => import("@food/pages/restaurant/auth/Welcome"))
-const Login                = lazy(() => import("@food/pages/restaurant/auth/Login"))
-const OTP                  = lazy(() => import("@food/pages/restaurant/auth/OTP"))
 const Signup               = lazy(() => import("@food/pages/restaurant/auth/Signup"))
 const ForgotPassword       = lazy(() => import("@food/pages/restaurant/auth/ForgotPassword"))
 const VerificationPending  = lazy(() => import("@food/pages/restaurant/auth/VerificationPending"))
@@ -82,9 +80,10 @@ export default function RestaurantRouter() {
         <Routes>
           {/* ── Auth routes (no layout) ─────────────────────────── */}
           <Route path="welcome"        element={<AuthPageGuard module="restaurant" home="/food/restaurant"><Welcome /></AuthPageGuard>} />
-          <Route path="login"          element={<AuthPageGuard module="restaurant" home="/food/restaurant"><Login /></AuthPageGuard>} />
-          <Route path="auth/sign-in"   element={<AuthPageGuard module="restaurant" home="/food/restaurant"><Login /></AuthPageGuard>} />
-          <Route path="otp"            element={<AuthPageGuard module="restaurant" home="/food/restaurant"><OTP /></AuthPageGuard>} />
+          {/* Sign-in is the shared vendor login */}
+          <Route path="login"          element={<Navigate to="/vendor/login?role=restaurant" replace />} />
+          <Route path="auth/sign-in"   element={<Navigate to="/vendor/login?role=restaurant" replace />} />
+          <Route path="otp"            element={<Navigate to="/vendor/login?role=restaurant" replace />} />
           <Route path="signup"         element={<AuthPageGuard module="restaurant" home="/food/restaurant"><Signup /></AuthPageGuard>} />
           <Route path="forgot-password"element={<AuthPageGuard module="restaurant" home="/food/restaurant"><ForgotPassword /></AuthPageGuard>} />
           <Route path="pending-verification" element={<VerificationPending />} />

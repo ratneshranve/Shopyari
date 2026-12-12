@@ -23,14 +23,17 @@ const VendorSignup = () => {
   };
 
   const [formData, setFormData] = useState(() => {
-    let initial = { name: '', phone: '', alternatePhone: '', professionIds: [], referralCode: '' };
+    // The number typed on the vendor login (/vendor/login) arrives in the route state
+    const handedPhone = String(location.state?.phone || '').replace(/\D/g, '').slice(-10);
+    const empty = { name: '', phone: handedPhone, alternatePhone: '', professionIds: [], referralCode: '' };
     try {
       const saved = hsSession.getItem('vendorSignupDraft');
-      return saved ? JSON.parse(saved) : { name: '', phone: '', alternatePhone: '', professionIds: [], referralCode: '' };
+      const draft = saved ? JSON.parse(saved) : null;
+      if (!draft) return empty;
+      return handedPhone && !draft.phone ? { ...draft, phone: handedPhone } : draft;
     } catch {
-      return { name: '', phone: '', alternatePhone: '', professionIds: [], referralCode: '' };
+      return empty;
     }
-    return initial;
   });
   const [professions, setProfessions] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -174,8 +177,8 @@ const VendorSignup = () => {
   };
 
   const handleVerifyOtp = async () => {
-    if (!otpCode || otpCode.length !== 6) {
-      showError('Please enter the 6-digit OTP');
+    if (!otpCode || otpCode.length < 4) {
+      showError('Please enter the OTP');
       return;
     }
     setVerifyingOtp(true);
@@ -438,13 +441,13 @@ const VendorSignup = () => {
                         maxLength={6}
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="Enter 6-digit OTP"
+                        placeholder="Enter OTP"
                         className="flex-1 px-4 py-2.5 rounded-2xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-[#FF6A00] focus:ring-1 focus:ring-[#FF6A00] transition-all"
                       />
                       <button
                         type="button"
                         onClick={handleVerifyOtp}
-                        disabled={verifyingOtp || otpCode.length !== 6}
+                        disabled={verifyingOtp || otpCode.length < 4}
                         className="px-4 rounded-2xl bg-[#FF6A00] text-white text-xs font-bold whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
                       >
                         {verifyingOtp ? '...' : 'Submit'}

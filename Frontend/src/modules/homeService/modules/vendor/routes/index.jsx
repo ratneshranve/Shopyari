@@ -1,5 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from '../../../lib/router';
+// Plain react-router Navigate: the shared vendor login is outside Home Service's path mapping
+import { Navigate as OuterNavigate } from 'react-router-dom';
 import PageTransition from '../components/common/PageTransition';
 import BottomNav from '../components/layout/BottomNav';
 import ErrorBoundary from '../components/common/ErrorBoundary';
@@ -56,7 +58,6 @@ const lazyLoad = (importFunc) => {
 };
 
 // Lazy load vendor pages for code splitting
-const Login = lazyLoad(() => import('../pages/login'));
 const Signup = lazyLoad(() => import('../pages/signup'));
 const PendingApproval = lazyLoad(() => import('../pages/PendingApproval'));
 const SubscriptionSelection = lazyLoad(() => import('../pages/Subscription/SubscriptionSelection'));
@@ -132,7 +133,8 @@ const VendorRoutes = () => {
           <PageTransition>
             <Routes>
               {/* Public routes */}
-              <Route path="/login" element={<PublicRoute userType="vendor"><Login /></PublicRoute>} />
+              {/* Sign-in is the shared vendor login */}
+              <Route path="/login" element={<OuterNavigate to="/vendor/login?role=homeService" replace />} />
               <Route path="/signup" element={<PublicRoute userType="vendor"><Signup /></PublicRoute>} />
               <Route path="pending-approval" element={<PendingApproval />} />
               <Route path="policy-consent" element={<PrivacyPolicyConsent />} />

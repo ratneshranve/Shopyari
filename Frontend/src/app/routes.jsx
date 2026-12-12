@@ -12,10 +12,8 @@ import { ProfileProvider } from '@food/context/ProfileContext'
 import RoleGuard from '@core/guards/RoleGuard'
 import { AuthPageGuard } from '@core/guards/RouteGuard'
 import { UserRole } from '@core/constants/roles'
-import SellerAuthPage from '../modules/seller/pages/Auth'
 import ModuleAccessGuard from '@/modules/common/components/ModuleAccessGuard'
 import ModuleSelectionScreen from '@/modules/common/pages/ModuleSelectionScreen'
-import VendorAppsScreen from '@/modules/common/pages/VendorAppsScreen'
 import GlobalProfileRedirect from '@/modules/common/components/GlobalProfileRedirect'
 import { useEnabledModules } from '@/modules/common/hooks/useEnabledModules'
 import { getFirstEnabledModulePath } from '@/modules/common/utils/enabledModules'
@@ -51,6 +49,7 @@ const ConstructionSiteQuotationDetail = lazy(() => import('../modules/constructi
 const ConstructionMyProjects = lazy(() => import('../modules/construction/user/pages/MyProjects'))
 const ConstructionProjectDetail = lazy(() => import('../modules/construction/user/pages/ProjectDetail'))
 const ContractorApp = lazy(() => import('../modules/construction/contractor/routes'))
+const VendorLogin = lazy(() => import('../modules/vendorAuth/VendorLogin'))
 const SecurityApp = lazy(() => import('../modules/security/routes'))
 const SecurityScanPage = lazy(() => import('../modules/security/public/ScanPage'))
 const SecurityVerifyDriver = lazy(() => import('../modules/security/public/VerifyDriver'))
@@ -153,10 +152,6 @@ const RedirectLegacyQuickCommerce = () => {
 };
 
 
-const SellerAuthEntry = () => {
-  return <SellerAuthPage />
-}
-
 const SellerAppWrapper = () => {
   return (
     <Suspense fallback={<PageLoader />}>
@@ -227,8 +222,11 @@ const AppRoutes = () => {
         <Route path="/" element={<DefaultUserLanding />} />
         <Route path="/modules" element={<ModuleSelectionScreen />} />
         <Route path="/select-module" element={<ModuleSelectionScreen />} />
-        {/* Partner app picker: restaurant / seller / vendor / contractor logins; their logouts land here */}
-        <Route path="/all/vendorapps" element={<VendorAppsScreen />} />
+        {/* Shopyari Vendors: one sign-in for every module's business partners (role -> phone -> OTP).
+            The old partner picker and each module's old login address lead here. */}
+        <Route path="/vendor/login" element={<Suspense fallback={<PageLoader />}><VendorLogin /></Suspense>} />
+        <Route path="/vendor" element={<Navigate to="/vendor/login" replace />} />
+        <Route path="/all/vendorapps" element={<Navigate to="/vendor/login" replace />} />
         {/* The one customer profile. Outside the Food layout on purpose, so it carries no Food chrome. */}
         <Route path="/profile" element={<ProtectedRoute requiredRole="user" loginPath="/user/auth/login"><GlobalProfilePage /></ProtectedRoute>} />
         {/* Profile sub-pages: global chrome too, so none of them sit inside the Food header and bottom bar. */}
@@ -568,14 +566,7 @@ const AppRoutes = () => {
         {/* Seller Module */}
         <Route path="/seller" element={<SellerAppWrapper />} />
         {/* Seller auth — redirect to /seller if already logged in */}
-        <Route
-          path="/seller/auth"
-          element={
-            <AuthPageGuard module="seller" home="/seller">
-              <SellerAuthEntry />
-            </AuthPageGuard>
-          }
-        />
+        <Route path="/seller/auth" element={<Navigate to="/vendor/login?role=seller" replace />} />
         <Route path="/seller/*" element={<SellerAppWrapper />} />
 
         {/* Global Admin Portal - wrap lazy router in Suspense to avoid blank/crash on direct admin URLs */}
