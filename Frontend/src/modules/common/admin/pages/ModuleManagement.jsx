@@ -6,6 +6,8 @@ import {
   Zap,
   AlertCircle,
   CarTaxiFront,
+  Eye,
+  EyeOff,
   Truck,
   UtensilsCrossed,
   Wrench,
@@ -104,6 +106,9 @@ const ModuleCard = ({
   iconActiveClass,
   toggleActiveClass,
   glowClass,
+  adminVisible,
+  savingVisibility,
+  onToggleVisibility,
 }) => (
   <div
     className={cn(
@@ -150,6 +155,34 @@ const ModuleCard = ({
       </button>
     </div>
 
+    {onToggleVisibility && (
+      <div className="relative z-10 mt-4 flex items-center justify-between gap-3 border-t border-gray-200/70 pt-3">
+        <span className="flex items-center gap-2 text-xs font-semibold text-gray-600 sm:text-sm">
+          {adminVisible ? <Eye size={16} className="text-indigo-500" /> : <EyeOff size={16} className="text-gray-400" />}
+          {adminVisible ? "Shown to admin" : "Hidden from admin"}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={adminVisible}
+          aria-label={`${adminVisible ? "Hide" : "Show"} ${title} in the admin panel`}
+          disabled={savingVisibility}
+          onClick={onToggleVisibility}
+          className={cn(
+            "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 outline-none disabled:opacity-60",
+            adminVisible ? "bg-indigo-500" : "bg-gray-300",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+              adminVisible ? "translate-x-5" : "translate-x-0",
+            )}
+          />
+        </button>
+      </div>
+    )}
+
     <div
       className={cn(
         "absolute -right-6 -bottom-6 h-24 w-24 rounded-full opacity-10 blur-3xl transition-colors",
@@ -159,10 +192,18 @@ const ModuleCard = ({
   </div>
 );
 
-const ModuleManagement = () => {
+/**
+ * Admin panel (Global Settings > Modules): only the modules the developer shows to the admin.
+ * Developer panel (`developer`): every module, plus "Show to admin" switches that decide what the admin sees.
+ */
+const ModuleManagement = ({ developer = false }) => {
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState("");
+  const [savingVisibilityKey, setSavingVisibilityKey] = useState("");
   const [modules, setModules] = useState(normalizeEnabledModules());
+  const [visibility, setVisibility] = useState({});
+  const isVisibleToAdmin = (key) => visibility[key] !== false;
+  const cards = developer ? MODULE_CARDS : MODULE_CARDS.filter((card) => isVisibleToAdmin(card.key));
 
   const fetchSettings = async () => {
     try {
@@ -172,6 +213,7 @@ const ModuleManagement = () => {
       if (settings?.modules) {
         setModules(normalizeEnabledModules(settings.modules));
       }
+      setVisibility(settings?.adminModuleVisibility || {});
     } catch (err) {
       console.error("Fetch error:", err);
       toast.error("Failed to load module settings");
@@ -220,6 +262,28 @@ const ModuleManagement = () => {
     }
   };
 
+  const handleToggleVisibility = async (name) => {
+    const previous = visibility;
+    const nextVisible = !isVisibleToAdmin(name);
+    setVisibility({ ...visibility, [name]: nextVisible });
+    setSavingVisibilityKey(name);
+    try {
+      const response = await adminAPI.updateBusinessSettings({
+        adminModuleVisibility: { [name]: nextVisible },
+      });
+      const updatedSettings = response?.data?.data || response?.data;
+      if (!updatedSettings) throw new Error("No settings returned");
+      setVisibility(updatedSettings.adminModuleVisibility || {});
+      const label = MODULE_CARDS.find((card) => card.key === name)?.title || "Module";
+      toast.success(`${label} ${nextVisible ? "shown in" : "hidden from"} the admin panel`);
+    } catch (err) {
+      setVisibility(previous);
+      toast.error(err?.response?.data?.message || "Failed to update visibility");
+    } finally {
+      setSavingVisibilityKey("");
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center px-4">
@@ -236,7 +300,9 @@ const ModuleManagement = () => {
             Module Management
           </h1>
           <p className="mt-1 text-xs font-medium text-gray-500 sm:text-sm">
-            Enable or disable customer-facing modules across the app
+            {developer
+              ? "Enable or disable modules, and choose which switches the admin panel shows"
+              : "Enable or disable customer-facing modules across the app"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold tracking-widest text-gray-400 uppercase sm:text-[11px]">
@@ -257,7 +323,12 @@ const ModuleManagement = () => {
 
           <div className="space-y-4 px-4 py-5 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {MODULE_CARDS.map((card) => (
+              {!cards.length && (
+                <p className="col-span-full rounded-2xl border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
+                  No modules are available to manage here.
+                </p>
+              )}
+              {cards.map((card) => (
                 <ModuleCard
                   key={card.key}
                   title={card.title}
@@ -270,6 +341,13 @@ const ModuleManagement = () => {
                   iconActiveClass={card.iconActiveClass}
                   toggleActiveClass={card.toggleActiveClass}
                   glowClass={card.glowClass}
+                  {...(developer
+                    ? {
+                        adminVisible: isVisibleToAdmin(card.key),
+                        savingVisibility: savingVisibilityKey === card.key,
+                        onToggleVisibility: () => handleToggleVisibility(card.key),
+                      }
+                    : {})}
                 />
               ))}
             </div>
@@ -285,6 +363,8 @@ const ModuleManagement = () => {
                   Disabling a module hides it from the customer app immediately
                   and redirects users to the next available module. Admin
                   navigation is updated as well.
+                  {developer &&
+                    " A module hidden from the admin keeps its on/off state; only this panel can change it."}
                 </p>
               </div>
             </div>

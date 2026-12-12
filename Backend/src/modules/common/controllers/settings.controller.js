@@ -121,6 +121,7 @@ export async function getGlobalSettings(req, res, next) {
 
     // Cleanup any extra modules that might be in the DB (taxi, hotel, etc.)
     const rawSettings = settings.toObject();
+    if (!req.user) delete rawSettings.adminModuleVisibility; // panel-only setting, not for the public endpoint
     const allowedModules = getAllowedModuleKeys(GlobalSettings);
     rawSettings.modules = cleanModulesForResponse(
       rawSettings.modules,
@@ -148,6 +149,18 @@ export async function getGlobalSettings(req, res, next) {
   }
 }
 
+/**
+ * Fields an ADMIN token may save: Global Settings > Modules (only the modules the developer shows to the admin) and
+ * Finance > Driver Min Wallet. Everything else is developer-only.
+ */
+const ADMIN_EDITABLE_SETTINGS = new Set(["minWalletToReceiveOrders", "modules"]);
+
+/** Modules the developer hid from the admin panel: { taxi: false } -> ['taxi']. */
+const hiddenFromAdmin = (settings) =>
+  Object.entries(settings?.adminModuleVisibility || {})
+    .filter(([, visible]) => visible === false)
+    .map(([key]) => key);
+
 export async function updateGlobalSettings(req, res, next) {
   try {
     let data = {};
@@ -163,6 +176,36 @@ export async function updateGlobalSettings(req, res, next) {
       }
     } else {
       data = req.body;
+    }
+
+    // Logo, app settings, customization, modules and toggles are edited in the developer panel. The admin panel may still
+    // save the settings of the pages left in Global Settings; anything else from an ADMIN token is refused.
+    if (req.user?.role !== "DEVELOPER") {
+      const blocked = [
+        ...Object.keys(data || {}).filter((k) => !ADMIN_EDITABLE_SETTINGS.has(k)),
+        ...Object.keys(req.files || {}),
+      ];
+      if (blocked.length) {
+        return res.status(403).json({
+          success: false,
+          message: `Only the developer panel can change: ${blocked.join(", ")}`,
+        });
+      }
+      // A module hidden from the admin keeps its state: the full map the Modules page sends may carry it, unchanged.
+      if (data?.modules && typeof data.modules === "object") {
+        const current = (await GlobalSettings.findOne().select("modules adminModuleVisibility").lean()) || {};
+        const changedHidden = hiddenFromAdmin(current).filter(
+          (key) =>
+            data.modules[key] !== undefined &&
+            Boolean(data.modules[key]) !== (current.modules?.[key] !== false),
+        );
+        if (changedHidden.length) {
+          return res.status(403).json({
+            success: false,
+            message: `Only the developer panel can change: ${changedHidden.join(", ")}`,
+          });
+        }
+      }
     }
 
     const {
@@ -340,6 +383,30 @@ export async function updateGlobalSettings(req, res, next) {
         });
       }
       settings.imageStorageProvider = normalizedProvider;
+    }
+
+    for (const field of ["fontFamily", "brandFontFamily"]) {
+      if (data[field] === undefined) continue;
+      const font = String(data[field] || "").trim();
+      if (font && !BRAND_FONTS.includes(font)) {
+        return res.status(400).json({ success: false, message: `Font must be one of: ${BRAND_FONTS.join(", ")}` });
+      }
+      settings[field] = font;
+    }
+
+    if (data.adminModuleVisibility !== undefined) {
+      const incoming = data.adminModuleVisibility;
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+        return res.status(400).json({ success: false, message: "adminModuleVisibility must be an object" });
+      }
+      const allowedModules = getAllowedModuleKeys(GlobalSettings);
+      const next = { ...(settings.adminModuleVisibility || {}) };
+      for (const [key, visible] of Object.entries(incoming)) {
+        if (!allowedModules.includes(key)) continue;
+        next[key] = visible !== false;
+      }
+      settings.adminModuleVisibility = next;
+      settings.markModified("adminModuleVisibility");
     }
 
     const hasModuleUpdate = modules !== undefined || data.modules !== undefined;
